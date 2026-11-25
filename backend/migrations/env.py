@@ -10,7 +10,7 @@ from alembic import context
 # database_url：为离线生成 SQL 提供数据库类型和连接信息。
 # engine：为在线迁移提供真实数据库连接。
 from app.database import Base, database_url, engine
-
+from app.models.product import Product
 
 # Alembic 加载 alembic.ini 后创建的配置对象。
 config = context.config
