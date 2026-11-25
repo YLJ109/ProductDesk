@@ -1,5 +1,6 @@
 from functools import lru_cache
 from pathlib import Path
+from pydantic import SecretStr
 
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
@@ -9,6 +10,16 @@ BACKEND_DIR = Path(__file__).resolve().parent.parent
 class Settings(BaseSettings):
     app_name:str = "ProductDesk API"
     debug:bool = False
+
+    # 数据库连接参数分开配置，避免密码包含 @、/ 等字符时手拼 URL 出错。
+    db_host: str = "localhost"
+    db_port: int = 5432
+    db_name: str = "productdesk"
+    db_user: str = "productdesk"
+
+    # 必填，不提供默认密码。
+    # SecretStr 在常规打印配置时隐藏明文，但实际连接时仍需取出原值。
+    db_password: SecretStr
 
     model_config = SettingsConfigDict(
         env_file=BACKEND_DIR / ".env",
