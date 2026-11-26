@@ -1,7 +1,6 @@
 from functools import lru_cache
 from pathlib import Path
-from pydantic import SecretStr
-
+from pydantic import Field, SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 # 根据当前文件定位 backend，避免启动目录变化导致找不到 .env。
@@ -29,12 +28,29 @@ class Settings(BaseSettings):
     # 本项目使用默认的 0 号库；后续通过键前缀区分业务。
     redis_db: int = 0
 
+    # 验证码摘要的服务端密钥，至少 32 个字符，不设置默认值。
+    # SecretStr 避免常规打印配置时直接暴露明文。
+    auth_code_secret: SecretStr = Field(min_length=32)
+
+    # 【新增】SMTP（邮件发送协议）服务器；QQ 邮箱使用 SSL 加密端口。
+    smtp_host: str = "smtp.qq.com"
+    smtp_port: int = Field(default=465, ge=1, le=65535)
+
+    # 【新增】完整发件邮箱，以及邮箱服务生成的授权码（不是 QQ 密码）。
+    smtp_user: str
+    smtp_password: SecretStr = Field(min_length=1)
+
+    # 【新增】邮件连接及操作的超时时间，单位为秒。
+    smtp_timeout_seconds: int = Field(default=10, ge=1, le=60)
+
     model_config = SettingsConfigDict(
         env_file=BACKEND_DIR / ".env",
         env_file_encoding="utf-8",
         env_prefix="PRODUCTDESK_",
         # 未声明的配置直接报错，便于发现配置拼写错误。
         extra="forbid",
+        # 校验失败时隐藏输入值，避免授权码等配置出现在错误日志中。
+        hide_input_in_errors=True,
     )
 
 

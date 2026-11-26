@@ -1,6 +1,9 @@
 # 将 alembic.ini 中的日志配置应用到 Python logging。
 from logging.config import fileConfig
+from app.models.product import Product
 
+# 【新增】加载用户模型，让 Alembic 识别 users 表。
+from app.models.user import User
 # context：Alembic 当前命令的运行环境。
 # 用于获取配置、绑定数据库连接、执行迁移。
 from alembic import context
