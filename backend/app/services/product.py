@@ -4,6 +4,8 @@ from sqlalchemy.orm import Session
 
 from app.repositories import product as product_repository
 from app.schemas.product import ProductCreate,ProductRead
+from uuid import UUID
+
 
 class ProductSkuConflictError(Exception):
     pass
@@ -38,3 +40,18 @@ def create_product(
 
     # 执行到这里，事务已经成功提交。
     return result
+
+class ProductNotFoundError(Exception):
+    pass
+
+def get_product_by_id(
+        session:Session,
+        product_id:UUID
+) -> ProductRead:
+    product = product_repository.get_product_by_id(
+        session,
+        product_id
+    )
+    if product is None:
+        raise ProductNotFoundError(f"产品 {product_id} 不存在")
+    return ProductRead.model_validate(product)
