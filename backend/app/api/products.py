@@ -7,7 +7,8 @@ from app.schemas.product import (
     ProductCreate,
     ProductListResponse,
     ProductRead,
-    ProductUpdate
+    ProductUpdate,
+    ProductArchive
 )
 from app.services import product as product_service
 from uuid import UUID
@@ -67,3 +68,23 @@ def update_product(
 
     except product_service.ProductSkuConflictError as exc:
         raise HTTPException(status_code=status.HTTP_409_CONFLICT,detail="产品编号已存在",) from exc
+
+@router.post(
+    "/{product_id}/archive",
+    response_model=ProductRead,
+    status_code=status.HTTP_200_OK,
+    summary="归档产品",
+)
+def archive_product(
+        product_id:UUID,
+        data:ProductArchive,
+        session:Annotated[Session,Depends(get_db)]
+)->ProductRead:
+    try:
+        return product_service.archive_product(session,product_id,data)
+
+    except product_service.ProductNotFoundError as exc:
+        raise HTTPException(status.HTTP_404_NOT_FOUND,detail="产品不存在") from exc
+
+    except product_service.ProductVersionConflictError as exc:
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT,detail=str(exc)) from exc

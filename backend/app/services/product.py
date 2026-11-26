@@ -8,7 +8,8 @@ from app.schemas.product import (
     ProductCreate,
     ProductListResponse,
     ProductRead,
-    ProductUpdate
+    ProductUpdate,
+    ProductArchive
 )
 
 class ProductSkuConflictError(Exception):
@@ -140,3 +141,37 @@ def update_product(
     # 离开事务块且未发生异常，表示提交成功。
     return result
 
+def archive_product(
+    session: Session,
+    product_id: UUID,
+    data: ProductArchive,
+) -> ProductRead:
+    # Service 管理整个事务：成功提交，异常回滚。
+    with session.begin():
+        product = product_repository.archive_product(
+            session,
+            product_id=product_id,
+            expected_version=data.version,
+        )
+
+        if product is None:
+            existing = product_repository.get_product_by_id(
+                session,
+                product_id,
+            )
+
+            if existing is None:
+                raise ProductNotFoundError("产品不存在")
+
+            if existing.version != data.version:
+                raise ProductVersionConflictError("产品已被修改，请刷新后重新操作")
+
+            if existing.status == "archived":
+                product = existing
+            else:
+                raise ProductVersionConflictError("产品状态已变化，请刷新后重新操作")
+
+            result = ProductRead.model_validate(product)
+
+        # 此时事物体已成功结束
+        return result
