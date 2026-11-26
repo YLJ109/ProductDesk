@@ -2,7 +2,7 @@
 import { computed, onMounted, reactive, ref } from 'vue'
 import { isAxiosError } from 'axios'
 import type { Product, ProductStatus } from '../types/product'
-import { createProduct, listProducts, updateProduct } from '../api/products'
+import { archiveProduct, createProduct, listProducts, updateProduct } from '../api/products'
 
 const products = ref<Product[]>([])
 const total = ref(0)
@@ -30,6 +30,8 @@ const form = reactive({
 // 只记录 ID 和版本快照，不直接修改表格中的原始对象。
 const editing = ref<{ id: string; version: number } | null>(null)
 
+// 列表操作错误，与表单错误 createError 分开显示。
+const actionError = ref('')
 
 async function loadProducts(): Promise<void> {
     if (loading.value) return
@@ -180,6 +182,52 @@ function closeForm(): void {
   createError.value = ''
 }
 
+async function handleArchive(product: Product): Promise<void> {
+  // 表单打开时先不归档，避免影响尚未保存的编辑。
+  if (loading.value || saving.value || showCreate.value) return
+  if (product.status === 'archived') return
+
+  // confirm（确认框）：返回 true 表示确认，false 表示取消。
+  const confirmed = window.confirm(`确认归档“${product.name}”？记录会保留，可在“已归档”中查看。`)
+  if (!confirmed) return
+
+  actionError.value = ''
+  successMessage.value = ''
+  saving.value = true
+
+  try {
+    // 使用列表读取时的版本；过期请求由后端拒绝。
+    const archived = await archiveProduct(product.id, product.version)
+    successMessage.value = `产品“${archived.name}”已归档。`
+
+    await loadProducts()
+
+    // 在“启用”筛选下归档末页最后一条后，页码可能超出范围。
+    // 列表刷新成功时，退回新的最后一页，再查询一次。
+    if (!errorMessage.value && page.value > totalPages.value) {
+      page.value = totalPages.value
+      await loadProducts()
+    }
+  } catch (error: unknown) {
+    if (isAxiosError<{ detail?: unknown }>(error)) {
+      const code = error.response?.status
+      const detail = error.response?.data?.detail
+
+      if (code === 409) {
+        actionError.value = typeof detail === 'string' ? detail : '产品已变化，请刷新后重新操作。'
+      } else if (code === 404) {
+        actionError.value = '产品不存在，请刷新列表。'
+      } else {
+        actionError.value = '未能确认归档结果，请刷新列表核对后再操作。'
+      }
+    } else {
+      actionError.value = '归档时发生错误，请稍后重试。'
+    }
+  } finally {
+    saving.value = false
+  }
+}
+
 onMounted(loadProducts)
 
 </script>
@@ -210,6 +258,10 @@ onMounted(loadProducts)
     </header>
 
     <p v-if="successMessage" class="success-message" role="status">{{ successMessage }}</p>
+    <div v-if="actionError" class="action-error" role="alert">
+      <span>{{ actionError }}</span>
+      <button type="button" :disabled="loading || saving" @click="loadProducts">刷新列表核对</button>
+    </div>
 
     <!-- 表单输入绑定到脚本中的 form，提交交给 submitProduct。 -->
     <form v-if="showCreate" id="create-product-form" class="create-form panel" :aria-busy="saving" @submit.prevent="submitProduct">
@@ -270,7 +322,11 @@ onMounted(loadProducts)
                 <td><span class="badge" :class="product.status">{{ product.status === 'active' ? '启用' : '已归档' }}</span></td>
                 <td>{{ product.version }}</td>
                 <td>
-                  <button class="edit-button" type="button" :disabled="loading || saving" :aria-label="`编辑产品：${product.name}`" @click="startEdit(product)">编辑</button>
+                  <div class="row-actions">
+                    <button class="edit-button" type="button" :disabled="loading || saving" :aria-label="`编辑产品：${product.name}`" @click="startEdit(product)">编辑</button>
+                    <button v-if="product.status === 'active'" class="archive-button" type="button" :disabled="loading || saving || showCreate" :title="showCreate ? '请先保存或取消当前表单' : '归档后保留产品记录'" :aria-label="`归档产品：${product.name}`" @click="handleArchive(product)">归档</button>
+                    <span v-else class="archived-note">已归档</span>
+                  </div>
                 </td>
               </tr>
             </tbody>
@@ -288,6 +344,11 @@ onMounted(loadProducts)
 
 <style scoped>
 /* scoped：样式仅作用于当前组件。 */
+.row-actions { display: flex; align-items: center; gap: 8px; white-space: nowrap; }
+.archive-button { padding: 6px 12px; color: #92400e; border-color: #fcd34d; }
+.archive-button:hover:not(:disabled) { background: #fffbeb; }
+.archived-note { color: #64748b; font-size: 13px; }
+.action-error { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; padding: 12px 16px; margin-bottom: 16px; color: #991b1b; background: #fef2f2; border: 1px solid #fecaca; border-radius: 8px; }
 .editing-context { margin: 0 0 20px; padding: 10px 12px; background: #eff6ff; color: #2459c4; border-radius: 8px; font-size: 13px; overflow-wrap: anywhere; }
 .edit-button { padding: 6px 12px; color: #2459c4; white-space: nowrap; }
 .edit-button:hover:not(:disabled) { background: #eff6ff; }

@@ -24,3 +24,10 @@ export async function updateProduct(productId: string, data: ProductUpdate): Pro
   const response = await http.put<Product>(`/products/${productId}`, data)
   return response.data
 }
+
+// Archive（归档）：传入产品 ID 和当前版本号。
+// 请求体只有 version，不允许客户端任意指定状态。
+export async function archiveProduct(productId: string, version: number): Promise<Product> {
+  const response = await http.post<Product>(`/products/${productId}/archive`, { version })
+  return response.data
+}

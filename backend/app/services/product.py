@@ -175,7 +175,8 @@ def archive_product(
             else:
                 raise ProductVersionConflictError("产品状态已变化，请刷新后重新操作")
 
-            result = ProductRead.model_validate(product)
+        # 首次归档和已归档分支都要构造响应；转换失败仍可回滚。
+        result = ProductRead.model_validate(product)
 
-        # 此时事物体已成功结束
-        return result
+    # 已退出事务块，提交成功后才返回。
+    return result
