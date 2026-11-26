@@ -3,9 +3,12 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.repositories import product as product_repository
-from app.schemas.product import ProductCreate,ProductRead
 from uuid import UUID
-
+from app.schemas.product import (
+    ProductCreate,
+    ProductListResponse,
+    ProductRead,
+)
 
 class ProductSkuConflictError(Exception):
     pass
@@ -55,3 +58,31 @@ def get_product_by_id(
     if product is None:
         raise ProductNotFoundError(f"产品 {product_id} 不存在")
     return ProductRead.model_validate(product)
+
+
+def list_products(
+        session:Session,
+        *,
+        page:int,
+        page_size:int
+) -> ProductListResponse:
+    if page < 1 or not 1<= page_size <=100:
+        raise ValueError("页码必须大于等于 1，每页条数必须在 1～100 之间")
+
+    offset = (page - 1) * page_size
+    products = product_repository.list_products(
+        session,offset=offset,
+        limit=page_size
+    )
+
+    total = product_repository.count_products(session)
+
+    return ProductListResponse(
+        items=[
+            ProductRead.model_validate(product)
+            for product in products
+        ],
+        total=total,
+        page=page,
+        page_size=page_size
+    )

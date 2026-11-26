@@ -1,20 +1,19 @@
 from typing import Annotated
 
-from fastapi import APIRouter,Depends,HTTPException,status
 from sqlalchemy.orm import Session
 
 from app.database import get_db
-from app.schemas.product import ProductCreate,ProductRead
+from app.schemas.product import (
+    ProductCreate,
+    ProductListResponse,
+    ProductRead,
+)
 from app.services import product as product_service
 from uuid import UUID
-
+from fastapi import APIRouter, Depends, HTTPException, Query, status
 router = APIRouter(prefix="/products",tags=["产品"])
 
-@router.post("",
-             response_model=ProductRead,
-             status_code=status.HTTP_201_CREATED,
-             summary="新增产品"
-             )
+@router.post("",response_model=ProductRead,status_code=status.HTTP_201_CREATED,summary="新增产品")
 def create_product(
         data:ProductCreate,
         session:Annotated[Session,Depends(get_db)]
@@ -25,12 +24,8 @@ def create_product(
         raise HTTPException(status.HTTP_409_CONFLICT,detail="产品 SKU 已存在") from exc
 
 
-@router.get(
-    "/{product_id}",
-    response_model=ProductRead,
-    status_code=status.HTTP_200_OK,
-    summary="按 ID 查询产品",
-)
+@router.get("/{product_id}", response_model=ProductRead,status_code=status.HTTP_200_OK,
+            summary="按 ID 查询产品",)
 def get_product_by_id(
         product_id:UUID,
         session:Annotated[Session,Depends(get_db)]
@@ -43,3 +38,12 @@ def get_product_by_id(
         return product_service.get_product_by_id(session,product_id)
     except product_service.ProductNotFoundError as exc:
         raise HTTPException(status.HTTP_404_NOT_FOUND,detail="产品不存在") from exc
+
+@router.get("",response_model=ProductListResponse,
+            status_code=status.HTTP_200_OK,summary="分页查询产品列表")
+def list_products(
+        session:Annotated[Session,Depends(get_db)],
+        page:Annotated[int,Query(ge=1,le=100,description="页码,从1开始")] = 1,
+        page_size:Annotated[int,Query(ge=1,le=100,description="每页条数,最多 1000")] = 10
+)->ProductListResponse:
+    return product_service.list_products(session,page=page,page_size=page_size)
