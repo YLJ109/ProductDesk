@@ -9,10 +9,10 @@ class ProductCreate(BaseModel):
         str_strip_whitespace=True
     )
 
-    sku:str = Field(
+    sku: str = Field(
         min_length=1,
-        max_length=200,
-        description="产品编号"
+        max_length=64,
+        description="产品编号",
     )
 
     name:str = Field(
@@ -37,8 +37,11 @@ class ProductRead(BaseModel):
     name:str
     description:str | None
 
+
     # 固定状态
     status:Literal["active","archived"]
+
+    version: int = Field(ge=1)
 
     created_at:datetime
     updated_at:datetime
