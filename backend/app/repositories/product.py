@@ -76,3 +76,32 @@ def update_product(
         statement,
         execution_options={"populate_existing":True})
     return result.scalar_one_or_none()
+
+
+def archive_product(
+        session:Session,
+        *,
+        product_id:UUID,
+        expected_version:int,
+) -> Product | None:
+    statement = (
+        update(Product)
+        .where(
+            Product.id == product_id,
+            Product.version == expected_version,
+            # active（启用）：只有正在使用的产品才能归档。
+            Product.status == "active",
+        )
+        .values(
+            # archived（已归档）：这是更新后的目标状态。
+            status="archived",
+            version=Product.version + 1,
+            updated_at=func.now(),
+        )
+        .returning(Product)
+    )
+    result = session.execute(
+        statement,
+        execution_options={"populate_existing":True}
+        )
+    return result.scalar_one_or_none()

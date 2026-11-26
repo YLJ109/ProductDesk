@@ -60,7 +60,7 @@ class ProductListResponse(BaseModel):
     # 每页数量
     page_size:int = Field(ge=1,le=100)
 
-class ProductUpdate(BaseModel):
+class ProductUpdate(ProductCreate):
     description:str | None = Field(
         max_length=5000,
         description="产品描述:传null表示清空"
@@ -69,4 +69,16 @@ class ProductUpdate(BaseModel):
     version:int = Field(
         ge=1,
         description="上次读取产品时获取的版本号"
+    )
+
+
+class ProductArchive(BaseModel):
+    # Archive（归档）：保留记录，改变使用状态。
+    # forbid（禁止）：拒绝客户端夹带 status 等额外字段。
+    model_config = ConfigDict(extra="forbid")
+
+    # 请求方上次读取的版本号，必须为正整数。
+    version: int = Field(
+        ge=1,
+        description="上次读取产品时获取的版本号",
     )
