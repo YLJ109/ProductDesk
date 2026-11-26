@@ -1,7 +1,7 @@
 from uuid import UUID
 from sqlalchemy.orm import Session
 from app.models.product import Product
-from sqlalchemy import func, select
+from sqlalchemy import func, select, update
 
 def create_product(
         session: Session,
@@ -51,3 +51,28 @@ def list_products(
 def count_products(session:Session) -> int:
     statement = select(func.count(Product.id)).select_from(Product)
     return session.execute(statement).scalar_one()
+
+def update_product(
+        session:Session,
+        *,
+        product_id: UUID,
+        expected_version:int,
+
+        sku:str,
+        name:str,
+        description:str | None,
+) -> Product | None:
+    statement = (
+        update(Product)
+        .where(Product.id == product_id,
+                              Product.version == expected_version).values(sku=sku,
+             name=name,
+             description=description,
+             version = Product.version+1,
+             updated_at=func.now())
+        .returning(Product)
+    )
+    result = session.execute(
+        statement,
+        execution_options={"populate_existing":True})
+    return result.scalar_one_or_none()
