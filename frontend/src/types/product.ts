@@ -35,3 +35,7 @@ export interface ProductCreate {
   name: string
   description: string | null
 }
+
+export interface ProductUpdate extends ProductCreate {
+  version: number
+}

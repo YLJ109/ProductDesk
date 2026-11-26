@@ -2,7 +2,7 @@
 import { computed, onMounted, reactive, ref } from 'vue'
 import { isAxiosError } from 'axios'
 import type { Product, ProductStatus } from '../types/product'
-import { createProduct, listProducts } from '../api/products'
+import { createProduct, listProducts, updateProduct } from '../api/products'
 
 const products = ref<Product[]>([])
 const total = ref(0)
@@ -25,6 +25,10 @@ const form = reactive({
   name: '',
   description: '',
 })
+
+// null 表示新增模式；有值表示正在编辑某个产品。
+// 只记录 ID 和版本快照，不直接修改表格中的原始对象。
+const editing = ref<{ id: string; version: number } | null>(null)
 
 
 async function loadProducts(): Promise<void> {
@@ -63,53 +67,118 @@ async function changePage(targetPage: number): Promise<void> {
 }
 
 
-async function submitProduct():Promise<void> {
-    if (saving.value || loading.value) return
+async function submitProduct(): Promise<void> {
+  if (saving.value || loading.value) return
 
-    createError.value = ''
-    successMessage.value = ''
+  createError.value = ''
+  successMessage.value = ''
 
-    const sku = form.sku.trim()
-    const name = form.name.trim()
+  const sku = form.sku.trim()
+  const name = form.name.trim()
 
-    if (!sku || !name) {
-        createError.value = "产品编号和名称不能为空."
-        return
+  if (!sku || !name) {
+    createError.value = '产品编号和名称不能为空。'
+    return
+  }
+
+  // 保存本次操作目标，明确本次是新增还是编辑。
+  const target = editing.value
+  const payload = {
+    sku,
+    name,
+    description: form.description.trim() || null,
+  }
+
+  saving.value = true
+
+  try {
+    let product: Product
+
+    if (target) {
+      // 编辑时多发送一个 version，由后端原子校验并递增。
+      product = await updateProduct(target.id, {
+        ...payload,
+        version: target.version,
+      })
+    } else {
+      product = await createProduct(payload)
     }
 
-    saving.value = true
-
-    try {
-        const product = await createProduct({
-            sku,
-            name,
-            description:form.description.trim() || null
-        })
-        
-    successMessage.value = `产品"${product.name}"创建成功.`
+    successMessage.value = target
+      ? `产品“${product.name}”修改成功。`
+      : `产品“${product.name}”创建成功。`
 
     form.sku = ''
     form.name = ''
     form.description = ''
     showCreate.value = false
-     // 新产品默认启用，切回全部并回到第一页，便于看到新增结果。
-    selectedStatus.value = ''
-    page.value = 1
+    editing.value = null
+
+    // 新增时回到全部产品第一页；编辑时保留当前筛选和页码。
+    if (!target) {
+      selectedStatus.value = ''
+      page.value = 1
+    }
+
     await loadProducts()
-  
-} catch (error: unknown) {
-    if (isAxiosError(error) && error.response?.status === 409) {
-      createError.value = '产品编号已存在，请更换编号。'
-    } else if (isAxiosError(error) && error.response?.status === 422) {
-      createError.value = '输入内容不符合要求，请检查字段长度。'
+  } catch (error: unknown) {
+    if (isAxiosError<{ detail?: unknown }>(error)) {
+      const code = error.response?.status
+      const detail = error.response?.data?.detail
+
+      if (code === 409) {
+        // 409 既可能是编号重复，也可能是版本过期。
+        createError.value = typeof detail === 'string' ? detail : '数据冲突，请刷新后核对。'
+      } else if (code === 404) {
+        createError.value = '产品不存在，请刷新列表。'
+      } else if (code === 422) {
+        createError.value = '输入内容不符合要求，请检查字段。'
+      } else {
+        createError.value = '未能确认保存结果，请刷新列表核对后再重试。'
+      }
     } else {
-      createError.value = '未能确认创建结果，请刷新列表核对后再重试。'
+      createError.value = '保存时发生错误，请稍后重试。'
     }
   } finally {
     saving.value = false
-}
+  }
 }
 
+function startCreate():void {
+    if(saving.value || loading.value) return
+
+    editing.value = null
+    form.sku = ''
+    form.name = ''
+    form.description = ''
+    createError.value = ''
+    successMessage.value = ''
+    showCreate.value = true
+}
+
+function startEdit(product: Product): void {
+  if (saving.value || loading.value) return
+
+  // 记住打开编辑时的版本，之后不能随列表刷新而自动替换。
+  editing.value = { id: product.id, version: product.version }
+
+  // 回填独立表单，输入时不会直接改变表格内容。
+  form.sku = product.sku
+  form.name = product.name
+  form.description = product.description ?? ''
+
+  createError.value = ''
+  successMessage.value = ''
+  showCreate.value = true
+}
+
+function closeForm(): void {
+  if (saving.value) return
+
+  showCreate.value = false
+  editing.value = null
+  createError.value = ''
+}
 
 onMounted(loadProducts)
 
@@ -134,8 +203,8 @@ onMounted(loadProducts)
         <button type="button" :disabled="loading || saving" @click="loadProducts">
           {{ loading ? '加载中…' : '刷新列表' }}
         </button>
-        <button class="primary-button" type="button" :disabled="saving || loading" :aria-expanded="showCreate" aria-controls="create-product-form" @click="showCreate = !showCreate">
-          {{ showCreate ? '收起表单' : '新增产品' }}
+        <button class="primary-button" type="button" :disabled="saving || loading" :aria-expanded="showCreate" aria-controls="create-product-form" @click="startCreate">
+          新增产品
         </button>
       </div>
     </header>
@@ -144,8 +213,9 @@ onMounted(loadProducts)
 
     <!-- 表单输入绑定到脚本中的 form，提交交给 submitProduct。 -->
     <form v-if="showCreate" id="create-product-form" class="create-form panel" :aria-busy="saving" @submit.prevent="submitProduct">
-      <h2>新增产品</h2>
-      <p class="form-hint">填写产品编号和名称，描述可留空。</p>
+      <h2>{{ editing ? '编辑产品' : '新增产品' }}</h2>
+      <p class="form-hint">{{ editing ? '修改后点击保存；取消不会改变已保存的数据。' : '填写产品编号和名称，描述可留空。' }}</p>
+      <p v-if="editing" class="editing-context">正在编辑：{{ editing.id }} · 基于版本 {{ editing.version }}</p>
       <fieldset :disabled="saving">
         <legend class="sr-only">产品基本信息</legend>
         <div class="form-grid">
@@ -164,8 +234,8 @@ onMounted(loadProducts)
         </div>
         <p v-if="createError" class="form-error" role="alert">{{ createError }}</p>
         <div class="form-actions">
-          <button type="button" :disabled="saving" @click="showCreate = false">取消</button>
-          <button class="primary-button" type="submit" :disabled="saving || loading">{{ saving ? '正在创建…' : '创建产品' }}</button>
+          <button type="button" :disabled="saving" @click="closeForm">取消</button>
+          <button class="primary-button" type="submit" :disabled="saving || loading">{{ saving ? '正在保存…' : editing ? '保存修改' : '创建产品' }}</button>
         </div>
       </fieldset>
     </form>
@@ -189,6 +259,7 @@ onMounted(loadProducts)
                 <th scope="col">描述</th>
                 <th scope="col">状态</th>
                 <th scope="col">版本</th>
+                <th scope="col">操作</th>
               </tr>
             </thead>
             <tbody>
@@ -198,6 +269,9 @@ onMounted(loadProducts)
                 <td>{{ product.description || '—' }}</td>
                 <td><span class="badge" :class="product.status">{{ product.status === 'active' ? '启用' : '已归档' }}</span></td>
                 <td>{{ product.version }}</td>
+                <td>
+                  <button class="edit-button" type="button" :disabled="loading || saving" :aria-label="`编辑产品：${product.name}`" @click="startEdit(product)">编辑</button>
+                </td>
               </tr>
             </tbody>
           </table>
@@ -214,6 +288,9 @@ onMounted(loadProducts)
 
 <style scoped>
 /* scoped：样式仅作用于当前组件。 */
+.editing-context { margin: 0 0 20px; padding: 10px 12px; background: #eff6ff; color: #2459c4; border-radius: 8px; font-size: 13px; overflow-wrap: anywhere; }
+.edit-button { padding: 6px 12px; color: #2459c4; white-space: nowrap; }
+.edit-button:hover:not(:disabled) { background: #eff6ff; }
 .primary-button { background: #2459c4; border-color: #2459c4; color: white; }
 .primary-button:hover:not(:disabled) { background: #1d49a4; }
 .form-hint { margin: -8px 0 20px; color: #526480; font-size: 14px; }
