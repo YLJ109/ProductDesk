@@ -1,0 +1,44 @@
+from datetime import datetime
+from typing import Literal
+from uuid import UUID
+from pydantic import BaseModel, Field,ConfigDict
+
+class ProductCreate(BaseModel):
+    model_config = ConfigDict(
+        extra="forbid",
+        str_strip_whitespace=True
+    )
+
+    sku:str = Field(
+        min_length=1,
+        max_length=200,
+        description="产品编号"
+    )
+
+    name:str = Field(
+        min_length=1,
+        max_length=200,
+        description="产品名称"
+    )
+
+    description: str | None = Field(
+        default=None,
+        max_length=5000,
+        description="产品描述",
+    )
+
+class ProductRead(BaseModel):
+    # Read(读取):声明接口返回的数据
+    # 允许 ORM 对象属性读取字段,而不是接受字典
+    model_config = ConfigDict(from_attributes=True)
+
+    id:UUID
+    sku:str
+    name:str
+    description:str | None
+
+    # 固定状态
+    status:Literal["active","archived"]
+
+    created_at:datetime
+    updated_at:datetime
