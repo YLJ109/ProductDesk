@@ -1,5 +1,4 @@
-from typing import Annotated
-
+from typing import Annotated, Literal
 from sqlalchemy.orm import Session
 
 from app.database import get_db
@@ -12,7 +11,7 @@ from app.schemas.product import (
 )
 from app.services import product as product_service
 from uuid import UUID
-from fastapi import APIRouter, Depends, HTTPException, Query, status
+from fastapi import APIRouter, Depends, HTTPException, status,Query
 router = APIRouter(prefix="/products",tags=["产品"])
 
 @router.post("",response_model=ProductRead,status_code=status.HTTP_201_CREATED,summary="新增产品")
@@ -44,11 +43,12 @@ def get_product_by_id(
 @router.get("",response_model=ProductListResponse,
             status_code=status.HTTP_200_OK,summary="分页查询产品列表")
 def list_products(
-        session:Annotated[Session,Depends(get_db)],
-        page:Annotated[int,Query(ge=1,le=100,description="页码,从1开始")] = 1,
-        page_size:Annotated[int,Query(ge=1,le=100,description="每页条数,最多 1000")] = 10
+    session: Annotated[Session, Depends(get_db)],
+    page: Annotated[int, Query(ge=1, description="页码，从 1 开始")] = 1,
+    page_size: Annotated[int, Query(ge=1, le=100, description="每页条数，最多 100")] = 10,
+    product_status: Annotated[Literal["active", "archived"] | None, Query(description="产品状态；不传则查询全部")] = None
 )->ProductListResponse:
-    return product_service.list_products(session,page=page,page_size=page_size)
+    return product_service.list_products(session,page=page,page_size=page_size,product_status=product_status)
 
 @router.put("/{product_id}",response_model=ProductRead,status_code=status.HTTP_200_OK,summary="编辑产品")
 def update_product(

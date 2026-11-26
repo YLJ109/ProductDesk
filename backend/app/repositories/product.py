@@ -39,17 +39,29 @@ def list_products(
         *,
         offset:int,
         limit:int,
+        product_status:str | None = None
 ) -> list[Product]:
+    statement = select(Product)
+
+    if product_status is not None:
+        statement = statement.where(Product.status == product_status)
+
     statement = (
-        select(Product)
+        statement
         .order_by(Product.created_at.desc(),Product.id.desc())
         .offset(offset)
         .limit(limit)
     )
+
+
     return list(session.scalars(statement).all())
 
-def count_products(session:Session) -> int:
+def count_products(session:Session,*,product_status:str | None = None) -> int:
     statement = select(func.count(Product.id)).select_from(Product)
+
+    if product_status is not None:
+        statement = statement.where(Product.status == product_status)
+
     return session.execute(statement).scalar_one()
 
 def update_product(
