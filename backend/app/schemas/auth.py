@@ -1,5 +1,5 @@
 
-from pydantic import BaseModel,ConfigDict,EmailStr,Field,field_validator
+from pydantic import BaseModel,ConfigDict,EmailStr,Field,field_validator,SecretStr
 
 
 class LoginCodeRequest(BaseModel):
@@ -27,3 +27,17 @@ class LoginRequest(LoginCodeRequest):
 class LoginCodeResponse(BaseModel):
     message: str
     cooldown_seconds: int
+
+# 首次设置密码请求。
+# 不继承 LoginCodeRequest，避免它的去空格配置改变密码。
+class PasswordSetupRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    ticket: str = Field(min_length=43, max_length=43)
+    password: SecretStr = Field(min_length=8, max_length=20)
+
+
+# 验证码登录或设置密码后的响应。
+class LoginResponse(BaseModel):
+    needs_password: bool
+    setup_ticket: str | None = None

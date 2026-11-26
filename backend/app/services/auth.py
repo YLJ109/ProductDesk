@@ -19,6 +19,9 @@ from app.schemas.auth import LoginRequest
 # 验证码业务操作：计算摘要，并一次性校验验证码。
 from app.services.login_codes import verify_code
 
+# 【新增】创建 Redis 登录会话。
+from app.repositories.auth_sessions import create_session
+
 
 # 【新增】账号状态不允许登录。
 class AccountUnavailableError(Exception):
@@ -48,3 +51,18 @@ def prepare_email_login(session: Session, client: Redis, data: LoginRequest) -> 
         setup_ticket = create_setup_ticket(client,user_id,ttl_seconds=300)
 
     return EmailLoginPreparation(user_id,needs_password,setup_ticket)
+
+# 【新增】再次检查账号状态，并创建正式登录会话。
+def issue_login_session(session: Session, client: Redis, user_id: UUID) -> str:
+    with session.begin():
+        user = user_repository.get_user_by_id(session, user_id)
+
+        # 只有正常且已经设置密码的账号，才能取得正式会话。
+        if user is None or user.status != "active" or user.password_hash is None:
+            raise AccountUnavailableError("账号当前无法登录")
+
+        session_version = user.session_version
+
+    # 数据库事务结束后，再向 Redis 写入登录会话。
+    # 返回的是原始随机凭证，接口层随后把它写入 Cookie。
+    return create_session(client, user_id, session_version, ttl_seconds=28800)

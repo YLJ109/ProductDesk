@@ -19,6 +19,13 @@ class User(Base):
         ),
     )
 
+    CheckConstraint(
+        "session_version >= 1",
+        name="ck_users_session_version",
+    ),
+
+
+
     id: Mapped[UUID] = mapped_column(primary_key=True, default=uuid4)
 
     email: Mapped[str] = mapped_column(String(254), nullable=False)
@@ -42,4 +49,8 @@ class User(Base):
         nullable=False,
         server_default=func.now(),
         onupdate=func.now(),
+    )
+    session_version: Mapped[int] = mapped_column(
+        nullable=False,
+        server_default="1",
     )
