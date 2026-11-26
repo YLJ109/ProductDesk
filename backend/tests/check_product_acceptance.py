@@ -1,6 +1,6 @@
 """产品接口阶段验收：真实 PostgreSQL，外层事务最终回滚。
 
-在 backend 执行：uv run --with httpx python check_product_acceptance.py
+在 backend 执行：uv run --with httpx python -m tests.check_product_acceptance
 使用独立应用内客户端，不需要启动 Uvicorn，不修改演示数据。
 """
 
@@ -10,15 +10,21 @@ from fastapi.testclient import TestClient
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
+from app.config import get_settings
+from app.core.security import hash_password
 from app.database import engine, get_db
 from app.main import app
 from app.models.product import Product
+from app.models.user import User
+from app.redis_client import redis_client
+from app.repositories import auth as auth_repository
 
 
 def main() -> None:
     prefix = f"ACCEPT-{uuid4().hex}"
     skus = [f"{prefix}-A", f"{prefix}-B"]
     checked = 0
+    token = None
 
     def check(condition: bool, label: str) -> None:
         nonlocal checked
@@ -39,6 +45,24 @@ def main() -> None:
         app.dependency_overrides[get_db] = isolated_db
         try:
             with TestClient(app) as client:
+                # 使用真实登录会话，不绕过新增的服务端身份或 CSRF 检查。
+                user_id = uuid4()
+                with Session(connection, join_transaction_mode="create_savepoint") as session:
+                    with session.begin():
+                        session.add(
+                            User(
+                                id=user_id,
+                                email=f"product-check-{user_id.hex}@example.com",
+                                password_hash=hash_password("Acceptance-2026!"),
+                            )
+                        )
+                token = auth_repository.create_session(
+                    redis_client, user_id, 1, ttl_seconds=get_settings().session_ttl_seconds
+                )
+                client.cookies.set("productdesk_session", token, path="/api/v1")
+                stored = auth_repository.get_session(redis_client, token)
+                assert stored is not None
+                client.headers.update({"Origin": get_settings().trusted_origins[0], "X-CSRF-Token": stored.csrf_token})
                 base = "/api/v1/products"
                 check(client.get("/health").status_code == 200, "health")
                 initial = client.get(base).json()["total"]
@@ -52,7 +76,10 @@ def main() -> None:
                 check(client.get(detail).json()["sku"] == skus[0], "detail after commit")
                 check(client.post(base, json=payload).status_code == 409, "duplicate SKU")
                 for changes in ({"name": "   "}, {"sku": "X" * 65}, {"status": "archived"}):
-                    check(client.post(base, json=payload | changes).status_code == 422, f"invalid create: {next(iter(changes))}")
+                    check(
+                        client.post(base, json=payload | changes).status_code == 422,
+                        f"invalid create: {next(iter(changes))}",
+                    )
 
                 response = client.post(base, json=payload | {"sku": skus[1], "name": "Acceptance B"})
                 check(response.status_code == 201, "session works after duplicate failure")
@@ -60,7 +87,9 @@ def main() -> None:
                 first = client.get(base, params={"page": 1, "page_size": 1}).json()
                 second = client.get(base, params={"page": 2, "page_size": 1}).json()
                 check(len(first["items"]) == 1 and first["items"][0]["id"] != second["items"][0]["id"], "pagination")
-                check(client.get(base, params={"page": initial + 10, "page_size": 1}).json()["items"] == [], "empty page")
+                check(
+                    client.get(base, params={"page": initial + 10, "page_size": 1}).json()["items"] == [], "empty page"
+                )
                 for query in ({"page": 0}, {"page_size": 101}, {"product_status": "invalid"}):
                     check(client.get(base, params=query).status_code == 422, f"invalid list: {next(iter(query))}")
                 check(client.get(f"{base}/invalid-uuid").status_code == 422, "invalid UUID")
@@ -72,13 +101,23 @@ def main() -> None:
                 check(response.status_code == 200 and response.json()["version"] == 2, "edit and increment version")
                 check(client.put(detail, json=edited).status_code == 409, "stale edit rejected")
                 check(client.get(detail).json()["name"] == "Edited", "stale edit did not overwrite")
-                check(client.put(detail, json=edited | {"version": 2, "sku": skus[1]}).status_code == 409, "edit duplicate SKU")
+                check(
+                    client.put(detail, json=edited | {"version": 2, "sku": skus[1]}).status_code == 409,
+                    "edit duplicate SKU",
+                )
                 check(client.get(detail).json()["version"] == 2, "failed edit rolled back")
                 check(client.put(missing, json=edited).status_code == 404, "missing edit")
 
                 response = client.post(f"{detail}/archive", json={"version": 2})
-                check(response.status_code == 200 and response.json()["status"] == "archived" and response.json()["version"] == 3, "archive and increment version")
-                check(client.post(f"{detail}/archive", json={"version": 2}).status_code == 409, "stale archive rejected")
+                check(
+                    response.status_code == 200
+                    and response.json()["status"] == "archived"
+                    and response.json()["version"] == 3,
+                    "archive and increment version",
+                )
+                check(
+                    client.post(f"{detail}/archive", json={"version": 2}).status_code == 409, "stale archive rejected"
+                )
                 repeated = client.post(f"{detail}/archive", json={"version": 3})
                 check(repeated.status_code == 200 and repeated.json()["version"] == 3, "repeated archive keeps version")
                 check(client.post(f"{missing}/archive", json={"version": 1}).status_code == 404, "missing archive")
@@ -91,6 +130,8 @@ def main() -> None:
             app.dependency_overrides.clear()
             app.dependency_overrides.update(previous_overrides)
             outer.rollback()
+            if token:
+                auth_repository.delete_session(redis_client, token)
 
     try:
         with Session(engine) as session:

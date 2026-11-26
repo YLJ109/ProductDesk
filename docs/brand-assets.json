@@ -1,0 +1,8 @@
+{
+  "name": "产品工作台",
+  "date": "2026-11-27",
+  "asset": "frontend/public/brand-logo.png",
+  "generator": "built-in image_gen",
+  "transparent_background": true,
+  "prompt": "Use case: logo-brand. Asset type: production website app icon and favicon for 产品工作台 (ProductDesk), a product knowledge and after-sales workspace. Create ONE distinctive compact abstract blue symbol combining an open knowledge book with a folded product card, simple geometric interlocking silhouette, confident and professional. Existing UI uses cobalt #2459c4 and pale blue #eff6ff; use cobalt blue with restrained lighter blue accent. Flat vector-like raster mark, crisp edges, bold shapes readable at 24 px, centered with modest even safe margins. Transparent background. No lettering, no Chinese or English text, no mockup, no watermark, no glow, no 3D, no extra symbols. A single square logo image ready for web use."
+}

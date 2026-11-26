@@ -1,14 +1,16 @@
 from functools import lru_cache
 from pathlib import Path
+
 from pydantic import Field, SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 # 根据当前文件定位 backend，避免启动目录变化导致找不到 .env。
 BACKEND_DIR = Path(__file__).resolve().parent.parent
 
+
 class Settings(BaseSettings):
-    app_name:str = "ProductDesk API"
-    debug:bool = False
+    app_name: str = "ProductDesk API"
+    debug: bool = False
 
     # 数据库连接参数分开配置，避免密码包含 @、/ 等字符时手拼 URL 出错。
     db_host: str = "localhost"
@@ -32,16 +34,35 @@ class Settings(BaseSettings):
     # SecretStr 避免常规打印配置时直接暴露明文。
     auth_code_secret: SecretStr = Field(min_length=32)
 
-    # 【新增】SMTP（邮件发送协议）服务器；QQ 邮箱使用 SSL 加密端口。
+    # SMTP（邮件发送协议）服务器；QQ 邮箱使用 SSL 加密端口。
     smtp_host: str = "smtp.qq.com"
     smtp_port: int = Field(default=465, ge=1, le=65535)
 
-    # 【新增】完整发件邮箱，以及邮箱服务生成的授权码（不是 QQ 密码）。
+    # 完整发件邮箱，以及邮箱服务生成的授权码（不是 QQ 密码）。
     smtp_user: str
     smtp_password: SecretStr = Field(min_length=1)
 
-    # 【新增】邮件连接及操作的超时时间，单位为秒。
+    # 邮件连接及操作的超时时间，单位为秒。
     smtp_timeout_seconds: int = Field(default=10, ge=1, le=60)
+    session_ttl_seconds: int = Field(ge=1)
+    prelogin_ttl_seconds: int = Field(ge=1)
+
+    # 累计多少次密码失败后，要求人机验证。
+    password_failure_limit: int = Field(ge=1)
+
+    # 失败计数窗口，单位秒。
+    password_failure_ttl_seconds: int = Field(ge=1)
+
+    # 自建滑块挑战、一次性放行票据及签发限流，时间单位分别为秒/毫秒。
+    human_challenge_ttl_seconds: int = Field(default=120, ge=30, le=600)
+    human_ticket_ttl_seconds: int = Field(default=60, ge=10, le=300)
+    human_max_attempts: int = Field(default=3, ge=1, le=5)
+    human_challenge_rate_limit: int = Field(default=5, ge=1, le=20)
+    human_min_duration_ms: int = Field(default=180, ge=100, le=2000)
+    human_tolerance_px: int = Field(default=3, ge=1, le=5)
+    # 可信网页来源，至少配置一个。
+    # CORS 和接口来源检查共用，不在各处重复写地址。
+    trusted_origins: list[str] = Field(min_length=1)
 
     model_config = SettingsConfigDict(
         env_file=BACKEND_DIR / ".env",

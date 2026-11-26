@@ -1,6 +1,9 @@
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref } from 'vue'
 import { isAxiosError } from 'axios'
+// useRouter（路由实例）：退出后跳转至登录页。
+import { useRouter } from 'vue-router'
+import { logout } from '../api/auth'
 import type { Product, ProductStatus } from '../types/product'
 import { archiveProduct, createProduct, listProducts, updateProduct } from '../api/products'
 
@@ -32,6 +35,41 @@ const editing = ref<{ id: string; version: number } | null>(null)
 
 // 列表操作错误，与表单错误 createError 分开显示。
 const actionError = ref('')
+
+// 【新增】退出状态与错误独立管理，避免覆盖产品操作的提示。
+const router = useRouter()
+const loggingOut = ref(false)
+const logoutError = ref('')
+
+async function handleLogout(): Promise<void> {
+  // 表单打开时先保存或取消；请求进行中不重复退出。
+  if (loggingOut.value || saving.value || loading.value || showCreate.value) return
+
+  loggingOut.value = true
+  logoutError.value = ''
+
+  try {
+    // 请求拦截器自动携带正式会话的 CSRF Token。
+    await logout()
+  } catch (error: unknown) {
+    // 401 表示会话已经失效，同样可以返回登录页。
+    const alreadyLoggedOut = isAxiosError(error) && error.response?.status === 401
+    if (!alreadyLoggedOut) {
+      logoutError.value = '退出失败，请稍后重试。'
+      loggingOut.value = false
+      return
+    }
+  }
+
+  try {
+    // replace（替换历史记录）：退出后进入登录页。
+    await router.replace({ name: 'login' })
+  } catch {
+    logoutError.value = '登录状态已退出，请刷新页面返回登录页。'
+  } finally {
+    loggingOut.value = false
+  }
+}
 
 async function loadProducts(): Promise<void> {
     if (loading.value) return
@@ -233,10 +271,10 @@ onMounted(loadProducts)
 </script>
 
 <template>
-  <main class="page">
+  <main class="page" :inert="loggingOut">
     <header class="page-header">
       <div>
-        <p class="brand">ProductDesk</p>
+        <p class="brand"><img src="/brand-logo.png" alt="" width="24" height="24">产品工作台</p>
         <h1>产品管理</h1>
       </div>
       <div class="header-actions">
@@ -254,9 +292,14 @@ onMounted(loadProducts)
         <button class="primary-button" type="button" :disabled="saving || loading" :aria-expanded="showCreate" aria-controls="create-product-form" @click="startCreate">
           新增产品
         </button>
+        <!-- 【新增】复用标题右侧操作区和现有按钮样式。 -->
+        <button type="button" :disabled="loggingOut || saving || loading || showCreate" :title="showCreate ? '请先保存或取消当前表单' : '退出当前登录'" @click="handleLogout">
+          {{ loggingOut ? '正在退出…' : '退出登录' }}
+        </button>
       </div>
     </header>
 
+    <p v-if="logoutError" class="form-error" role="alert">{{ logoutError }}</p>
     <p v-if="successMessage" class="success-message" role="status">{{ successMessage }}</p>
     <div v-if="actionError" class="action-error" role="alert">
       <span>{{ actionError }}</span>

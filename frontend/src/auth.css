@@ -1,0 +1,44 @@
+/* 认证页共用样式：用 gap 管理布局，内边距仅用于卡片、输入和点击区域。 */
+.login-page, .reset-page { min-height: 100svh; display: grid; place-items: center; padding: 36px 16px; }
+.login-content, .reset-content { display: flex; flex-direction: column; gap: 28px; width: 100%; max-width: 480px; }
+.login-brand, .reset-brand { display: flex; align-items: center; justify-content: center; gap: 12px; font-size: 27px; font-weight: 700; }
+.login-brand .brand-logo, .reset-brand .brand-logo { width: 64px; height: 64px; object-fit: contain; }
+.login-card, .reset-card { display: flex; flex-direction: column; gap: 26px; padding: 32px; border: 1px solid #e2e8f0; border-radius: 20px; background: white; box-shadow: 0 12px 40px #17203309; }
+.login-card h1, .reset-card h1 { margin: 0; font-size: 30px; line-height: 1.4; }
+.request-error, .request-success, .notice { margin: 0; padding: 10px 12px; border-radius: 8px; font-size: 13px; line-height: 1.6; overflow-wrap: anywhere; }
+.request-error, .notice.error { color: #991b1b; background: #fef2f2; }
+.request-success, .notice.success { color: #166534; background: #f0fdf4; }
+.login-modes { display: flex; gap: 8px; }
+.login-modes button { flex: 1; padding: 8px; font-size: 14px; }
+.login-modes button[aria-pressed="true"] { color: #2459c4; border-color: #2459c4; background: #eff6ff; font-weight: 600; }
+.login-form, .reset-card fieldset { display: flex; flex-direction: column; gap: 20px; min-width: 0; margin: 0; padding: 0; border: 0; }
+.login-card .field, .reset-card .field { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.login-card label, .reset-card label { font-size: 14px; font-weight: 600; }
+.login-card input, .reset-card input { width: 100%; min-width: 0; padding: 13px 14px; border: 1px solid #cbd5e1; border-radius: 8px; background: white; color: #172033; font: inherit; font-size: 14px; }
+.login-card input::placeholder, .reset-card input::placeholder { color: #94a3b8; }
+.login-card input:focus-visible, .reset-card input:focus-visible, .forgot-link:focus-visible, .back-link:focus-visible { outline: 3px solid #93c5fd; outline-offset: 2px; }
+.login-card input:disabled, .reset-card input:disabled { background: #f8fafc; }
+.login-card .code-row, .reset-card .code-row { display: flex; gap: 8px; }
+.send-code, .reset-card .code-row button { flex-shrink: 0; padding: 8px 12px; font-size: 13px; }
+.login-submit, .reset-card .primary-button { padding: 13px 16px; border-color: #2459c4; background: #2459c4; color: white; font-weight: 600; }
+.forgot-link { align-self: flex-end; color: #2459c4; font-size: 13px; text-decoration: none; }
+.back-link { align-self: center; color: #526480; font-size: 13px; text-decoration: none; }
+.forgot-link:hover, .back-link:hover { text-decoration: underline; }
+.verification-trigger { width: 100%; border-color: #2459c4; color: #2459c4; background: #eff6ff; }
+.login-card button:disabled, .reset-card button:disabled { opacity: 0.6; cursor: not-allowed; }
+@media (max-width: 400px) { .login-card, .reset-card { padding: 20px; } .code-row { flex-wrap: wrap; } .code-row input { flex: 1 1 130px; } .code-row button { flex: 1 1 auto; } }
+
+.login-card label, .reset-card label { display: flex; align-items: center; gap: 8px; }
+.login-card label .auth-icon, .reset-card label .auth-icon { color: #71839d; width: 17px; height: 17px; }
+.login-modes { padding: 4px; border-radius: 12px; background: #f1f4f9; }
+.login-modes button { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; border-color: transparent; background: transparent; }
+.login-modes button[aria-pressed="true"] { border-color: #dbe5f5; background: white; box-shadow: 0 2px 5px #17203308; }
+.login-submit { display: flex; align-items: center; justify-content: center; gap: 10px; min-height: 48px; }
+@media (max-width: 520px) {
+  .login-page, .reset-page { padding: 24px 16px; }
+  .login-content, .reset-content { gap: 20px; }
+  .login-card, .reset-card { padding: 24px; gap: 22px; }
+  .login-brand, .reset-brand { font-size: 24px; }
+  .login-brand .brand-logo, .reset-brand .brand-logo { width: 56px; height: 56px; }
+  .login-card h1, .reset-card h1 { font-size: 27px; }
+}

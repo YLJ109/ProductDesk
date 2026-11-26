@@ -22,7 +22,7 @@ button:focus-visible { outline: 3px solid #93c5fd; outline-offset: 3px; }
 
 .page { max-width: 1200px; margin: 0 auto; padding: 40px 24px; }
 .page-header { display: flex; justify-content: space-between; align-items: center; gap: 16px; margin-bottom: 24px; }
-.brand { margin: 0 0 6px; color: #526480; font-size: 14px; font-weight: 600; }
+.brand { display: flex; align-items: center; gap: 8px; margin: 0 0 6px; color: #526480; font-size: 14px; font-weight: 600; }
 h1 { margin: 0; font-size: 28px; }
 .panel { background: white; border: 1px solid #e2e8f0; border-radius: 12px; overflow: hidden; }
 .summary { margin: 0; padding: 20px; color: #526480; }

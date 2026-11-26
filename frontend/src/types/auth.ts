@@ -14,3 +14,24 @@ export interface LoginResponse {
   // 设置密码的临时凭证；已有密码的账号返回 null。
   setup_ticket: string | null
 }
+
+export interface CurrentUserResponse {
+  id: string
+  email: string
+}
+
+export interface CsrfTokenResponse {
+  csrf_token: string
+}
+
+// 提交密码重置时的请求数据。
+export interface PasswordResetRequest {
+  email: string
+  code: string
+  password: string
+}
+
+// 密码重置成功后的响应。
+export interface PasswordResetResponse {
+  message: string
+}

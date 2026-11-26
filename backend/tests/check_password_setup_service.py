@@ -5,16 +5,13 @@ from uuid import uuid4
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from app.core.security import verify_password
 from app.database import engine
+from app.exceptions import PasswordSetupNotAllowedError, PasswordSetupTicketError
 from app.models.user import User
 from app.redis_client import redis_client
-from app.repositories.password_setup import create_setup_ticket, setup_ticket_key
-from app.services.password_setup import (
-    PasswordSetupNotAllowedError,
-    PasswordSetupTicketError,
-    complete_password_setup,
-)
-from app.services.passwords import verify_password
+from app.repositories.auth import create_setup_ticket, setup_ticket_key
+from app.services.auth import complete_password_setup
 
 
 def main() -> None:
@@ -33,13 +30,17 @@ def main() -> None:
             # 这验证业务分支，不代表独立连接提交或真实并发测试。
             outer = connection.begin()
             try:
-                with Session(bind=connection, join_transaction_mode="create_savepoint", expire_on_commit=False) as session:
+                with Session(
+                    bind=connection, join_transaction_mode="create_savepoint", expire_on_commit=False
+                ) as session:
                     user_id, disabled_id = uuid4(), uuid4()
                     with session.begin():
-                        session.add_all([
-                            User(id=user_id, email=f"setup-{marker}@example.com"),
-                            User(id=disabled_id, email=f"disabled-{marker}@example.com", status="disabled"),
-                        ])
+                        session.add_all(
+                            [
+                                User(id=user_id, email=f"setup-{marker}@example.com"),
+                                User(id=disabled_id, email=f"disabled-{marker}@example.com", status="disabled"),
+                            ]
+                        )
 
                     ticket = issue(user_id)
                     # 不合格密码不能消耗有效凭证。

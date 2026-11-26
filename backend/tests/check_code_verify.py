@@ -4,18 +4,17 @@ from concurrent.futures import ThreadPoolExecutor
 # uuid4：生成随机测试邮箱，避免影响其他数据。
 from uuid import uuid4
 
+# Service（业务层）：计算邮箱与验证码绑定的 HMAC 摘要。
+from app.core.security import code_digest
 from app.redis_client import redis_client
 
 # Repository（数据操作层）：保存、校验验证码摘要和生成键。
-from app.repositories.login_codes import (
+from app.repositories.auth import (
     attempts_key,
     challenge_key,
     save_code_digest,
     verify_code_digest,
 )
-
-# Service（业务层）：计算邮箱与验证码绑定的 HMAC 摘要。
-from app.services.login_codes import code_digest
 
 
 def main() -> None:

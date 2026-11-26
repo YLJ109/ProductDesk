@@ -54,3 +54,27 @@ def set_initial_password(session:Session,user_id:UUID,password_hash:str) -> UUID
                  )
 
     return session.scalar(statement)
+
+# 为已经验证邮箱的正常账号重置密码。
+# 本函数不验证验证码、不计算哈希、不提交事务。
+def reset_password_by_email(session: Session, email_normalized: str, password_hash: str) -> UUID | None:
+    # email_normalized：已规范化且经过验证码验证的邮箱。
+    # password_hash：业务层计算好的 Argon2id 哈希，不能传入密码原文。
+    statement = (
+        update(User)
+        .where(
+            User.email == email_normalized,
+            User.status == "active",
+        )
+        .values(
+            password_hash=password_hash,
+            # 在数据库中原子加一，使该账号之前签发的会话失效。
+            session_version=User.session_version + 1,
+        )
+        .returning(User.id)
+        .execution_options(synchronize_session=False)
+    )
+
+    # 更新成功返回 UUID；账号不存在或已禁用时返回 None。
+    # 事务提交或回滚仍由 Service 管理。
+    return session.scalar(statement)
