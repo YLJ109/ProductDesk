@@ -1,7 +1,7 @@
 from uuid import UUID
 from sqlalchemy.orm import Session
 from app.models.product import Product
-
+from sqlalchemy import func, select
 
 def create_product(
         session: Session,
@@ -33,3 +33,21 @@ def get_product_by_id(
         product_id: UUID
 ) -> Product | None:
     return session.get(Product, product_id)
+
+def list_products(
+        session: Session,
+        *,
+        offset:int,
+        limit:int,
+) -> list[Product]:
+    statement = (
+        select(Product)
+        .order_by(Product.created_at.desc(),Product.id.desc())
+        .offset(offset)
+        .limit(limit)
+    )
+    return list(session.scalars(statement).all())
+
+def count_products(session:Session) -> int:
+    statement = select(func.count(Product.id)).select_from(Product)
+    return session.execute(statement).scalar_one()

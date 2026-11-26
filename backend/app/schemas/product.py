@@ -4,6 +4,7 @@ from uuid import UUID
 from pydantic import BaseModel, Field,ConfigDict
 
 class ProductCreate(BaseModel):
+    # Create（创建）：只声明新增产品允许提交的字段。
     model_config = ConfigDict(
         extra="forbid",
         str_strip_whitespace=True
@@ -45,3 +46,16 @@ class ProductRead(BaseModel):
 
     created_at:datetime
     updated_at:datetime
+
+class ProductListResponse(BaseModel):
+    # List(列表):声明接口返回的数据
+    items:list[ProductRead]
+
+    # 总数
+    total:int = Field(ge=0)
+
+    # 分页
+    page:int = Field(ge=1)
+
+    # 每页数量
+    page_size:int = Field(ge=1,le=100)
