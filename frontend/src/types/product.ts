@@ -13,10 +13,11 @@ export interface Product {
 }
 
 export interface ProductListResponse {
-    products: Product[]
-    total: number
-    page: number
-    page_size: number
+  // items（列表条目）：名称必须与后端 JSON 字段一致。
+  items: Product[]
+  total: number
+  page: number
+  page_size: number
 }
 
 export interface ProductListParams {
