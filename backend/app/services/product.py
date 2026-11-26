@@ -8,6 +8,7 @@ from app.schemas.product import (
     ProductCreate,
     ProductListResponse,
     ProductRead,
+    ProductUpdate
 )
 
 class ProductSkuConflictError(Exception):
@@ -86,3 +87,56 @@ def list_products(
         page=page,
         page_size=page_size
     )
+
+class ProductVersionConflictError(Exception):
+    pass
+
+def update_product(
+    session: Session,
+    product_id: UUID,
+    data: ProductUpdate,
+) -> ProductRead:
+    # 本函数拥有整个编辑事务。
+    # 调用方应传入尚未开启事务的会话。
+    try:
+        with session.begin():
+            product = product_repository.update_product(
+                session,
+                product_id=product_id,
+                expected_version=data.version,
+                sku=data.sku,
+                name=data.name,
+                description=data.description,
+            )
+
+            if product is None:
+                # 未更新任何记录，需要区分不存在与版本过期。
+                existing = product_repository.get_product_by_id(
+                    session,
+                    product_id,
+                )
+
+                if existing is None:
+                    raise ProductNotFoundError("产品不存在")
+
+                raise ProductVersionConflictError("产品已被修改，请刷新后重新编辑")
+
+            # 在提交前构造响应；失败时整个事务回滚。
+            result = ProductRead.model_validate(product)
+
+    except IntegrityError as exc:
+        # 编辑也可能将编号改成其他产品已使用的编号。
+        original = exc.orig
+
+        if (
+            isinstance(original, UniqueViolation)
+            and original.diag.constraint_name == "products_sku_key"
+        ):
+            raise ProductSkuConflictError("产品编号已存在") from exc
+
+        # 其他数据库完整性错误继续抛出，不误报为编号重复。
+        raise
+
+    # 离开事务块且未发生异常，表示提交成功。
+    return result
+

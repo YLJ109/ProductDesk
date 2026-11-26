@@ -7,6 +7,7 @@ from app.schemas.product import (
     ProductCreate,
     ProductListResponse,
     ProductRead,
+    ProductUpdate
 )
 from app.services import product as product_service
 from uuid import UUID
@@ -47,3 +48,22 @@ def list_products(
         page_size:Annotated[int,Query(ge=1,le=100,description="每页条数,最多 1000")] = 10
 )->ProductListResponse:
     return product_service.list_products(session,page=page,page_size=page_size)
+
+@router.put("/{product_id}",response_model=ProductRead,status_code=status.HTTP_200_OK,summary="编辑产品")
+def update_product(
+        product_id:UUID,
+        data:ProductUpdate,
+        session:Annotated[Session,Depends(get_db)]
+)->ProductRead:
+    try:
+        return product_service.update_product(
+            session, product_id, data
+        )
+    except product_service.ProductNotFoundError as exc:
+        raise HTTPException(status.HTTP_404_NOT_FOUND,detail="产品不存在") from exc
+
+    except product_service.ProductVersionConflictError as exc:
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT,detail="产品已被修改，请刷新后重新编辑",) from exc
+
+    except product_service.ProductSkuConflictError as exc:
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT,detail="产品编号已存在",) from exc
