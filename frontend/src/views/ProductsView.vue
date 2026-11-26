@@ -1,7 +1,8 @@
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue'
-import { listProducts } from '../api/products'
+import { computed, onMounted, reactive, ref } from 'vue'
+import { isAxiosError } from 'axios'
 import type { Product, ProductStatus } from '../types/product'
+import { createProduct, listProducts } from '../api/products'
 
 const products = ref<Product[]>([])
 const total = ref(0)
@@ -13,6 +14,17 @@ const page = ref(1)
 const pageSize = 10
 
 const totalPages = computed(()=> Math.max(1,Math.ceil(total.value / pageSize)))
+
+const showCreate = ref(false)
+const saving = ref(false)
+const createError = ref('')
+const successMessage = ref('')
+
+const form = reactive({
+  sku: '',
+  name: '',
+  description: '',
+})
 
 
 async function loadProducts(): Promise<void> {
@@ -49,50 +61,127 @@ async function changePage(targetPage: number): Promise<void> {
   page.value = targetPage
   await loadProducts()
 }
+
+
+async function submitProduct():Promise<void> {
+    if (saving.value || loading.value) return
+
+    createError.value = ''
+    successMessage.value = ''
+
+    const sku = form.sku.trim()
+    const name = form.name.trim()
+
+    if (!sku || !name) {
+        createError.value = "产品编号和名称不能为空."
+        return
+    }
+
+    saving.value = true
+
+    try {
+        const product = await createProduct({
+            sku,
+            name,
+            description:form.description.trim() || null
+        })
+        
+    successMessage.value = `产品"${product.name}"创建成功.`
+
+    form.sku = ''
+    form.name = ''
+    form.description = ''
+    showCreate.value = false
+     // 新产品默认启用，切回全部并回到第一页，便于看到新增结果。
+    selectedStatus.value = ''
+    page.value = 1
+    await loadProducts()
+  
+} catch (error: unknown) {
+    if (isAxiosError(error) && error.response?.status === 409) {
+      createError.value = '产品编号已存在，请更换编号。'
+    } else if (isAxiosError(error) && error.response?.status === 422) {
+      createError.value = '输入内容不符合要求，请检查字段长度。'
+    } else {
+      createError.value = '未能确认创建结果，请刷新列表核对后再重试。'
+    }
+  } finally {
+    saving.value = false
+}
+}
+
+
 onMounted(loadProducts)
 
 </script>
 
 <template>
-    <main class="page">
-        <header class="page-header">
-            <div>
-                <p class="brand">ProductDesk</p>
-                <h1>产品管理</h1>
-            </div>
-            <div class="header-actions">
-                <div class="filters">
-                    <label for="product-status">产品状态</label>
-                    <select id="product-status" v-model="selectedStatus" :disabled="loading" @change="changeStatus">
-                        <option value="">全部</option>
-                        <option value="active">启用</option>
-                        <option value="archived">已归档</option>
-                    </select>
-                </div>
-                <button type="button" :disabled="loading" @click="loadProducts">
-                    {{ loading ? '加载中…' : '刷新列表' }}
-                </button>
-            </div>
-        </header>
-        <section class="panel" :aria-busy="loading">
-            <p v-if="loading" class="message" role="status">
-                正在加载产品...
-            </p>
-            <div v-else-if="errorMessage" class="message" role="alert">
-                <p>{{ errorMessage }}</p>
-                <button type="button" @click="loadProducts">重试</button>
-            </div>
-            <template v-else>
-                <p class="summary">
-                    共 {{ total }} 个产品，当前显示 {{ products.length }} 个
-                </p>
-                <p v-if="products.length === 0" class="message">
-                    暂无产品
-                </p>
-                <div v-else class="table-scroll">
+  <main class="page">
+    <header class="page-header">
+      <div>
+        <p class="brand">ProductDesk</p>
+        <h1>产品管理</h1>
+      </div>
+      <div class="header-actions">
+        <div class="filters">
+          <label for="product-status">产品状态</label>
+          <select id="product-status" v-model="selectedStatus" :disabled="loading || saving" @change="changeStatus">
+            <option value="">全部</option>
+            <option value="active">启用</option>
+            <option value="archived">已归档</option>
+          </select>
+        </div>
+        <button type="button" :disabled="loading || saving" @click="loadProducts">
+          {{ loading ? '加载中…' : '刷新列表' }}
+        </button>
+        <button class="primary-button" type="button" :disabled="saving || loading" :aria-expanded="showCreate" aria-controls="create-product-form" @click="showCreate = !showCreate">
+          {{ showCreate ? '收起表单' : '新增产品' }}
+        </button>
+      </div>
+    </header>
+
+    <p v-if="successMessage" class="success-message" role="status">{{ successMessage }}</p>
+
+    <!-- 表单输入绑定到脚本中的 form，提交交给 submitProduct。 -->
+    <form v-if="showCreate" id="create-product-form" class="create-form panel" :aria-busy="saving" @submit.prevent="submitProduct">
+      <h2>新增产品</h2>
+      <p class="form-hint">填写产品编号和名称，描述可留空。</p>
+      <fieldset :disabled="saving">
+        <legend class="sr-only">产品基本信息</legend>
+        <div class="form-grid">
+          <label for="create-sku">
+            <span>产品编号 <span class="required-note">必填</span></span>
+            <input id="create-sku" v-model="form.sku" required maxlength="64" placeholder="例如 PD-002">
+          </label>
+          <label for="create-name">
+            <span>产品名称 <span class="required-note">必填</span></span>
+            <input id="create-name" v-model="form.name" required maxlength="200" placeholder="请输入产品名称">
+          </label>
+          <label for="create-description" class="full-width">
+            <span>产品描述（可选）</span>
+            <textarea id="create-description" v-model="form.description" maxlength="5000" rows="3" placeholder="简要描述产品用途或特点"></textarea>
+          </label>
+        </div>
+        <p v-if="createError" class="form-error" role="alert">{{ createError }}</p>
+        <div class="form-actions">
+          <button type="button" :disabled="saving" @click="showCreate = false">取消</button>
+          <button class="primary-button" type="submit" :disabled="saving || loading">{{ saving ? '正在创建…' : '创建产品' }}</button>
+        </div>
+      </fieldset>
+    </form>
+
+    <section class="panel" :aria-busy="loading" aria-label="产品列表">
+      <p v-if="loading" class="message" role="status">正在加载产品…</p>
+      <div v-else-if="errorMessage" class="message" role="alert">
+        <p>{{ errorMessage }}</p>
+        <button type="button" :disabled="saving" @click="loadProducts">重试</button>
+      </div>
+      <template v-else>
+        <p class="summary">共 {{ total }} 个产品，当前显示 {{ products.length }} 个</p>
+        <p v-if="products.length === 0" class="message">暂无产品</p>
+        <div v-else class="table-scroll">
           <table>
             <caption class="sr-only">产品列表，第 {{ page }} 页，每页最多 {{ pageSize }} 条</caption>
-
             <thead>
               <tr>
                 <th scope="col">产品编号</th>
@@ -102,47 +191,54 @@ onMounted(loadProducts)
                 <th scope="col">版本</th>
               </tr>
             </thead>
-
             <tbody>
               <tr v-for="product in products" :key="product.id">
                 <td>{{ product.sku }}</td>
                 <td>{{ product.name }}</td>
                 <td>{{ product.description || '—' }}</td>
-                <td>
-                  <span class="badge" :class="product.status">
-                    {{ product.status === 'active' ? '启用' : '已归档' }}
-                  </span>
-                </td>
+                <td><span class="badge" :class="product.status">{{ product.status === 'active' ? '启用' : '已归档' }}</span></td>
                 <td>{{ product.version }}</td>
               </tr>
             </tbody>
           </table>
         </div>
-    <nav class="pagination" aria-label="产品列表分页">
-  <button type="button" :disabled="loading || page <= 1" @click="changePage(page - 1)">
-    上一页
-  </button>
-
-  <span>第 {{ page }} / {{ totalPages }} 页 · 共 {{ total }} 条</span>
-
-  <button type="button" :disabled="loading || page >= totalPages" @click="changePage(page + 1)">
-    下一页
-  </button>
-</nav>
-            </template>
-        </section>
-    </main>
-
+        <nav class="pagination" aria-label="产品列表分页">
+          <button type="button" :disabled="loading || saving || page <= 1" @click="changePage(page - 1)">上一页</button>
+          <span>第 {{ page }} / {{ totalPages }} 页 · 共 {{ total }} 条</span>
+          <button type="button" :disabled="loading || saving || page >= totalPages" @click="changePage(page + 1)">下一页</button>
+        </nav>
+      </template>
+    </section>
+  </main>
 </template>
 
 <style scoped>
 /* scoped：样式仅作用于当前组件。 */
+.primary-button { background: #2459c4; border-color: #2459c4; color: white; }
+.primary-button:hover:not(:disabled) { background: #1d49a4; }
+.form-hint { margin: -8px 0 20px; color: #526480; font-size: 14px; }
+.required-note { margin-left: 4px; color: #64748b; font-size: 12px; font-weight: 400; }
+.form-grid input:disabled, .form-grid textarea:disabled { background: #f1f5f9; color: #64748b; }
 .header-actions { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
 .filters { display: flex; align-items: center; gap: 12px; }
 .filters select { padding: 8px 12px; border: 1px solid #cbd5e1; border-radius: 8px; background: white; font: inherit; }
 .pagination { display: flex; justify-content: flex-end; align-items: center; flex-wrap: wrap; gap: 12px; padding: 16px 20px; border-top: 1px solid #e2e8f0; }
 .pagination span { color: #526480; font-size: 14px; }
+
+.create-form { padding: 20px; margin-bottom: 20px; }
+.create-form h2 { margin: 0 0 20px; font-size: 18px; }
+.create-form fieldset { border: 0; padding: 0; margin: 0; min-width: 0; }
+.form-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+.form-grid label { display: flex; flex-direction: column; gap: 8px; }
+.full-width { grid-column: 1 / -1; }
+.form-grid input, .form-grid textarea { width: 100%; padding: 10px 12px; border: 1px solid #cbd5e1; border-radius: 8px; font: inherit; }
+.form-grid textarea { resize: vertical; }
+.form-grid input:focus-visible, .form-grid textarea:focus-visible { outline: 3px solid #93c5fd; outline-offset: 2px; }
+.form-actions { display: flex; justify-content: flex-end; gap: 12px; margin-top: 16px; }
+.form-error { color: #b91c1c; }
+.success-message { padding: 12px 16px; background: #dcfce7; color: #166534; border-radius: 8px; }
 @media (max-width: 640px) {
+  .form-grid { grid-template-columns: 1fr; }
   .page-header { align-items: flex-start; flex-direction: column; }
   .header-actions { width: 100%; justify-content: space-between; }
   .pagination { justify-content: center; }
