@@ -1,7 +1,7 @@
 from fastapi import APIRouter, Depends, Request
 
 from app.api.dependencies import RedisDep, require_prelogin_csrf
-from app.config import get_settings
+from app.core.config import get_settings
 from app.schemas.auth import HumanChallengeRequest, HumanChallengeResponse, HumanVerifyRequest, HumanVerifyResponse
 from app.services.auth import challenge as challenge_service
 

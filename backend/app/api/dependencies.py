@@ -9,9 +9,9 @@ from redis.exceptions import RedisError
 from sqlalchemy.orm import Session
 
 from app import exceptions as errors
-from app.config import get_settings
-from app.database import get_db
-from app.redis_client import redis_client
+from app.core.config import get_settings
+from app.core.database import get_db
+from app.core.redis_client import redis_client
 from app.schemas.auth import CurrentUserResponse
 from app.services.auth import session as session_service
 

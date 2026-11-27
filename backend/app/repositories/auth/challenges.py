@@ -5,7 +5,7 @@ from hashlib import sha256
 
 from redis import Redis
 
-from app.config import get_settings
+from app.core.config import get_settings
 
 
 def human_binding(email: str, prelogin_token: str) -> str:

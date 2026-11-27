@@ -5,7 +5,7 @@ from secrets import token_urlsafe
 from redis import Redis
 
 from app import exceptions as errors
-from app.config import get_settings
+from app.core.config import get_settings
 from app.core import human_challenge
 from app.repositories.auth import challenges as challenges_repository
 from app.repositories.auth import sessions as sessions_repository

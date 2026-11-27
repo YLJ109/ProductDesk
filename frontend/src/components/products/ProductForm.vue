@@ -8,12 +8,7 @@ const emit = defineEmits<{ submit: []; cancel: [] }>()
 </script>
 
 <template>
-  <form id="create-product-form" class="create-form panel" :aria-busy="saving" @submit.prevent="emit('submit')">
-    <h2>{{ editing ? '编辑产品' : '新增产品' }}</h2>
-    <p class="form-hint">
-      {{ editing ? '修改后点击保存；取消不会改变已保存的数据。' : '填写产品编号和名称，描述可留空。' }}
-    </p>
-    <p v-if="editing" class="editing-context">正在编辑：{{ editing.id }} · 基于版本 {{ editing.version }}</p>
+  <form id="create-product-form" class="create-form" :aria-busy="saving" @submit.prevent="emit('submit')">
     <fieldset :disabled="saving">
       <legend class="sr-only">产品基本信息</legend>
       <div class="form-grid">
@@ -82,8 +77,7 @@ const emit = defineEmits<{ submit: []; cancel: [] }>()
   color: #64748b;
 }
 .create-form {
-  padding: 20px;
-  margin-bottom: 20px;
+  margin: 0;
 }
 .create-form h2 {
   margin: 0 0 20px;

@@ -1,20 +1,15 @@
-# 将 alembic.ini 中的日志配置应用到 Python logging。
-from logging.config import fileConfig
-from app.models.product import Product
+from logging.config import fileConfig  # 加载日志配置
 
-# 【新增】加载用户模型，让 Alembic 识别 users 表。
-from app.models.user import User
-# context：Alembic 当前命令的运行环境。
-# 用于获取配置、绑定数据库连接、执行迁移。
-from alembic import context
+from alembic import context  # Alembic 当前迁移环境
 
-# 复用项目已有对象：
-# Base：提供 ORM 表结构元数据。
-# database_url：为离线生成 SQL 提供数据库类型和连接信息。
-# engine：为在线迁移提供真实数据库连接。
-from app.database import Base, database_url, engine
-from app.models.product import Product
+from app.core.database import Base, database_url, engine
 
+# 导入模型，使表结构注册到 Base.metadata，供 Alembic 比较。
+from app.models.membership import Membership  # noqa: F401
+from app.models.product import Product  # noqa: F401
+from app.models.user import User  # noqa: F401
+from app.models.workspace import Workspace  # noqa: F401
+from app.models.invitation import Invitation  # noqa: F401
 # Alembic 加载 alembic.ini 后创建的配置对象。
 config = context.config
 

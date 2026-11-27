@@ -6,7 +6,7 @@ from uuid import UUID
 
 from redis import Redis
 
-from app.config import get_settings
+from app.core.config import get_settings
 
 
 def setup_ticket_key(ticket: str) -> str:

@@ -7,7 +7,7 @@ from redis import Redis
 from sqlalchemy.orm import Session
 
 from app import exceptions as errors
-from app.config import get_settings
+from app.core.config import get_settings
 from app.core import security
 from app.repositories import user as user_repository
 from app.repositories.auth import challenges as challenges_repository

@@ -10,14 +10,14 @@ from fastapi.testclient import TestClient
 from sqlalchemy import select, update
 from sqlalchemy.orm import Session
 
-from app.config import get_settings
+from app.core.config import get_settings
 from app.core import mailer
 from app.core.security import verify_password
-from app.database import engine, get_db
+from app.core.database import engine, get_db
 from app.exceptions import MailDeliveryError
 from app.main import app
 from app.models.user import User
-from app.redis_client import redis_client
+from app.core.redis_client import redis_client
 from app.repositories.auth import codes as codes_repository
 from app.repositories.auth import sessions as sessions_repository
 from app.repositories.auth.passwords import create_setup_ticket, setup_ticket_key

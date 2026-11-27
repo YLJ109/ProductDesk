@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { invitationReturnPath } from '../../utils/loginRedirect'
 import AuthIcon from '../common/AppIcon.vue'
 import { RouterLink } from 'vue-router'
 
@@ -39,7 +40,12 @@ const emit = defineEmits<{ submit: [] }>()
       />
     </div>
 
-    <RouterLink v-if="!submitting" class="forgot-link" :to="{ name: 'password-reset' }">忘记密码？</RouterLink>
+    <RouterLink
+      v-if="!submitting"
+      class="forgot-link"
+      :to="{ name: 'password-reset', query: { redirect: invitationReturnPath($route.query.redirect) } }"
+      >忘记密码？</RouterLink
+    >
     <button class="login-submit" type="submit" :disabled="submitting">
       {{ submitting ? '验证中…' : '登录' }}<AuthIcon name="arrow" />
     </button>

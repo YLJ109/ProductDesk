@@ -27,7 +27,6 @@ const emit = defineEmits<{
       <button type="button" :disabled="saving" @click="emit('retry')">重试</button>
     </div>
     <template v-else>
-      <p class="summary">共 {{ total }} 个产品，当前显示 {{ products.length }} 个</p>
       <p v-if="products.length === 0" class="message">暂无产品</p>
       <div v-else class="table-scroll">
         <table>

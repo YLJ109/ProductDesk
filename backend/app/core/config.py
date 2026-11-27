@@ -3,8 +3,8 @@ from pathlib import Path
 
 from pydantic import Field, SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
-
-BACKEND_DIR = Path(__file__).resolve().parent.parent
+from pydantic import AnyHttpUrl, Field, SecretStr
+BACKEND_DIR = Path(__file__).resolve().parents[2]  # backend 目录，移动模块后仍读取同一份 .env
 
 
 class Settings(BaseSettings):
@@ -14,6 +14,8 @@ class Settings(BaseSettings):
     prelogin_cookie_name: str = Field(min_length=1, pattern=r"^[A-Za-z0-9_-]+$")
     cookie_path: str = Field(pattern=r"^/[^;\s]*$")
     cookie_secure: bool = False  # HTTPS 部署时开启
+
+    frontend_base_url: AnyHttpUrl  # 前端网站地址，用于生成邀请链接
 
     db_host: str = "localhost"
     db_port: int = 5432
@@ -57,6 +59,8 @@ class Settings(BaseSettings):
     human_tolerance_px: int = Field(default=3, ge=1, le=5)
 
     trusted_origins: list[str] = Field(min_length=1)
+
+    invitation_ttl_seconds: int = Field(ge=1)  # 邀请有效期，单位秒，必须大于零
 
     model_config = SettingsConfigDict(
         env_file=BACKEND_DIR / ".env",

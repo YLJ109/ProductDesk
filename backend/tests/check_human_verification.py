@@ -14,12 +14,12 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app import exceptions as errors
-from app.config import get_settings
+from app.core.config import get_settings
 from app.core.security import hash_password
-from app.database import engine, get_db
+from app.core.database import engine, get_db
 from app.main import app
 from app.models.user import User
-from app.redis_client import redis_client
+from app.core.redis_client import redis_client
 from app.repositories.auth import challenges as challenges_repository
 from app.repositories.auth import passwords as passwords_repository
 from app.repositories.auth import sessions as sessions_repository

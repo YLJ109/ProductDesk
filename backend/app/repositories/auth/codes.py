@@ -6,7 +6,7 @@ from uuid import uuid4
 
 from redis import Redis
 
-from app.config import get_settings
+from app.core.config import get_settings
 
 CodePurpose = Literal["login", "reset_password"]
 

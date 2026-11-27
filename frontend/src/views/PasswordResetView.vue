@@ -1,15 +1,17 @@
 <script setup lang="ts">
+import { invitationReturnPath } from '../utils/loginRedirect'
 import AuthLayout from '../components/auth/AuthLayout.vue'
 import { useCountdown } from '../composables/useCountdown'
 import { requestError, retryAfterSeconds } from '../utils/requestError'
 import AuthIcon from '../components/common/AppIcon.vue'
 import { onBeforeUnmount, ref } from 'vue'
-import { RouterLink, useRouter } from 'vue-router'
+import { RouterLink, useRoute, useRouter } from 'vue-router'
 import { isAxiosError } from 'axios'
 import { requestPasswordResetCode, resetPassword } from '../api/auth'
 import { passwordError } from '../utils/password'
 
 const router = useRouter()
+const route = useRoute()
 const email = ref('')
 const emailInput = ref<HTMLInputElement | null>(null)
 const code = ref('')
@@ -71,7 +73,10 @@ async function submitReset(): Promise<void> {
     completed.value = true
     successMessage.value = result.message
 
-    await router.replace({ name: 'login', query: { mode: 'password', passwordReset: 'success' } })
+    await router.replace({
+      name: 'login',
+      query: { mode: 'password', passwordReset: 'success', redirect: invitationReturnPath(route.query.redirect) },
+    })
   } catch (error: unknown) {
     errorMessage.value = completed.value
       ? '密码已重置，请点击下方链接返回登录。'
@@ -158,7 +163,10 @@ async function submitReset(): Promise<void> {
     </form>
 
     <template #footer>
-      <RouterLink v-if="!sending && !submitting" class="back-link" :to="{ name: 'login', query: { mode: 'password' } }"
+      <RouterLink
+        v-if="!sending && !submitting"
+        class="back-link"
+        :to="{ name: 'login', query: { mode: 'password', redirect: invitationReturnPath(route.query.redirect) } }"
         >返回密码登录</RouterLink
       >
     </template>

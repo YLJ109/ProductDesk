@@ -1,8 +1,8 @@
 from fastapi import APIRouter, Depends, Request, Response
 
-from app.api.cookies import set_login_cookie
+from app.web.cookies import set_login_cookie
 from app.api.dependencies import RedisDep, SessionDep, require_prelogin_csrf
-from app.config import get_settings
+from app.core.config import get_settings
 from app.schemas.auth import (
     LoginCodeRequest,
     LoginCodeResponse,

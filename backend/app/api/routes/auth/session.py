@@ -1,8 +1,8 @@
 from fastapi import APIRouter, Depends, Request, Response, status
 
-from app.api.cookies import clear_login_cookie, set_prelogin_cookie
+from app.web.cookies import clear_login_cookie, set_prelogin_cookie
 from app.api.dependencies import RedisDep, SessionDep, check_auth_origin, require_current_user
-from app.config import get_settings
+from app.core.config import get_settings
 from app.schemas.auth import CsrfTokenResponse, CurrentUserResponse
 from app.services.auth import session as session_service
 

@@ -23,6 +23,8 @@
 
 代码位置、重构前后对应关系和学习顺序见 [认证结构阅读说明](docs/auth-structure.md)。
 
+当前阶段进度、与原方案的差异及 P3 数据关系见 [开发计划](docs/development-plan.md)。P3 已整理设计，代码尚未开始。
+
 ## 本地启动
 
 前置：Python 3.12+、uv、兼容 Vite 的 Node.js、pnpm、已创建账号的 PostgreSQL，以及本机 6380 端口的 Redis。真实发信需可用的 SMTP 邮箱和授权码。

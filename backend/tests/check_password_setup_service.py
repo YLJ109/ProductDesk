@@ -6,10 +6,10 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.core.security import verify_password
-from app.database import engine
+from app.core.database import engine
 from app.exceptions import PasswordSetupNotAllowedError, PasswordSetupTicketError
 from app.models.user import User
-from app.redis_client import redis_client
+from app.core.redis_client import redis_client
 from app.repositories.auth.passwords import create_setup_ticket, setup_ticket_key
 from app.services.auth.password import complete_password_setup
 

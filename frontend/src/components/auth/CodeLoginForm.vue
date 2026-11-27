@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { invitationReturnPath } from '../../utils/loginRedirect'
 import AuthIcon from '../common/AppIcon.vue'
 import { RouterLink } from 'vue-router'
 
@@ -59,7 +60,10 @@ function sendCode(): void {
       </div>
     </div>
 
-    <RouterLink v-if="!sending && !submitting" class="forgot-link" :to="{ name: 'password-reset' }"
+    <RouterLink
+      v-if="!sending && !submitting"
+      class="forgot-link"
+      :to="{ name: 'password-reset', query: { redirect: invitationReturnPath($route.query.redirect) } }"
       >忘记密码？</RouterLink
     >
     <button class="login-submit" type="submit" :disabled="sending || submitting">

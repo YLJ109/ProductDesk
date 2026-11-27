@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { invitationReturnPath } from '../utils/loginRedirect'
 import AuthLayout from '../components/auth/AuthLayout.vue'
 import CodeLoginForm from '../components/auth/CodeLoginForm.vue'
 import PasswordLoginForm from '../components/auth/PasswordLoginForm.vue'
@@ -133,7 +134,7 @@ async function submitLogin(): Promise<void> {
       successMessage.value = '邮箱验证成功，请设置登录密码。'
       return
     }
-    await router.replace('/products')
+    await router.replace(invitationReturnPath(route.query.redirect) ?? '/products')
   } catch (error: unknown) {
     if (isAxiosError<{ detail?: unknown }>(error)) {
       const detail = error.response?.data?.detail
@@ -179,7 +180,7 @@ async function submitPassword(): Promise<void> {
     password.value = ''
     confirmPassword.value = ''
     setupTicket.value = ''
-    await router.replace('/products')
+    await router.replace(invitationReturnPath(route.query.redirect) ?? '/products')
   } catch (error: unknown) {
     if (isAxiosError<{ detail?: unknown }>(error) && typeof error.response?.data.detail === 'string') {
       errorMessage.value = error.response.data.detail

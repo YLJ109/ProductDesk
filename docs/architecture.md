@@ -6,53 +6,37 @@
 
 ```text
 backend/app/
-├── main.py                     应用、CORS、禁止缓存策略、异常注册
-├── config.py                   环境配置
-├── database.py                 数据库连接与请求会话
-├── redis_client.py             Redis 连接池
-├── exceptions.py               业务异常声明
+├── main.py                     应用入口、CORS、中间件、路由与异常注册
+├── exceptions.py               集中声明业务异常
 ├── api/
-│   ├── router.py               汇总业务路由
-│   ├── dependencies.py         数据库/Redis 依赖、身份与 CSRF 检查
-│   ├── cookies.py              Cookie 名称、路径、写入与清除
-│   ├── exception_handlers.py   异常转 HTTP 响应
-│   ├── health.py
-│   ├── products.py
-│   └── auth/
-│       ├── router.py           汇总认证路由
-│       ├── login.py            邮箱和密码登录
-│       ├── password.py         首次设置密码、重置密码
-│       ├── session.py          身份、退出、CSRF Token
-│       └── challenge.py        拼图挑战与验证
-├── services/
-│   ├── product.py              产品规则与事务
-│   └── auth/
-│       ├── codes.py            验证码申请、用途隔离与核验
-│       ├── login.py            自动注册、密码校验与失败限制
-│       ├── password.py         密码设置、重置与会话版本更新
-│       ├── session.py          登录会话签发、查询、撤销
-│       └── challenge.py        拼图挑战与票据流程
-├── repositories/
-│   ├── product.py              PostgreSQL 产品操作
-│   ├── user.py                 PostgreSQL 用户操作
-│   └── auth/
-│       ├── codes.py            Redis 验证码、发送冷却
-│       ├── passwords.py        设置密码凭证、失败计数
-│       ├── sessions.py         正式与预登录会话
-│       └── challenges.py       挑战、限流、一次性票据
+│   ├── router.py               汇总注册业务接口
+│   ├── dependencies.py         数据库/Redis 依赖、登录与 CSRF 检查
+│   └── routes/                 接收请求、调用业务层、返回结果
+│       ├── auth/               登录、密码、会话、人机验证接口
+│       ├── health.py           健康检查
+│       ├── products.py         产品接口
+│       └── workspaces.py       空间与成员接口
+├── web/                        HTTP 公共处理
+│   ├── cookies.py              设置与清除 Cookie
+│   └── exception_handlers.py   将业务异常转换为 HTTP 响应
+├── core/                       公共配置、连接与基础能力
+│   ├── config.py               读取 backend/.env
+│   ├── database.py             数据库引擎、模型基类、请求会话
+│   ├── redis_client.py         Redis 连接池
+│   ├── security.py             密码哈希、随机凭证、验证码摘要
+│   ├── mailer.py               邮件生成与 SMTP 投递
+│   └── human_challenge.py      拼图图像生成
+├── services/                   业务规则与事务：auth、product、workspace
+├── repositories/               存储操作：auth、product、user、workspace
 ├── models/                     数据库表映射
-├── schemas/                    请求与响应校验
-└── core/
-    ├── security.py             密码哈希、随机凭证、验证码摘要
-    ├── mailer.py               邮件生成与 SMTP 投递
-    └── human_challenge.py      拼图图像生成
+└── schemas/                    请求与响应校验
 ```
 
-调用方向：`api → services → repositories`。API 负责 HTTP；Service 编排业务并管理数据库事务；Repository 执行存储操作。`core` 提供独立计算、邮件和图像能力。
+调用方向：`api → services → repositories`。API 负责 HTTP；Service 编排业务并管理数据库事务；Repository 执行存储操作。`core` 提供全局配置、数据库/Redis 连接及安全、邮件和图像能力；`web` 处理 HTTP 响应。
 
 业务异常统一声明在 `exceptions.py`，不携带 HTTP 状态码。`exception_handlers.py` 集中转换 HTTP 响应，少量按接口区分的提示用于保持已有客户端契约。未知异常不会伪装成正常业务错误。密码格式使用明确的 `PasswordPolicyError`，不在全局捕获所有 `ValueError`。
 
-Cookie 辅助函数只写响应，不访问 Redis。登录轮换与退出撤销由会话业务处理。设置和删除共享 Cookie 路径；`PRODUCTDESK_COOKIE_SECURE` 默认 false，HTTPS 部署配置为 true。Redis 键格式、验证码用途和有效期规则保留。
+Cookie 辅助函数只写响应，不访问 Redis。登录轮换与退出撤销由会话业务处理。名称与路径由 config.py 从 .env 读取，设置、读取和删除共用配置；`PRODUCTDESK_COOKIE_SECURE` 默认 false，HTTPS 部署配置为 true。Redis 键格式、验证码用途和有效期规则保留。
 
 认证响应统一禁止缓存，包括校验失败响应。CSRF 仍通过依赖检查，统一异常处理不会绕过它。CORS 与来源检查共用 `trusted_origins`。
 
@@ -61,7 +45,8 @@ Cookie 辅助函数只写响应，不访问 Redis。登录轮换与退出撤销�
 ```text
 frontend/src/
 ├── main.ts / App.vue           应用入口
-├── router/index.ts             路由、身份检查与页面标题
+├── router/index.ts             路由实例、身份检查与页面标题
+├── router/routes.ts            页面地址与布局配置
 ├── api/                        HTTP 请求与 CSRF 处理
 ├── types/                      认证、产品、拼图数据类型
 ├── views/
@@ -69,6 +54,7 @@ frontend/src/
 │   ├── PasswordResetView.vue   重置密码流程
 │   └── ProductsView.vue        产品加载、保存、归档与分页
 ├── components/
+│   ├── layout/                 AppHeader、AppSidebar、AppContent，由 App.vue 组合
 │   ├── auth/
 │   │   ├── AuthLayout.vue      Logo、卡片与认证布局
 │   │   ├── CodeLoginForm.vue   邮箱验证码表单
@@ -98,7 +84,7 @@ frontend/src/
 
 | 原位置 | 现在的位置 |
 |---|---|
-| `api/auth.py` | `api/auth/`，另提取 Cookie 与异常处理 |
+| `api/auth.py` | `api/routes/auth/`，另提取 Cookie 与异常处理 |
 | `services/auth.py` | `services/auth/` 的五个职责模块 |
 | `repositories/auth.py` | `repositories/auth/` 的四个存储模块 |
 | `components/SliderVerification.vue` | `components/auth/SliderVerification.vue` |
@@ -110,9 +96,9 @@ frontend/src/
 
 ## 阅读路径
 
-- 重置验证码：`api/auth/password.py → services/auth/codes.py → repositories/auth/codes.py + core/mailer.py`。
-- 密码登录：`api/auth/login.py → services/auth/login.py → repositories/user.py + core/security.py + repositories/auth/passwords.py`；成功后签发会话并写 Cookie。
-- 产品编辑：`ProductForm.vue` 发出提交事件，`ProductsView.vue` 调用 `api/products.ts`；后端依次进入 `api/products.py → services/product.py → repositories/product.py`。
+- 重置验证码：`api/routes/auth/password.py → services/auth/codes.py → repositories/auth/codes.py + core/mailer.py`。
+- 密码登录：`api/routes/auth/login.py → services/auth/login.py → repositories/user.py + core/security.py + repositories/auth/passwords.py`；成功后签发会话并写 Cookie。
+- 产品编辑：`ProductForm.vue` 发出提交事件，`ProductsView.vue` 调用 `api/products.ts`；后端依次进入 `api/routes/products.py → services/product.py → repositories/product.py`。
 
 ## 注释与格式
 
@@ -139,3 +125,15 @@ pnpm build
 浏览器请求通过测试桥接调用实际 FastAPI、PostgreSQL 与 Redis，不等同于生产网络部署测试。截图复核覆盖手机认证页面及桌面产品表单和列表。自建拼图不宣称具备专业反机器人识别能力。
 
 本轮不改变数据库表结构或请求/响应字段，不需要新增迁移。未新增 P3 工作空间、成员权限、文档上传或 RAG 功能。
+
+
+## API 与基础配置目录整理（2026-11-27）
+
+- 原 app/config.py、database.py、redis_client.py 移入 app/core/；业务异常仍在 app/exceptions.py。
+- 原 api/auth/、health.py、products.py、workspaces.py 移入 api/routes/。
+- 原 api/cookies.py、exception_handlers.py 移入 app/web/。
+- 同步修改应用、测试、脚本与 Alembic 环境文件的导入；未保留旧路径转发文件。
+- config.py 使用 parents[2] 定位 backend，真实 .env 位置与内容不变。
+- 本次静态验收：78 个 Python 文件语法通过，全部应用模块可导入；移动前后 OpenAPI 定义完全一致。
+- 本次未执行数据库/API 回归，由用户运行现有测试；不代表历史测试中的旧产品路径已经适配 P3。
+- 启动方式仍为 uv run python -m app.main，不需要新增数据库迁移。

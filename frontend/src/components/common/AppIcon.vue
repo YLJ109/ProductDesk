@@ -1,6 +1,13 @@
 <script setup lang="ts">
-defineProps<{ name: 'mail' | 'lock' | 'shield' | 'arrow' | 'refresh' | 'close' }>()
+defineProps<{
+  name: 'mail' | 'lock' | 'shield' | 'arrow' | 'refresh' | 'close' | 'user' | 'chevron' | 'logout' | 'grid' | 'plus'
+}>()
 const paths = {
+  user: 'M16 7a4 4 0 1 1-8 0a4 4 0 0 1 8 0 M4 21v-2a8 8 0 0 1 16 0v2',
+  chevron: 'M6 9l6 6 6-6',
+  logout: 'M9 4H4v16h5 M10 12h11 M17 8l4 4-4 4',
+  grid: 'M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z',
+  plus: 'M12 5v14 M5 12h14',
   mail: 'M4 5h16v14H4z M4 6l8 6 8-6',
   lock: 'M5 10h14v11H5z M8 10V6a4 4 0 0 1 8 0v4 M12 14v3',
   shield: 'M12 3l8 3v6c0 5-8 9-8 9s-8-4-8-9V6z M8 12l3 3 5-6',

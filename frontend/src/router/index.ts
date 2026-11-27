@@ -1,41 +1,14 @@
+import { invitationReturnPath } from '../utils/loginRedirect'
+import { routes } from './routes'
 import { createRouter, createWebHistory } from 'vue-router'
 import { isAxiosError } from 'axios'
-
-import ProductsView from '../views/ProductsView.vue'
-import LoginView from '../views/LoginView.vue'
-import PasswordResetView from '../views/PasswordResetView.vue'
 
 import { getCurrentUser } from '../api/auth'
 
 export const router = createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),
 
-  routes: [
-    {
-      path: '/login',
-      name: 'login',
-      component: LoginView,
-      meta: { title: '登录' },
-    },
-    {
-      path: '/',
-      redirect: '/products',
-    },
-
-    {
-      path: '/forgot-password',
-      name: 'password-reset',
-      component: PasswordResetView,
-      meta: { title: '重置密码' },
-    },
-    {
-      path: '/products',
-      name: 'products',
-      component: ProductsView,
-
-      meta: { requiresAuth: true, title: '产品管理' },
-    },
-  ],
+  routes,
 })
 
 router.beforeEach(async (to) => {
@@ -46,12 +19,12 @@ router.beforeEach(async (to) => {
     return true
   } catch (error: unknown) {
     if (isAxiosError(error) && error.response?.status === 401) {
-      return { name: 'login' }
+      return { name: 'login', query: { redirect: invitationReturnPath(to.path) } }
     }
   }
   return {
     name: 'login',
-    query: { reason: 'auth-unavailable' },
+    query: { reason: 'auth-unavailable', redirect: invitationReturnPath(to.path) },
   }
 })
 
