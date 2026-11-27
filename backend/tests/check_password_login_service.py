@@ -13,9 +13,9 @@ from app.core import security
 from app.database import engine
 from app.models.user import User
 from app.redis_client import redis_client
-from app.repositories import auth as repository
+from app.repositories.auth import passwords as passwords_repository
 from app.schemas.auth import PasswordLoginRequest
-from app.services.auth import authenticate_password
+from app.services.auth.login import authenticate_password
 
 
 def main() -> None:
@@ -41,11 +41,13 @@ def main() -> None:
                 with Session(connection, join_transaction_mode="create_savepoint", expire_on_commit=False) as session:
                     active_id = uuid4()
                     with session.begin():
-                        session.add_all([
-                            User(id=active_id, email=emails["active"], password_hash=stored_hash, status="active"),
-                            User(email=emails["disabled"], password_hash=stored_hash, status="disabled"),
-                            User(email=emails["pending"], password_hash=None, status="active"),
-                        ])
+                        session.add_all(
+                            [
+                                User(id=active_id, email=emails["active"], password_hash=stored_hash, status="active"),
+                                User(email=emails["disabled"], password_hash=stored_hash, status="disabled"),
+                                User(email=emails["pending"], password_hash=None, status="active"),
+                            ]
+                        )
 
                     def attempt(email: str, supplied: str = password):
                         data = PasswordLoginRequest(email=email, password=supplied)
@@ -61,31 +63,47 @@ def main() -> None:
 
                     check(attempt(emails["active"].upper()) == active_id, "正确密码及邮箱大小写标准化")
                     expect_error(emails["active"], "Wrong-password-2026!", errors.PasswordLoginInvalidError)
-                    check(repository.get_password_failures(redis_client, emails["active"]) == 1, "错误密码记录一次失败")
+                    check(
+                        passwords_repository.get_password_failures(redis_client, emails["active"]) == 1,
+                        "错误密码记录一次失败",
+                    )
                     check(attempt(emails["active"]) == active_id, "一次失败后仍可使用正确密码登录")
-                    check(repository.get_password_failures(redis_client, emails["active"]) == 0, "成功后清除失败次数")
+                    check(
+                        passwords_repository.get_password_failures(redis_client, emails["active"]) == 0,
+                        "成功后清除失败次数",
+                    )
 
                     for name in ("missing", "pending", "disabled"):
                         expect_error(emails[name], password, errors.PasswordLoginInvalidError)
                     # 即使输入恰好等于占位密码，不存在的用户也不能取得身份。
                     expect_error(emails["missing"], "Dummy-login-2026!", errors.PasswordLoginInvalidError)
                     with session.begin():
-                        count = session.scalar(select(func.count()).select_from(User).where(User.email == emails["missing"]))
+                        count = session.scalar(
+                            select(func.count()).select_from(User).where(User.email == emails["missing"])
+                        )
                     check(count == 0, "密码登录不会自动注册")
 
                     for number in (1, 2, 3):
-                        expected = errors.HumanVerificationRequiredError if number == 3 else errors.PasswordLoginInvalidError
+                        expected = (
+                            errors.HumanVerificationRequiredError if number == 3 else errors.PasswordLoginInvalidError
+                        )
                         expect_error(emails["active"], "Wrong-password-2026!", expected)
-                    check(repository.get_password_failures(redis_client, emails["active"]) == 3, "第三次失败保留次数")
-                    remaining = redis_client.ttl(repository.password_failures_key(emails["active"]))
+                    check(
+                        passwords_repository.get_password_failures(redis_client, emails["active"]) == 3,
+                        "第三次失败保留次数",
+                    )
+                    remaining = redis_client.ttl(passwords_repository.password_failures_key(emails["active"]))
                     check(0 < remaining <= settings.password_failure_ttl_seconds, "失败记录具有有效期")
                     # 达到阈值后，即便密码正确，也必须先通过人机验证。
-                    with patch("app.services.auth.security.verify_password") as verify:
+                    with patch("app.core.security.verify_password") as verify:
                         expect_error(emails["active"], password, errors.HumanVerificationRequiredError)
                         check(not verify.called, "达到阈值后不继续校验密码")
 
                     # 基础设施故障必须向上传播，不能误报为邮箱或密码错误。
-                    with patch("app.services.auth.auth_repository.get_password_failures", side_effect=RedisConnectionError("simulated Redis outage")):
+                    with patch(
+                        "app.repositories.auth.passwords.get_password_failures",
+                        side_effect=RedisConnectionError("simulated Redis outage"),
+                    ):
                         expect_error(emails["active"], password, RedisConnectionError)
             finally:
                 outer.rollback()
@@ -96,7 +114,7 @@ def main() -> None:
     finally:
         try:
             for email in emails.values():
-                repository.clear_password_failures(redis_client, email)
+                passwords_repository.clear_password_failures(redis_client, email)
         finally:
             engine.dispose()
 

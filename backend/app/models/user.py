@@ -1,30 +1,28 @@
-# datetime：表示账号创建、修改的时间。
 from datetime import datetime
 from uuid import UUID, uuid4
+
 from sqlalchemy import CheckConstraint, DateTime, String, UniqueConstraint, func
 from sqlalchemy.orm import Mapped, mapped_column
+
 from app.database import Base
 
+
 class User(Base):
-    # Python 类名为 User，数据库表名为 users。
     __tablename__ = "users"
     __table_args__ = (
-        # 同一个规范化邮箱只能对应一个用户。
         UniqueConstraint("email", name="uq_users_email"),
-
-        # active：账号正常；disabled：账号被禁用。
         CheckConstraint(
             "status IN ('active', 'disabled')",
             name="ck_users_status",
         ),
     )
 
-    CheckConstraint(
-        "session_version >= 1",
-        name="ck_users_session_version",
-    ),
-
-
+    (
+        CheckConstraint(
+            "session_version >= 1",
+            name="ck_users_session_version",
+        ),
+    )
 
     id: Mapped[UUID] = mapped_column(primary_key=True, default=uuid4)
 

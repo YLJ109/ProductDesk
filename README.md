@@ -13,7 +13,7 @@
 
 已完成本机产品管理：新增、详情、分页列表、状态筛选、编辑、归档，以及 Vue 页面联调。
 
-编辑和归档使用版本号防止旧数据覆盖。邮箱验证码登录、自动注册、首次设置密码、Cookie 会话和当前用户查询已接通；前端路由守卫已接入。认证业务现集中到 `services/auth.py`，自定义业务异常集中到 `app/exceptions.py`。
+编辑和归档使用版本号防止旧数据覆盖。邮箱验证码登录、自动注册、首次设置密码、Cookie 会话和当前用户查询已接通；前端路由守卫已接入。认证按验证码、登录、密码、会话、人机验证拆分在 `services/auth/`；自定义业务异常集中在 `app/exceptions.py`，HTTP 映射集中在 `api/exception_handlers.py`。
 
 密码登录、验证码重置密码、退出登录、产品 API 服务端鉴权以及登录前后的 CSRF 已接通。密码错误三次后要求滑块拼图，由后端验证并签发绑定邮箱和预登录会话的一次性票据。
 
@@ -81,3 +81,21 @@ pnpm build
 接口验收期间不要运行其他修改产品数据的操作，以免影响总数断言。
 详细范围和限制见 [产品管理阶段验收](docs/P1-acceptance-2026-11-26.md)。
 其他专项检查命令见 [tests 说明](backend/tests/README.md)。
+
+## 代码维护
+
+后端用 Ruff 统一导入与格式，前端用 Prettier；依赖版本由锁文件固定。
+
+```powershell
+# 后端静态检查与格式检查
+cd G:\PracticalProject\productdesk\backend
+uv run ruff check app tests
+uv run ruff format --check app tests
+
+# 前端格式检查与构建
+cd G:\PracticalProject\productdesk\frontend
+pnpm format:check
+pnpm build
+```
+
+目录职责、旧新路径、注释约定见 [结构说明](docs/auth-structure.md)。HTTPS 部署时配置 `PRODUCTDESK_COOKIE_SECURE=true`；本机 HTTP 保持默认 false。

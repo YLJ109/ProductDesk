@@ -17,7 +17,7 @@ from app.main import app
 from app.models.product import Product
 from app.models.user import User
 from app.redis_client import redis_client
-from app.repositories import auth as auth_repository
+from app.repositories.auth import sessions as sessions_repository
 
 
 def main() -> None:
@@ -56,11 +56,11 @@ def main() -> None:
                                 password_hash=hash_password("Acceptance-2026!"),
                             )
                         )
-                token = auth_repository.create_session(
+                token = sessions_repository.create_session(
                     redis_client, user_id, 1, ttl_seconds=get_settings().session_ttl_seconds
                 )
                 client.cookies.set("productdesk_session", token, path="/api/v1")
-                stored = auth_repository.get_session(redis_client, token)
+                stored = sessions_repository.get_session(redis_client, token)
                 assert stored is not None
                 client.headers.update({"Origin": get_settings().trusted_origins[0], "X-CSRF-Token": stored.csrf_token})
                 base = "/api/v1/products"
@@ -131,7 +131,7 @@ def main() -> None:
             app.dependency_overrides.update(previous_overrides)
             outer.rollback()
             if token:
-                auth_repository.delete_session(redis_client, token)
+                sessions_repository.delete_session(redis_client, token)
 
     try:
         with Session(engine) as session:

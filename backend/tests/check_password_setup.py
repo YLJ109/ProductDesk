@@ -1,7 +1,7 @@
 from uuid import uuid4
 
 from app.redis_client import redis_client
-from app.repositories.auth import (
+from app.repositories.auth.passwords import (
     consume_setup_ticket,
     create_setup_ticket,
     setup_ticket_key,

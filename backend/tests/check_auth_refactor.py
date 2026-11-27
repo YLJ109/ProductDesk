@@ -18,16 +18,18 @@ from app.exceptions import MailDeliveryError
 from app.main import app
 from app.models.user import User
 from app.redis_client import redis_client
-from app.repositories import auth as code_repository
-from app.repositories.auth import create_setup_ticket, session_key, setup_ticket_key
+from app.repositories.auth import codes as codes_repository
+from app.repositories.auth import sessions as sessions_repository
+from app.repositories.auth.passwords import create_setup_ticket, setup_ticket_key
+from app.repositories.auth.sessions import session_key
 
 
 def main() -> None:
     email = f"refactor-{uuid4().hex}@example.com"
     keys = {
-        code_repository.cooldown_key(email),
-        code_repository.challenge_key(email),
-        code_repository.attempts_key(email),
+        codes_repository.cooldown_key(email),
+        codes_repository.challenge_key(email),
+        codes_repository.attempts_key(email),
     }
     sent = []
     checked = 0
@@ -60,7 +62,7 @@ def main() -> None:
                 base = "/api/v1/auth"
                 prelogin = client.get(base + "/prelogin/csrf", headers=headers)
                 assert prelogin.status_code == 200
-                keys.add(code_repository.prelogin_key(client.cookies["productdesk_prelogin"]))
+                keys.add(sessions_repository.prelogin_key(client.cookies["productdesk_prelogin"]))
                 headers["X-CSRF-Token"] = prelogin.json()["csrf_token"]
                 client.headers.update(headers)
                 preflight = client.options(
@@ -182,7 +184,7 @@ def main() -> None:
                     "cannot overwrite established password",
                 )
 
-                redis_client.delete(code_repository.cooldown_key(email))
+                redis_client.delete(codes_repository.cooldown_key(email))
                 check(client.post(base + "/code", json={"email": email}).status_code == 200, "another login challenge")
                 response = client.post(
                     base + "/login/code", json={"email": email, "code": sent[-1][1]}, headers=headers
@@ -205,7 +207,7 @@ def main() -> None:
                 )
                 check(client.get(base + "/me").status_code == 401, "changed version invalidates session")
 
-                redis_client.delete(code_repository.cooldown_key(email))
+                redis_client.delete(codes_repository.cooldown_key(email))
                 with patch.object(
                     mailer, "send_verification_code", side_effect=MailDeliveryError("test transport failure")
                 ):
@@ -213,8 +215,8 @@ def main() -> None:
                         client.post(base + "/code", json={"email": email}).status_code == 503, "mail failure contract"
                     )
                 check(
-                    redis_client.get(code_repository.challenge_key(email)) is None
-                    and redis_client.exists(code_repository.cooldown_key(email)),
+                    redis_client.get(codes_repository.challenge_key(email)) is None
+                    and redis_client.exists(codes_repository.cooldown_key(email)),
                     "mail failure cleans challenge but preserves cooldown",
                 )
         finally:

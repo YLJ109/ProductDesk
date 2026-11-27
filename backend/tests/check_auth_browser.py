@@ -21,9 +21,13 @@ from app.config import get_settings
 from app.core import mailer, security
 from app.database import engine, get_db
 from app.main import app
+from app.models.product import Product
 from app.models.user import User
 from app.redis_client import redis_client
-from app.repositories import auth as repository
+from app.repositories.auth import challenges as challenges_repository
+from app.repositories.auth import codes as codes_repository
+from app.repositories.auth import passwords as passwords_repository
+from app.repositories.auth import sessions as sessions_repository
 
 
 def main() -> None:
@@ -34,15 +38,29 @@ def main() -> None:
     args = parser.parse_args()
     marker = uuid4().hex
     email = f"browser-{marker}@example.com"
+    signup_email = f"signup-{marker}@example.com"
+    product_sku = f"BROWSER-{marker}"
     password, new_password = "Browser-check-2026!", "New-browser-2026!"
     keys = {
-        repository.password_failures_key(email),
-        repository.cooldown_key(email),
-        repository.human_rate_key("email", email),
+        passwords_repository.password_failures_key(email),
+        codes_repository.cooldown_key(email),
+        challenges_repository.human_rate_key("email", email),
     }
     for purpose in ("login", "reset_password"):
-        keys.update((repository.challenge_key(email, purpose=purpose), repository.attempts_key(email, purpose=purpose)))
+        keys.update(
+            (
+                codes_repository.challenge_key(email, purpose=purpose),
+                codes_repository.attempts_key(email, purpose=purpose),
+            )
+        )
     previous = app.dependency_overrides.copy()
+    keys.update(
+        (
+            codes_repository.cooldown_key(signup_email),
+            codes_repository.challenge_key(signup_email),
+            codes_repository.attempts_key(signup_email),
+        )
+    )
     stats = {"password_requests": 0, "verify_requests": 0, "target": 0}
     checked = 0
     settings = get_settings()
@@ -94,8 +112,8 @@ def main() -> None:
                         route.request.method, "/api/v1" + path, content=route.request.post_data, headers=headers
                     )
                     for cookie_name, key_function in (
-                        ("productdesk_prelogin", repository.prelogin_key),
-                        ("productdesk_session", repository.session_key),
+                        ("productdesk_prelogin", sessions_repository.prelogin_key),
+                        ("productdesk_session", sessions_repository.session_key),
                     ):
                         value = response.cookies.get(cookie_name)
                         if value:
@@ -106,15 +124,24 @@ def main() -> None:
                         stats["verify_requests"] += 1
                     if path == "/auth/human/challenge" and response.status_code == 200:
                         prelogin = client.cookies["productdesk_prelogin"]
-                        binding = repository.human_binding(email, prelogin)
+                        binding = challenges_repository.human_binding(email, prelogin)
                         keys.update(
-                            (repository.human_challenge_key(binding), repository.human_rate_key("browser", prelogin))
+                            (
+                                challenges_repository.human_challenge_key(binding),
+                                challenges_repository.human_rate_key("browser", prelogin),
+                            )
                         )
-                        stats["target"] = json.loads(redis_client.get(repository.human_challenge_key(binding)))[
-                            "target"
-                        ]
+                        stats["target"] = json.loads(
+                            redis_client.get(challenges_repository.human_challenge_key(binding))
+                        )["target"]
                     if path == "/auth/human/verify" and response.status_code == 200:
-                        keys.add(repository.human_ticket_key(response.json()["verification_token"]))
+                        keys.add(challenges_repository.human_ticket_key(response.json()["verification_token"]))
+                    if (
+                        path == "/auth/login/code"
+                        and response.status_code == 200
+                        and response.json().get("setup_ticket")
+                    ):
+                        keys.add(passwords_repository.setup_ticket_key(response.json()["setup_ticket"]))
                     forwarded = {
                         key: value
                         for key, value in response.headers.items()
@@ -198,7 +225,7 @@ def main() -> None:
 
                 # 再次触发服务端限制，以真实触摸事件验证手机拖动。
                 for _ in range(3):
-                    repository.record_password_failure(redis_client, email, ttl_seconds=60)
+                    passwords_repository.record_password_failure(redis_client, email, ttl_seconds=60)
                 page.locator(".login-modes button").nth(1).click()
                 page.locator("#login-email").fill(email)
                 page.locator("#login-password").fill(password)
@@ -239,13 +266,70 @@ def main() -> None:
                     smtp.return_value.__enter__.return_value.send_message.call_count == 1,
                     "重置真实业务闭环成功，邮件仅经过模拟 SMTP",
                 )
+                page.get_by_role("button", name="退出登录", exact=True).click()
+                expect(page).to_have_url(args.base_url + "/login")
+                expect(page.locator(".forgot-link")).to_be_visible()
+                page.locator("#login-email").fill(signup_email)
+                page.locator(".send-code").click()
+                expect(page.locator(".send-code")).to_be_disabled()
+                page.locator(".login-modes button").nth(1).click()
+                page.locator(".login-modes button").nth(0).click()
+                expect(page.locator(".send-code")).to_be_disabled()
+                check(True, "切换登录表单保留发送冷却")
+                page.locator("#login-code").fill("222222")
+                page.locator(".login-submit").click()
+                expect(page.get_by_role("heading", name="设置密码", exact=True)).to_be_visible()
+                check(client.get("/api/v1/auth/me").status_code == 401, "新账号设置密码前没有正式会话")
+                capture("password-setup-mobile.png")
+                page.locator("#setup-password").fill(password)
+                page.locator("#confirm-password").fill(password)
+                page.locator(".login-submit").click()
+                expect(page).to_have_url(args.base_url + "/products")
+                check(client.get("/api/v1/auth/me").json()["email"] == signup_email, "验证码注册与首次设置密码表单联通")
+
+                page.set_viewport_size({"width": 1280, "height": 900})
+                expect(page.get_by_role("button", name="新增产品", exact=True)).to_be_enabled()
+                page.get_by_role("button", name="新增产品", exact=True).click()
+                page.locator("#create-sku").fill(product_sku)
+                page.locator("#create-name").fill("组件回归产品")
+                page.locator("#create-description").fill("独立产品表单")
+                capture("product-form-desktop.png")
+                page.get_by_role("button", name="创建产品", exact=True).click()
+                expect(page.locator("#create-product-form")).to_have_count(0)
+                row = page.get_by_role("row").filter(has_text=product_sku)
+                expect(row).to_contain_text("组件回归产品")
+                check(True, "产品表单提交后刷新独立表格")
+                row.get_by_role("button", name="编辑产品：组件回归产品", exact=True).click()
+                page.locator("#create-name").fill("未保存的名称")
+                page.get_by_role("button", name="取消", exact=True).click()
+                expect(row).to_contain_text("组件回归产品")
+                check(True, "取消编辑不改变列表对象")
+                row.get_by_role("button", name="编辑产品：组件回归产品", exact=True).click()
+                page.locator("#create-name").fill("组件回归产品已编辑")
+                page.get_by_role("button", name="保存修改", exact=True).click()
+                expect(page.locator("#create-product-form")).to_have_count(0)
+                expect(row).to_contain_text("组件回归产品已编辑")
+                expect(row.locator("td").nth(4)).to_have_text("2")
+                check(True, "编辑表单携带版本并更新列表")
+                page.once("dialog", lambda dialog: dialog.accept())
+                row.get_by_role("button", name="归档产品：组件回归产品已编辑", exact=True).click()
+                expect(row.locator(".badge")).to_have_text("已归档")
+                check(True, "表格归档事件完成真实后端更新")
+                capture("products-desktop.png")
+                page.set_viewport_size({"width": 390, "height": 844})
                 check(not page_errors, "浏览器无未处理 JavaScript 异常")
                 check(page.evaluate("document.documentElement.scrollWidth <= innerWidth"), "手机尺寸无横向溢出")
             finally:
                 outer.rollback()
         with Session(engine) as session:
             check(
-                session.scalar(select(func.count()).select_from(User).where(User.email == email)) == 0, "测试账号已回滚"
+                session.scalar(select(func.count()).select_from(User).where(User.email.in_([email, signup_email])))
+                == 0,
+                "测试账号已回滚",
+            )
+            check(
+                session.scalar(select(func.count()).select_from(Product).where(Product.sku == product_sku)) == 0,
+                "浏览器创建的测试产品已回滚",
             )
     finally:
         app.dependency_overrides.clear()

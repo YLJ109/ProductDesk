@@ -1,8 +1,4 @@
-"""全项目自定义业务异常的唯一声明位置。
-
-业务层抛出这些异常表达失败原因；API 层决定对应的 HTTP 状态码和提示。
-Python 自带的 ValueError，以及 Redis、SQLAlchemy 的第三方异常，继续由原库提供。
-"""
+"""全项目自定义业务异常的唯一声明位置。"""
 
 
 class BusinessError(Exception):
@@ -49,12 +45,10 @@ class ProductVersionConflictError(BusinessError):
     """产品版本已经变化，拒绝覆盖旧数据。"""
 
 
-# 【新增】账号不存在、没有密码、密码错误等，使用统一登录失败结果。
 class PasswordLoginInvalidError(BusinessError):
     """邮箱或密码错误，或账号当前不允许密码登录。"""
 
 
-# 【新增】达到失败次数限制，需要先完成人机验证。
 class HumanVerificationRequiredError(BusinessError):
     """当前密码登录必须先通过人机验证。"""
 
@@ -65,3 +59,7 @@ class HumanChallengeInvalidError(BusinessError):
 
 class HumanChallengeRateLimitError(BusinessError):
     """短时间内申请了过多滑块挑战。"""
+
+
+class PasswordPolicyError(BusinessError, ValueError):
+    """密码不符合设置规则。"""

@@ -39,7 +39,7 @@ def create_puzzle() -> tuple[dict, int]:
         points += [(x, _random.randint(42 + layer * 30, 100 + layer * 25)) for x in range(-20, IMAGE_WIDTH + 40, 32)]
         points.append((IMAGE_WIDTH + 20, IMAGE_HEIGHT))
         draw.polygon(points, fill=color)
-    # 每次不同的纹理让切片与背景可对齐，不返回整张未挖孔原图。
+
     for _ in range(95):
         x, y = _random.randrange(IMAGE_WIDTH), _random.randrange(IMAGE_HEIGHT)
         draw.line((x, y, x + _random.randint(3, 15), y + _random.randint(-8, 8)), fill=_random.choice(colors), width=1)
@@ -54,12 +54,12 @@ def create_puzzle() -> tuple[dict, int]:
     mask_draw.ellipse((-3, 22, 13, 36), fill=0)
     piece = image.crop((target_x, top, target_x + PIECE_WIDTH, top + PIECE_WIDTH)).convert("RGBA")
     piece.putalpha(mask)
-    # 深色缺口和浅色边缘用于视觉对齐；目标坐标不进入公开 JSON。
+
     hole = image.crop((target_x, top, target_x + PIECE_WIDTH, top + PIECE_WIDTH)).point(lambda c: int(c * 0.36))
     image.paste(hole, (target_x, top), mask)
     edge = mask.filter(ImageFilter.MaxFilter(3))
     edge_draw = Image.new("RGB", (PIECE_WIDTH, PIECE_WIDTH), (235, 244, 255))
-    # 边缘只覆盖 mask 外的一圈，不破坏切片内容。
+
     image.paste(edge_draw, (target_x, top), ImageChops.subtract(edge, mask))
     return {
         "background_image": _png_data(image),

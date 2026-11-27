@@ -20,9 +20,11 @@ from app.database import engine, get_db
 from app.main import app
 from app.models.user import User
 from app.redis_client import redis_client
-from app.repositories import auth as repository
+from app.repositories.auth import challenges as challenges_repository
+from app.repositories.auth import passwords as passwords_repository
+from app.repositories.auth import sessions as sessions_repository
 from app.schemas.auth import HumanVerifyRequest
-from app.services import auth as service
+from app.services.auth import challenge as challenge_service
 
 
 def main() -> None:
@@ -46,10 +48,10 @@ def main() -> None:
         if response.status_code == 200:
             data = response.json()
             if "verification_token" in data:
-                keys.add(repository.human_ticket_key(data["verification_token"]))
+                keys.add(challenges_repository.human_ticket_key(data["verification_token"]))
         for cookie_name, key_function in (
-            ("productdesk_session", repository.session_key),
-            ("productdesk_prelogin", repository.prelogin_key),
+            ("productdesk_session", sessions_repository.session_key),
+            ("productdesk_prelogin", sessions_repository.prelogin_key),
         ):
             token = response.cookies.get(cookie_name)
             if token:
@@ -80,20 +82,20 @@ def main() -> None:
 
                 def issue(client, target_email=email):
                     prelogin = client.cookies["productdesk_prelogin"]
-                    binding = repository.human_binding(target_email, prelogin)
+                    binding = challenges_repository.human_binding(target_email, prelogin)
                     keys.update(
                         (
-                            repository.human_challenge_key(binding),
-                            repository.human_rate_key("email", target_email),
-                            repository.human_rate_key("browser", prelogin),
-                            repository.password_failures_key(target_email),
+                            challenges_repository.human_challenge_key(binding),
+                            challenges_repository.human_rate_key("email", target_email),
+                            challenges_repository.human_rate_key("browser", prelogin),
+                            passwords_repository.password_failures_key(target_email),
                         )
                     )
                     return track_response(client.post(base + "/human/challenge", json={"email": target_email}))
 
                 def answer(client, issued, target_email=email):
-                    binding = repository.human_binding(target_email, client.cookies["productdesk_prelogin"])
-                    stored = json.loads(redis_client.get(repository.human_challenge_key(binding)))
+                    binding = challenges_repository.human_binding(target_email, client.cookies["productdesk_prelogin"])
+                    stored = json.loads(redis_client.get(challenges_repository.human_challenge_key(binding)))
                     return {
                         "email": target_email,
                         "challenge_id": issued.json()["challenge_id"],
@@ -160,7 +162,7 @@ def main() -> None:
                 result = verify(first, payload)
                 check(result.status_code == 200, "正确位置与耗时签发票据")
                 ticket = result.json()["verification_token"]
-                check(redis_client.ttl(repository.human_ticket_key(ticket)) > 0, "票据具有服务端有效期")
+                check(redis_client.ttl(challenges_repository.human_ticket_key(ticket)) > 0, "票据具有服务端有效期")
                 check(verify(first, payload).status_code == 400, "同一挑战不能重复签发票据")
                 second = browser()
                 check(login(second, ticket=ticket).status_code == 403, "票据不能跨预登录浏览器使用")
@@ -174,7 +176,7 @@ def main() -> None:
                     result.status_code == 200 and first.get(base + "/me").json()["id"] == str(user_id),
                     "有效票据加正确密码成功登录",
                 )
-                check(not redis_client.exists(repository.human_ticket_key(ticket)), "登录原子消费票据")
+                check(not redis_client.exists(challenges_repository.human_ticket_key(ticket)), "登录原子消费票据")
                 check(login(first, ticket=ticket).status_code == 403, "票据重放被拒绝")
 
                 issued = issue(first)
@@ -185,13 +187,15 @@ def main() -> None:
                     login(first, supplied="Wrong-password-2026!", ticket=ticket).status_code == 401,
                     "人机通过也不能代替正确密码",
                 )
-                check(not redis_client.exists(repository.human_ticket_key(ticket)), "错误密码同样消耗本次票据")
+                check(
+                    not redis_client.exists(challenges_repository.human_ticket_key(ticket)), "错误密码同样消耗本次票据"
+                )
 
                 issued = issue(first)
                 payload = answer(first, issued)
                 time.sleep((settings.human_min_duration_ms + 25) / 1000)
                 expired_ticket = verify(first, payload).json()["verification_token"]
-                redis_client.pexpire(repository.human_ticket_key(expired_ticket), 1)
+                redis_client.pexpire(challenges_repository.human_ticket_key(expired_ticket), 1)
                 time.sleep(0.01)
                 check(login(first, ticket=expired_ticket).status_code == 403, "过期票据不能登录")
 
@@ -212,11 +216,13 @@ def main() -> None:
                     result.status_code == 400 and "次数" in result.json()["detail"]["message"],
                     "错误次数达到上限销毁挑战",
                 )
-                binding = repository.human_binding(special_email, limit_client.cookies["productdesk_prelogin"])
-                check(not redis_client.exists(repository.human_challenge_key(binding)), "耗尽挑战已删除")
+                binding = challenges_repository.human_binding(
+                    special_email, limit_client.cookies["productdesk_prelogin"]
+                )
+                check(not redis_client.exists(challenges_repository.human_challenge_key(binding)), "耗尽挑战已删除")
                 expiring = issue(limit_client, special_email)
                 expiring_answer = answer(limit_client, expiring, special_email)
-                redis_client.pexpire(repository.human_challenge_key(binding), 1)
+                redis_client.pexpire(challenges_repository.human_challenge_key(binding), 1)
                 time.sleep(0.01)
                 check(verify(limit_client, expiring_answer).status_code == 400, "过期挑战不能验证")
 
@@ -226,23 +232,28 @@ def main() -> None:
                 issued = issue(concurrent_client, concurrent_email)
                 payload = answer(concurrent_client, issued, concurrent_email)
                 prelogin = concurrent_client.cookies["productdesk_prelogin"]
-                binding = repository.human_binding(concurrent_email, prelogin)
+                binding = challenges_repository.human_binding(concurrent_email, prelogin)
                 time.sleep((settings.human_min_duration_ms + 25) / 1000)
 
                 def concurrent_verify(_):
                     try:
-                        result = service.verify_human_challenge(redis_client, HumanVerifyRequest(**payload), prelogin)
+                        result = challenge_service.verify_human_challenge(
+                            redis_client, HumanVerifyRequest(**payload), prelogin
+                        )
                         return result.verification_token
                     except errors.HumanChallengeInvalidError:
                         return None
 
                 with ThreadPoolExecutor(max_workers=8) as pool:
                     tickets = [value for value in pool.map(concurrent_verify, range(8)) if value]
-                keys.update(repository.human_ticket_key(value) for value in tickets)
+                keys.update(challenges_repository.human_ticket_key(value) for value in tickets)
                 check(len(tickets) == 1, "八路并发验证只签发一张票据")
                 with ThreadPoolExecutor(max_workers=8) as pool:
                     consumed = list(
-                        pool.map(lambda _: repository.consume_human_ticket(redis_client, tickets[0], binding), range(8))
+                        pool.map(
+                            lambda _: challenges_repository.consume_human_ticket(redis_client, tickets[0], binding),
+                            range(8),
+                        )
                     )
                 check(sum(consumed) == 1, "八路并发消费票据只有一次成功")
 
@@ -265,7 +276,7 @@ def main() -> None:
                     assert issue(browser(), account_limited).status_code == 200
                 check(issue(browser(), account_limited).status_code == 429, "更换浏览器不能绕过邮箱挑战限流")
                 with patch.object(
-                    service, "create_human_challenge", side_effect=RedisConnectionError("simulated outage")
+                    challenge_service, "create_human_challenge", side_effect=RedisConnectionError("simulated outage")
                 ):
                     check(issue(second).status_code == 503, "Redis 故障不降级绕过验证")
             finally:
