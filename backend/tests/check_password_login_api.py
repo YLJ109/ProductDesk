@@ -11,6 +11,8 @@ from app.core.security import hash_password
 from app.core.database import engine, get_db
 from app.main import app
 from app.models.user import User
+from app.models.workspace import Workspace
+from app.models.membership import Membership
 from app.core.redis_client import redis_client
 from app.repositories.auth import passwords as passwords_repository
 from app.repositories.auth import sessions as sessions_repository
@@ -20,6 +22,7 @@ def main() -> None:
     email = f"password-api-{uuid4().hex}@example.com"
     password = "Check-password-2026!"
     user_id = uuid4()
+    workspace_id = uuid4()
     keys = {passwords_repository.password_failures_key(email)}
     previous = app.dependency_overrides.copy()
     checked = 0
@@ -44,6 +47,10 @@ def main() -> None:
                 with Session(connection, join_transaction_mode="create_savepoint") as session:
                     with session.begin():
                         session.add(User(id=user_id, email=email, password_hash=hash_password(password)))
+                        session.flush()
+                        session.add(Workspace(id=workspace_id, name="认证回归测试", owner_id=user_id, status="active"))
+                        session.flush()
+                        session.add(Membership(workspace_id=workspace_id, user_id=user_id, role="owner", status="active"))
 
                 with TestClient(app) as client:
                     base = "/api/v1/auth"
@@ -55,7 +62,7 @@ def main() -> None:
                             base + "/login/password", json={"email": email, "password": supplied}, headers=headers
                         )
                         # 即便后续断言失败，也清理本次响应签发的会话。
-                        token = response.cookies.get("productdesk_session")
+                        token = response.cookies.get(get_settings().session_cookie_name)
                         if token:
                             keys.add(sessions_repository.session_key(token))
                         return response
@@ -67,9 +74,9 @@ def main() -> None:
                     )
 
                     prelogin = client.get(base + "/prelogin/csrf")
-                    cookie = prelogin.cookies.get("productdesk_prelogin")
+                    cookie = prelogin.cookies.get(get_settings().prelogin_cookie_name)
                     # Cookie 名误写为正式会话名时也清理临时数据，断言仍严格检查正确名称。
-                    cleanup_cookie = cookie or prelogin.cookies.get("productdesk_session")
+                    cleanup_cookie = cookie or prelogin.cookies.get(get_settings().session_cookie_name)
                     if cleanup_cookie:
                         keys.add(sessions_repository.prelogin_key(cleanup_cookie))
                     check(prelogin.status_code == 200 and bool(cookie), "未登录可取得预登录 Cookie 与 Token")
@@ -81,10 +88,10 @@ def main() -> None:
                         response.status_code == 401 and response.json()["detail"] == "邮箱或密码错误",
                         "错误密码返回统一提示",
                     )
-                    check("productdesk_session" not in response.cookies, "错误密码不签发登录 Cookie")
+                    check(get_settings().session_cookie_name not in response.cookies, "错误密码不签发登录 Cookie")
 
                     response = login(csrf=csrf)
-                    first_token = response.cookies.get("productdesk_session")
+                    first_token = response.cookies.get(get_settings().session_cookie_name)
                     check(
                         response.status_code == 200
                         and response.json() == {"needs_password": False, "setup_ticket": None},
@@ -100,14 +107,14 @@ def main() -> None:
                     )
                     me = client.get(base + "/me")
                     check(me.status_code == 200 and me.json()["id"] == str(user_id), "新会话可查询正确身份")
-                    products_response = client.get("/api/v1/products")
+                    products_response = client.get(f"/api/v1/workspaces/{workspace_id}/products")
                     check(
                         products_response.status_code == 200,
                         f"密码登录会话可访问受保护产品接口（实际状态 {products_response.status_code}）",
                     )
 
                     response = login(csrf=csrf)
-                    second_token = response.cookies.get("productdesk_session")
+                    second_token = response.cookies.get(get_settings().session_cookie_name)
                     check(
                         response.status_code == 200 and bool(second_token) and second_token != first_token,
                         "再次登录轮换当前浏览器会话",
@@ -123,7 +130,7 @@ def main() -> None:
                     )
                     response = login(csrf=csrf)
                     check(
-                        response.status_code == 403 and "productdesk_session" not in response.cookies,
+                        response.status_code == 403 and get_settings().session_cookie_name not in response.cookies,
                         "达到限制后正确密码也不能绕过验证",
                     )
 
@@ -137,7 +144,7 @@ def main() -> None:
                     check(sessions_repository.get_session(redis_client, second_token) is None, "退出撤销服务端会话")
                     check(
                         client.get(base + "/me").status_code == 401
-                        and client.get("/api/v1/products").status_code == 401,
+                        and client.get(f"/api/v1/workspaces/{workspace_id}/products").status_code == 401,
                         "退出后身份和产品查询均拒绝",
                     )
             finally:

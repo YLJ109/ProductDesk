@@ -12,3 +12,19 @@ export interface Workspace {
   created_at: string // 创建时间，接口返回日期字符串
   updated_at: string // 更新时间
 }
+
+// 空间成员角色：所有者、管理员、普通成员。
+export type WorkspaceRole = 'owner' | 'admin' | 'member'
+
+// 后端返回的成员信息。
+export interface WorkspaceMember {
+  user_id: string // 用户编号
+  email: string // 用户邮箱
+  role: WorkspaceRole // 用户在当前空间里的角色
+  created_at: string // 加入空间的时间
+}
+
+// 修改角色时提交的数据，不允许授予所有者角色。
+export interface WorkspaceMemberRoleUpdate {
+  role: 'admin' | 'member' // 只能设为管理员或普通成员
+}

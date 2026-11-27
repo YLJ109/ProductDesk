@@ -33,3 +33,10 @@ class WorkspaceMemberRead(BaseModel):
     email: str  # 用户邮箱，方便管理员识别成员
     role: Literal["owner", "admin", "member"]  # 所有者、管理员、普通成员
     created_at: datetime  # 成员关系的创建时间
+
+class WorkspaceMemberRoleUpdate(BaseModel):
+    """修改空间成员角色时提交的数据。"""
+
+    model_config = ConfigDict(extra="forbid")  # 拒绝额外字段，不能擅自修改用户或空间编号
+
+    role: Literal["admin", "member"]  # 修改后的角色，不允许通过此接口设置 owner

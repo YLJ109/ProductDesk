@@ -37,3 +37,10 @@ uv run python -X utf8 -m tests.check_password_setup_service
 
 
 结构整理后，测试直接导入实际认证模块。浏览器脚本共 20 项检查，新增验证码注册、首次设置密码、表单切换保留倒计时及产品新增/编辑/取消/归档；测试账号和产品均回滚。
+
+
+## P3 收尾回归
+
+产品验收、密码登录和密码重置脚本已使用随机测试空间与所有者成员关系，产品请求统一使用 `/api/v1/workspaces/{workspace_id}/products`。Cookie 名称读取配置。收尾按顺序运行 `check_product_acceptance`、`check_password_login_api`、`check_password_reset_api`、`check_auth_refactor`、`check_human_verification`，命令见上方。
+
+邀请并发专项：`uv run python -X utf8 -m tests.check_invitation_concurrency`。该脚本与保存点测试不同：为保证两个连接可见，会临时提交随机测试账号/空间/邀请，最后按本轮 UUID 清理，不发送邮件。不要在运行中强制中断进程。

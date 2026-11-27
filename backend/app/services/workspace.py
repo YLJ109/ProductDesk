@@ -8,7 +8,8 @@ from app.repositories import workspace as workspace_repository  # 空间数据�
 from app.schemas.workspace import WorkspaceCreate, WorkspaceRead, WorkspaceMemberRead
 from app.exceptions import WorkspaceNotFoundError, WorkspacePermissionError
 from app.models.membership import Membership  # 成员对象，包含用户在空间里的角色
-
+from app.schemas.workspace import WorkspaceMemberRoleUpdate  # 修改角色的请求格式
+from app.exceptions import WorkspaceMemberNotFoundError, WorkspaceOwnerProtectedError
 
 def create_workspace(session:Session,data:WorkspaceCreate,*,owner_id:UUID) ->WorkspaceRead:
     """创建空间及所有者成员，任一步失败则整体回滚。"""
@@ -74,3 +75,99 @@ def list_workspace_members(session: Session, *, workspace_id:UUID,user_id:UUID) 
     members = workspace_repository.list_workspace_members(session, workspace_id=workspace_id)
     return [WorkspaceMemberRead.model_validate(member) for member in members]
 
+def update_member_role(session: Session, data: WorkspaceMemberRoleUpdate, *, workspace_id: UUID, user_id: UUID, target_user_id: UUID) -> WorkspaceMemberRead:
+    """由所有者修改有效成员的角色，禁止修改所有者。"""
+
+    with session.begin():
+        # 先锁空间，后续权限检查与角色更新都在同一个事务中。
+        workspace = workspace_repository.get_workspace_for_update(session, workspace_id=workspace_id)
+
+        if workspace is None or workspace.status != "active":
+            raise WorkspaceNotFoundError("工作空间不存在或不可访问")
+
+        # user_id 是操作者；先确认他是有效成员，再判断是否为所有者。
+        operator = require_workspace_member(session, workspace_id=workspace_id, user_id=user_id)
+
+        if operator.role != "owner" or workspace.owner_id != user_id:
+            raise WorkspacePermissionError("只有空间所有者可以修改成员角色")
+
+        # target_user_id 是被修改的成员，与操作者编号分开。
+        target = workspace_repository.get_active_membership(
+            session,
+            workspace_id=workspace_id,
+            user_id=target_user_id,
+        )
+
+        if target is None:
+            raise WorkspaceMemberNotFoundError("目标成员不存在或已被移除")
+
+        # 同时核对成员角色和空间所有者编号，防止误改所有者。
+        if target.role == "owner" or workspace.owner_id == target_user_id:
+            raise WorkspaceOwnerProtectedError("不能修改空间所有者的角色")
+
+        updated_id = workspace_repository.update_member_role(
+            session,
+            workspace_id=workspace_id,
+            user_id=target_user_id,
+            role=data.role,
+        )
+
+        if updated_id is None:
+            raise WorkspaceMemberNotFoundError("目标成员不存在或已被移除")
+
+        user = user_repository.get_user_by_id(session, target_user_id)
+
+        if user is None:
+            raise WorkspaceMemberNotFoundError("目标成员账号不存在")
+
+        # 成员表提供角色和加入时间，用户表提供邮箱。
+        result = WorkspaceMemberRead(
+            user_id=target_user_id,
+            email=user.email,
+            role=data.role,
+            created_at=target.created_at,
+        )
+
+    return result  # 事务提交成功后返回更新结果
+
+def remove_member(session: Session, *, workspace_id: UUID, user_id: UUID, target_user_id: UUID) -> None:
+    """按管理权限移除成员，禁止移除所有者。"""
+
+    # user_id：当前操作者；target_user_id：要移除的成员。
+    with session.begin():  # 全部成功才提交，任何异常都会回滚
+        workspace = workspace_repository.get_workspace_for_update(
+            session, workspace_id=workspace_id
+        )  # 锁定空间，与邀请、角色修改使用相同的锁定顺序
+
+        if workspace is None or workspace.status != "active":
+            raise WorkspaceNotFoundError("工作空间不存在或不可访问")
+
+        operator = require_workspace_manager(
+            session, workspace_id=workspace_id, user_id=user_id
+        )  # 操作者必须是有效的所有者或管理员
+
+        target = workspace_repository.get_active_membership(
+            session, workspace_id=workspace_id, user_id=target_user_id
+        )  # 查询当前空间内要移除的有效成员
+
+        if target is None:
+            raise WorkspaceMemberNotFoundError("目标成员不存在或已被移除")
+
+        # 同时检查角色和所有者编号，防止误移除所有者。
+        if target.role == "owner" or workspace.owner_id == target_user_id:
+            raise WorkspaceOwnerProtectedError("不能移除空间所有者")
+
+        is_owner = operator.role == "owner" and workspace.owner_id == user_id
+
+        # 所有者可移除其他成员；管理员只能移除普通成员。
+        if not is_owner and not (
+            operator.role == "admin" and target.role == "member"
+        ):
+            raise WorkspacePermissionError("只有所有者能移除管理员，管理员只能移除普通成员")
+
+        removed_id = workspace_repository.remove_member(
+            session, workspace_id=workspace_id, user_id=target_user_id
+        )  # 将成员状态改成 removed，不删除用户账号
+
+        if removed_id is None:
+            raise WorkspaceMemberNotFoundError("目标成员不存在或已被移除")

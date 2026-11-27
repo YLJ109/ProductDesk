@@ -4,7 +4,7 @@ from sqlalchemy.orm import Session  # 数据库会话
 
 from app.models.membership import Membership  # 空间成员模型
 from app.models.workspace import Workspace  # 工作空间模型
-from sqlalchemy import select  # 构造数据库查询
+from sqlalchemy import select, update  # 构造查询和更新语句
 from sqlalchemy.engine import RowMapping  # 一行查询结果，可以按字段名称取值
 from app.models.user import User  # 用户表，用来取得成员的邮箱
 from typing import Literal  # 限定邀请授予的角色
@@ -107,3 +107,45 @@ def create_or_restore_member(session: Session, *, workspace_id: UUID, user_id: U
     # 新增或恢复成功时返回用户编号；已有有效成员时返回 None。
     statement = statement.returning(Membership.user_id)
     return session.scalar(statement)
+
+def get_workspace_for_update(session: Session, *, workspace_id: UUID) -> Workspace | None:
+    """查询并锁定空间，供成员管理事务统一协调并发。"""
+
+    statement = select(Workspace).where(Workspace.id == workspace_id)
+    statement = statement.with_for_update()  # 锁住这一条空间记录，直到事务提交或回滚
+
+    return session.scalar(statement)  # 空间不存在时返回 None
+
+
+def update_member_role(session: Session, *, workspace_id: UUID, user_id: UUID, role: Literal["admin", "member"]) -> UUID | None:
+    """更新有效成员的角色，不允许修改所有者。"""
+
+    if role not in ("admin", "member"):
+        raise ValueError("成员角色只能修改为 admin 或 member")
+
+    statement = update(Membership).where(
+        Membership.workspace_id == workspace_id,  # 必须属于指定空间
+        Membership.user_id == user_id,  # 必须是指定成员
+        Membership.status == "active",  # 已移除的成员不能修改角色
+        Membership.role != "owner",  # 数据库更新条件再次保护所有者
+    )
+
+    statement = statement.values(role=role)  # 只修改角色，不修改其他字段
+    statement = statement.returning(Membership.user_id)  # 返回实际更新的用户编号
+
+    return session.scalar(statement)  # 没有符合条件的记录时返回 None
+
+def remove_member(session: Session, *, workspace_id: UUID, user_id: UUID) -> UUID | None:
+    """将有效成员标记为已移除，保留成员记录。"""
+
+    statement = update(Membership).where(
+        Membership.workspace_id == workspace_id,  # 只处理指定空间
+        Membership.user_id == user_id,  # 被移除的用户编号
+        Membership.status == "active",  # 只处理当前有效成员
+        Membership.role != "owner",  # 禁止移除所有者
+    )
+
+    statement = statement.values(status="removed")  # 修改成员状态
+    statement = statement.returning(Membership.user_id)  # 返回实际修改的用户编号
+
+    return session.scalar(statement)  # 未找到符合条件的成员时返回 None

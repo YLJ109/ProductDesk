@@ -13,6 +13,8 @@ from app.core import mailer, security
 from app.core.database import engine, get_db
 from app.main import app
 from app.models.user import User
+from app.models.workspace import Workspace
+from app.models.membership import Membership
 from app.core.redis_client import redis_client
 from app.repositories.auth import codes as codes_repository
 from app.repositories.auth import passwords as passwords_repository
@@ -23,6 +25,7 @@ def main() -> None:
     email = f"reset-api-{uuid4().hex}@example.com"
     old_password, new_password = "Old-password-2026!", "New-password-2026!"
     user_id = uuid4()
+    workspace_id = uuid4()
     keys = {codes_repository.cooldown_key(email), passwords_repository.password_failures_key(email)}
     for purpose in ("login", "reset_password"):
         keys.update(
@@ -53,6 +56,10 @@ def main() -> None:
                 with Session(connection, join_transaction_mode="create_savepoint") as session:
                     with session.begin():
                         session.add(User(id=user_id, email=email, password_hash=security.hash_password(old_password)))
+                        session.flush()
+                        session.add(Workspace(id=workspace_id, name="认证回归测试", owner_id=user_id, status="active"))
+                        session.flush()
+                        session.add(Membership(workspace_id=workspace_id, user_id=user_id, role="owner", status="active"))
 
                 with TestClient(app) as client, patch.object(mailer.smtplib, "SMTP_SSL") as smtp:
                     smtp.return_value.__enter__.return_value.send_message.return_value = {}
@@ -70,7 +77,7 @@ def main() -> None:
                     check(not smtp.called, "CSRF 拒绝不会发送邮件")
 
                     prelogin = client.get(base + "/prelogin/csrf")
-                    cookie = prelogin.cookies.get("productdesk_prelogin")
+                    cookie = prelogin.cookies.get(get_settings().prelogin_cookie_name)
                     if cookie:
                         keys.add(sessions_repository.prelogin_key(cookie))
                     check(prelogin.status_code == 200 and bool(cookie), "获取预登录 Cookie 和 Token")
@@ -80,14 +87,14 @@ def main() -> None:
                         response = client.post(
                             base + "/login/password", json={"email": email, "password": password}, headers=headers
                         )
-                        token = response.cookies.get("productdesk_session")
+                        token = response.cookies.get(get_settings().session_cookie_name)
                         if token:
                             keys.add(sessions_repository.session_key(token))
                         return response
 
                     original = login(old_password)
                     check(original.status_code == 200, "重置前旧密码可登录")
-                    old_token = original.cookies["productdesk_session"]
+                    old_token = original.cookies[get_settings().session_cookie_name]
                     with patch.object(security, "generate_code", return_value="222222"):
                         sent = client.post(base + "/password/reset/code", json={"email": email}, headers=headers)
                     check(sent.status_code == 200 and sent.json()["cooldown_seconds"] == 60, "申请重置验证码成功")
@@ -117,16 +124,17 @@ def main() -> None:
                         "弱密码不消耗重置验证码",
                     )
                     check(client.get(base + "/me").status_code == 200, "重置失败不撤销原登录会话")
+                    check(client.get(f"/api/v1/workspaces/{workspace_id}/products").status_code == 200, "重置前原会话可访问所属空间产品")
                     passwords_repository.record_password_failure(redis_client, email, ttl_seconds=60)
 
                     result = client.post(base + "/password/reset", json=payload, headers=headers)
                     check(result.status_code == 200 and "message" in result.json(), "正确重置请求成功")
                     check(result.headers.get("cache-control") == "no-store", "重置响应禁止缓存")
-                    check("productdesk_session" not in result.cookies, "重置不自动签发新登录会话")
+                    check(get_settings().session_cookie_name not in result.cookies, "重置不自动签发新登录会话")
                     check(passwords_repository.get_password_failures(redis_client, email) == 0, "重置清除密码失败计数")
                     check(
                         client.get(base + "/me").status_code == 401
-                        and client.get("/api/v1/products").status_code == 401,
+                        and client.get(f"/api/v1/workspaces/{workspace_id}/products").status_code == 401,
                         "重置后旧会话无法读取身份和产品",
                     )
                     check(

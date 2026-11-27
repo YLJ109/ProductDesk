@@ -16,6 +16,8 @@ from app.core.database import engine, get_db
 from app.main import app
 from app.models.product import Product
 from app.models.user import User
+from app.models.workspace import Workspace
+from app.models.membership import Membership
 from app.core.redis_client import redis_client
 from app.repositories.auth import sessions as sessions_repository
 
@@ -25,6 +27,7 @@ def main() -> None:
     skus = [f"{prefix}-A", f"{prefix}-B"]
     checked = 0
     token = None
+    workspace_id = uuid4()
 
     def check(condition: bool, label: str) -> None:
         nonlocal checked
@@ -56,14 +59,18 @@ def main() -> None:
                                 password_hash=hash_password("Acceptance-2026!"),
                             )
                         )
+                        session.flush()
+                        session.add(Workspace(id=workspace_id, name="产品回归测试", owner_id=user_id, status="active"))
+                        session.flush()
+                        session.add(Membership(workspace_id=workspace_id, user_id=user_id, role="owner", status="active"))
                 token = sessions_repository.create_session(
                     redis_client, user_id, 1, ttl_seconds=get_settings().session_ttl_seconds
                 )
-                client.cookies.set("productdesk_session", token, path="/api/v1")
+                client.cookies.set(get_settings().session_cookie_name, token, path=get_settings().cookie_path)
                 stored = sessions_repository.get_session(redis_client, token)
                 assert stored is not None
                 client.headers.update({"Origin": get_settings().trusted_origins[0], "X-CSRF-Token": stored.csrf_token})
-                base = "/api/v1/products"
+                base = f"/api/v1/workspaces/{workspace_id}/products"
                 check(client.get("/health").status_code == 200, "health")
                 initial = client.get(base).json()["total"]
                 payload = {"sku": skus[0], "name": "Acceptance A", "description": None}

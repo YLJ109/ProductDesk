@@ -113,16 +113,25 @@ def register_exception_handlers(app: FastAPI) -> None:
     app.add_exception_handler(errors.InvitationInvalidError, invitation_error)
     app.add_exception_handler(errors.InvitationEmailMismatchError, invitation_error)
     app.add_exception_handler(errors.WorkspaceMemberAlreadyExistsError, invitation_error)
+    app.add_exception_handler(errors.WorkspaceMemberNotFoundError, workspace_error)
+    app.add_exception_handler(errors.WorkspaceOwnerProtectedError, workspace_error)
 
 
-def workspace_error(request: Request, exc: errors.BusinessError)->JSONResponse:
+def workspace_error(request: Request, exc: errors.BusinessError) -> JSONResponse:
+    """将空间与成员管理异常转换为 HTTP 响应。"""
 
     if isinstance(exc, errors.WorkspaceNotFoundError):
         code = 404
         detail = "工作空间不存在或不可访问"
+    elif isinstance(exc, errors.WorkspaceMemberNotFoundError):
+        code = 404
+        detail = "目标成员不存在或已被移除"
+    elif isinstance(exc, errors.WorkspaceOwnerProtectedError):
+        code = 403
+        detail = "不能移除空间所有者或修改其角色"
     else:
         code = 403
-        detail = "需要工作空间管理员权限"
+        detail = str(exc)  # 展示业务层给出的权限提示，例如“只有所有者可以修改角色”
 
     return JSONResponse(status_code=code, content={"detail": detail})
 

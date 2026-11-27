@@ -17,7 +17,7 @@ app.add_middleware(
     CORSMiddleware,
     allow_origins=settings.trusted_origins,
     allow_credentials=True,  # 允许携带 Cookie
-    allow_methods=["GET", "POST", "PUT", "DELETE"],
+    allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE"],
     allow_headers=["Content-Type", "X-CSRF-Token"],
     expose_headers=["Retry-After"],
 )

@@ -80,3 +80,10 @@ class InvitationInvalidError(BusinessError):
 
 class InvitationEmailMismatchError(BusinessError):
     """当前登录用户的邮箱与受邀邮箱不一致。"""
+
+class WorkspaceMemberNotFoundError(BusinessError):
+    """目标用户不是该空间的有效成员。"""
+
+
+class WorkspaceOwnerProtectedError(BusinessError):
+    """不允许移除所有者或修改所有者角色。"""

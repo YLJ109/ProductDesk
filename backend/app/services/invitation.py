@@ -14,13 +14,21 @@ from app.repositories import user as user_repository  # 根据邮箱查询账号
 from app.repositories import workspace as workspace_repository  # 查询有效成员关系
 from app.exceptions import AccountUnavailableError, InvitationInvalidError, InvitationEmailMismatchError
 from app.core import mailer  # 邮件发送模块
+from app.exceptions import WorkspaceNotFoundError
+
 
 def create_invitation(session: Session, data: InvitationCreate,*,workspace_id: UUID,
                       user_id: UUID) -> tuple[InvitationRead,str]:
     """创建邀请。"""
 
     with session.begin():
-        # 检查空间管理权限
+        # 同一个空间的成员管理操作，先取得同一把空间锁。
+        workspace = workspace_repository.get_workspace_for_update(session, workspace_id=workspace_id)
+
+        if workspace is None or workspace.status != "active":
+            raise WorkspaceNotFoundError("工作空间不存在或不可访问")
+
+        # 等待锁结束后再检查权限，避免使用等待前的旧权限。
         manager = require_workspace_manager(session, workspace_id=workspace_id, user_id=user_id)
 
         if data.role == "admin" and manager.role != "owner":
@@ -71,8 +79,23 @@ def accept_invitation(session: Session, token: str, *, user_id: UUID) -> Invitat
     digest = invitation_token_digest(token)  # 根据链接中的凭证计算摘要
 
     with session.begin():
-        # 查询并锁住邀请记录，避免两个请求同时成功使用同一邀请。
+        # 先定位空间，此时还不判断邀请是否有效。
+        workspace_id = invitation_repository.get_invitation_workspace_id(session, token_digest=digest)
+
+        if workspace_id is None:
+            raise InvitationInvalidError("邀请已失效")
+
+        # 所有相关操作统一先锁空间，避免相反的加锁顺序造成互相等待。
+        workspace = workspace_repository.get_workspace_for_update(session, workspace_id=workspace_id)
+
+        if workspace is None or workspace.status != "active":
+            raise InvitationInvalidError("邀请已失效")
+
+        # 取得空间锁后，再查询并锁定邀请，读取它的最新状态。
         invitation = invitation_repository.get_invitation_for_update(session, token_digest=digest)
+
+        if invitation is not None and invitation.workspace_id != workspace_id:
+            raise InvitationInvalidError("邀请已失效")
 
         # 在取得锁之后读取时间，避免等待锁期间邀请已过期。
         now = datetime.now(UTC)

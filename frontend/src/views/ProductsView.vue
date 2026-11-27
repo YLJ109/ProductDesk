@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import WorkspaceMembersDialog from '../components/workspaces/WorkspaceMembersDialog.vue'
 import InviteMemberDialog from '../components/workspaces/InviteMemberDialog.vue'
 import AppDialog from '../components/common/AppDialog.vue'
 import AppIcon from '../components/common/AppIcon.vue'
@@ -28,11 +29,14 @@ let disposed = false
 let spacesReady = false
 let allowCreatedNavigation = false
 const routeError = ref('')
+const showMembers = ref(false)
+const membersSaving = ref(false)
 const showInvite = ref(false)
 const inviteSending = ref(false)
 const currentSpace = computed(() => workspaces.value.find((space) => space.id === workspaceId.value))
 
 function resetProducts(): void {
+  showMembers.value = false
   showInvite.value = false
   archiveTarget.value = null
   requestId += 1 // 使切换前尚未完成的列表请求失效。
@@ -177,17 +181,23 @@ watch(
   },
 )
 onBeforeRouteLeave(() => {
-  if (inviteSending.value) return false
+  if (inviteSending.value || membersSaving.value) return false
 })
 onBeforeRouteUpdate(() => {
-  if (inviteSending.value) return false
+  if (inviteSending.value || membersSaving.value) return false
   // 保存进行中不切换空间，避免将提交结果显示到另一个空间。
   if (saving.value || (spaceSaving.value && !allowCreatedNavigation)) return false
 })
 const emit = defineEmits<{ busyChange: [busy: boolean] }>()
 // 将页面忙碌状态交给公共布局，避免保存过程中退出登录。
 watch(
-  () => saving.value || spaceSaving.value || spacesLoading.value || showCreate.value || inviteSending.value,
+  () =>
+    saving.value ||
+    spaceSaving.value ||
+    spacesLoading.value ||
+    showCreate.value ||
+    inviteSending.value ||
+    membersSaving.value,
   (busy) => emit('busyChange', busy),
   { immediate: true },
 )
@@ -395,6 +405,14 @@ onMounted(loadWorkspaces)
 <template>
   <section class="products-page">
     <h1 class="sr-only">工作空间产品管理</h1>
+    <WorkspaceMembersDialog
+      v-if="showMembers && currentSpace"
+      :key="currentSpace.id"
+      :workspace-id="currentSpace.id"
+      :owner-id="currentSpace.owner_id"
+      @close="showMembers = false"
+      @busy-change="membersSaving = $event"
+    />
     <InviteMemberDialog
       v-if="showInvite && currentSpace"
       :workspace-id="currentSpace.id"
@@ -415,6 +433,9 @@ onMounted(loadWorkspaces)
         @retry="loadWorkspaces"
       />
       <div v-if="workspaceId" class="product-actions">
+        <button type="button" :disabled="saving || spaceSaving || inviteSending" @click="showMembers = true">
+          <AppIcon name="user" />成员管理
+        </button>
         <button type="button" :disabled="saving || spaceSaving || inviteSending" @click="showInvite = true">
           <AppIcon name="mail" />邀请成员
         </button>

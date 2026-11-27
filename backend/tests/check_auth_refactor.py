@@ -62,7 +62,7 @@ def main() -> None:
                 base = "/api/v1/auth"
                 prelogin = client.get(base + "/prelogin/csrf", headers=headers)
                 assert prelogin.status_code == 200
-                keys.add(sessions_repository.prelogin_key(client.cookies["productdesk_prelogin"]))
+                keys.add(sessions_repository.prelogin_key(client.cookies[get_settings().prelogin_cookie_name]))
                 headers["X-CSRF-Token"] = prelogin.json()["csrf_token"]
                 client.headers.update(headers)
                 preflight = client.options(
@@ -125,7 +125,7 @@ def main() -> None:
                 keys.add(setup_ticket_key(ticket))
                 check(
                     response.headers.get("cache-control") == "no-store"
-                    and client.cookies.get("productdesk_session") is None,
+                    and client.cookies.get(get_settings().session_cookie_name) is None,
                     "setup response not cached and not authenticated",
                 )
                 check(
@@ -139,7 +139,7 @@ def main() -> None:
                 )
                 setup["password"] = "ProductDesk-2026"
                 response = client.post(base + "/password/setup", json=setup, headers=headers)
-                token = client.cookies.get("productdesk_session")
+                token = client.cookies.get(get_settings().session_cookie_name)
                 if token:
                     keys.add(session_key(token))
                 check(
@@ -189,7 +189,7 @@ def main() -> None:
                 response = client.post(
                     base + "/login/code", json={"email": email, "code": sent[-1][1]}, headers=headers
                 )
-                new_token = client.cookies.get("productdesk_session")
+                new_token = client.cookies.get(get_settings().session_cookie_name)
                 if new_token:
                     keys.add(session_key(new_token))
                 check(

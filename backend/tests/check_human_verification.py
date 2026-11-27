@@ -50,8 +50,8 @@ def main() -> None:
             if "verification_token" in data:
                 keys.add(challenges_repository.human_ticket_key(data["verification_token"]))
         for cookie_name, key_function in (
-            ("productdesk_session", sessions_repository.session_key),
-            ("productdesk_prelogin", sessions_repository.prelogin_key),
+            (get_settings().session_cookie_name, sessions_repository.session_key),
+            (get_settings().prelogin_cookie_name, sessions_repository.prelogin_key),
         ):
             token = response.cookies.get(cookie_name)
             if token:
@@ -81,7 +81,7 @@ def main() -> None:
                     return client
 
                 def issue(client, target_email=email):
-                    prelogin = client.cookies["productdesk_prelogin"]
+                    prelogin = client.cookies[get_settings().prelogin_cookie_name]
                     binding = challenges_repository.human_binding(target_email, prelogin)
                     keys.update(
                         (
@@ -94,7 +94,7 @@ def main() -> None:
                     return track_response(client.post(base + "/human/challenge", json={"email": target_email}))
 
                 def answer(client, issued, target_email=email):
-                    binding = challenges_repository.human_binding(target_email, client.cookies["productdesk_prelogin"])
+                    binding = challenges_repository.human_binding(target_email, client.cookies[get_settings().prelogin_cookie_name])
                     stored = json.loads(redis_client.get(challenges_repository.human_challenge_key(binding)))
                     return {
                         "email": target_email,
@@ -217,7 +217,7 @@ def main() -> None:
                     "错误次数达到上限销毁挑战",
                 )
                 binding = challenges_repository.human_binding(
-                    special_email, limit_client.cookies["productdesk_prelogin"]
+                    special_email, limit_client.cookies[get_settings().prelogin_cookie_name]
                 )
                 check(not redis_client.exists(challenges_repository.human_challenge_key(binding)), "耗尽挑战已删除")
                 expiring = issue(limit_client, special_email)
@@ -231,7 +231,7 @@ def main() -> None:
                 concurrent_email = f"concurrent-{marker}@example.com"
                 issued = issue(concurrent_client, concurrent_email)
                 payload = answer(concurrent_client, issued, concurrent_email)
-                prelogin = concurrent_client.cookies["productdesk_prelogin"]
+                prelogin = concurrent_client.cookies[get_settings().prelogin_cookie_name]
                 binding = challenges_repository.human_binding(concurrent_email, prelogin)
                 time.sleep((settings.human_min_duration_ms + 25) / 1000)
 
