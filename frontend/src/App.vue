@@ -23,13 +23,17 @@ const loggingOut = ref(false)
 
 <style scoped>
 .app-shell {
-  min-height: 100vh;
+  height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
   background: #f5f7fb;
 }
 .shell-body {
   display: grid;
   grid-template-columns: 220px minmax(0, 1fr);
-  min-height: calc(100vh - 72px);
+  flex: 1;
+  min-height: 0;
 }
 @media (max-width: 900px) {
   .shell-body {
@@ -40,7 +44,7 @@ const loggingOut = ref(false)
   .shell-body {
     grid-template-columns: 1fr;
     grid-template-rows: auto 1fr;
-    min-height: calc(100vh - 64px);
+    min-height: 0;
   }
 }
 </style>

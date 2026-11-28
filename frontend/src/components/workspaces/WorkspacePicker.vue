@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import AppSelect from '../common/AppSelect.vue'
 import AppIcon from '../common/AppIcon.vue'
 
 defineProps<{
@@ -15,8 +16,7 @@ const emit = defineEmits<{
   retry: []
 }>()
 
-function selectWorkspace(event: Event): void {
-  const value = (event.target as HTMLSelectElement).value
+function selectWorkspace(value: string): void {
   if (value) emit('select', value)
 }
 </script>
@@ -30,10 +30,14 @@ function selectWorkspace(event: Event): void {
     </div>
     <template v-else-if="workspaces.length">
       <label class="sr-only" for="workspace-select">选择工作空间</label>
-      <select id="workspace-select" :value="selectedId" :disabled="busy" @change="selectWorkspace">
-        <option disabled value="">请选择工作空间</option>
-        <option v-for="workspace in workspaces" :key="workspace.id" :value="workspace.id">{{ workspace.name }}</option>
-      </select>
+      <AppSelect
+        id="workspace-select"
+        :model-value="selectedId"
+        :options="workspaces.map((space) => ({ value: space.id, label: space.name }))"
+        placeholder="请选择工作空间"
+        :disabled="busy"
+        @change="selectWorkspace"
+      />
       <button type="button" :disabled="busy" @click="emit('create')"><AppIcon name="plus" />创建空间</button>
     </template>
     <template v-else>
@@ -61,7 +65,7 @@ button {
   min-height: 40px;
   font-size: 14px;
 }
-select {
+:deep(.app-select) {
   width: 240px;
   max-width: 100%;
   min-height: 40px;
@@ -74,7 +78,7 @@ select {
   font-size: 14px;
   text-overflow: ellipsis;
 }
-select:focus-visible {
+:deep(.app-select:focus-visible) {
   outline: 3px solid #93c5fd;
   outline-offset: 2px;
 }
@@ -102,7 +106,7 @@ select:focus-visible {
   .workspace-picker {
     width: 100%;
   }
-  select {
+  :deep(.app-select) {
     flex: 1;
     min-width: 120px;
     width: 0;

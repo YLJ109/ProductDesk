@@ -7,15 +7,16 @@ from redis.exceptions import ConnectionError as RedisConnectionError
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from app import exceptions as errors
+from app.modules.auth.exceptions import HumanVerificationRequiredError
+from app.modules.auth.exceptions import PasswordLoginInvalidError
 from app.core.config import get_settings
-from app.utils import security
-from app.core.database import engine
-from app.models.user import User
+from app.common.utils import security
+from app.db.session import engine
+from app.modules.auth.models.user import User
 from app.core.redis_client import redis_client
-from app.repositories.auth import passwords as passwords_repository
-from app.schemas.auth import PasswordLoginRequest
-from app.services.auth.login import authenticate_password
+from app.modules.auth.repositories import passwords as passwords_repository
+from app.modules.auth.schemas.auth import PasswordLoginRequest
+from app.modules.auth.services.login import authenticate_password
 
 
 def main() -> None:
@@ -62,7 +63,7 @@ def main() -> None:
                             raise AssertionError(f"应抛出 {expected.__name__}")
 
                     check(attempt(emails["active"].upper()) == active_id, "正确密码及邮箱大小写标准化")
-                    expect_error(emails["active"], "Wrong-password-2026!", errors.PasswordLoginInvalidError)
+                    expect_error(emails["active"], "Wrong-password-2026!", PasswordLoginInvalidError)
                     check(
                         passwords_repository.get_password_failures(redis_client, emails["active"]) == 1,
                         "错误密码记录一次失败",
@@ -74,9 +75,9 @@ def main() -> None:
                     )
 
                     for name in ("missing", "pending", "disabled"):
-                        expect_error(emails[name], password, errors.PasswordLoginInvalidError)
+                        expect_error(emails[name], password, PasswordLoginInvalidError)
                     # 即使输入恰好等于占位密码，不存在的用户也不能取得身份。
-                    expect_error(emails["missing"], "Dummy-login-2026!", errors.PasswordLoginInvalidError)
+                    expect_error(emails["missing"], "Dummy-login-2026!", PasswordLoginInvalidError)
                     with session.begin():
                         count = session.scalar(
                             select(func.count()).select_from(User).where(User.email == emails["missing"])
@@ -85,7 +86,7 @@ def main() -> None:
 
                     for number in (1, 2, 3):
                         expected = (
-                            errors.HumanVerificationRequiredError if number == 3 else errors.PasswordLoginInvalidError
+                            HumanVerificationRequiredError if number == 3 else PasswordLoginInvalidError
                         )
                         expect_error(emails["active"], "Wrong-password-2026!", expected)
                     check(
@@ -95,13 +96,13 @@ def main() -> None:
                     remaining = redis_client.ttl(passwords_repository.password_failures_key(emails["active"]))
                     check(0 < remaining <= settings.password_failure_ttl_seconds, "失败记录具有有效期")
                     # 达到阈值后，即便密码正确，也必须先通过人机验证。
-                    with patch("app.utils.security.verify_password") as verify:
-                        expect_error(emails["active"], password, errors.HumanVerificationRequiredError)
+                    with patch("app.common.utils.security.verify_password") as verify:
+                        expect_error(emails["active"], password, HumanVerificationRequiredError)
                         check(not verify.called, "达到阈值后不继续校验密码")
 
                     # 基础设施故障必须向上传播，不能误报为邮箱或密码错误。
                     with patch(
-                        "app.repositories.auth.passwords.get_password_failures",
+                        "app.modules.auth.repositories.passwords.get_password_failures",
                         side_effect=RedisConnectionError("simulated Redis outage"),
                     ):
                         expect_error(emails["active"], password, RedisConnectionError)

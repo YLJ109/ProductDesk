@@ -7,15 +7,16 @@ from pydantic import ValidationError
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from app.core.database import engine
-from app.exceptions import WorkspaceNotFoundError, WorkspacePermissionError
-from app.models.knowledge_base import KnowledgeBase
-from app.models.membership import Membership
-from app.models.user import User
-from app.models.workspace import Workspace
-from app.repositories import knowledge_base as repository
-from app.schemas.knowledge_base import KnowledgeBaseCreate
-from app.services.knowledge_base import create_knowledge_base, list_knowledge_bases
+from app.db.session import engine
+from app.modules.workspaces.exceptions import WorkspaceNotFoundError
+from app.modules.workspaces.exceptions import WorkspacePermissionError
+from app.modules.knowledge.models.knowledge_base import KnowledgeBase
+from app.modules.workspaces.models.membership import Membership
+from app.modules.auth.models.user import User
+from app.modules.workspaces.models.workspace import Workspace
+from app.modules.knowledge.repositories import knowledge_base as repository
+from app.modules.knowledge.schemas.knowledge_base import KnowledgeBaseCreate
+from app.modules.knowledge.services.knowledge_base import create_knowledge_base, list_knowledge_bases
 
 
 def main() -> None:

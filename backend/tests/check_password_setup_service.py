@@ -5,13 +5,14 @@ from uuid import uuid4
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.utils.security import verify_password
-from app.core.database import engine
-from app.exceptions import PasswordSetupNotAllowedError, PasswordSetupTicketError
-from app.models.user import User
+from app.common.utils.security import verify_password
+from app.db.session import engine
+from app.modules.auth.exceptions import PasswordSetupNotAllowedError
+from app.modules.auth.exceptions import PasswordSetupTicketError
+from app.modules.auth.models.user import User
 from app.core.redis_client import redis_client
-from app.repositories.auth.passwords import create_setup_ticket, setup_ticket_key
-from app.services.auth.password import complete_password_setup
+from app.modules.auth.repositories.passwords import create_setup_ticket, setup_ticket_key
+from app.modules.auth.services.password import complete_password_setup
 
 
 def main() -> None:

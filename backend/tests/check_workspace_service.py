@@ -6,14 +6,14 @@ from uuid import uuid4
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from app.core.database import engine
-from app.exceptions import AccountUnavailableError
-from app.models.membership import Membership
-from app.models.user import User
-from app.models.workspace import Workspace
-from app.repositories import workspace as workspace_repository
-from app.schemas.workspace import WorkspaceCreate
-from app.services.workspace import create_workspace
+from app.db.session import engine
+from app.modules.auth.exceptions import AccountUnavailableError
+from app.modules.workspaces.models.membership import Membership
+from app.modules.auth.models.user import User
+from app.modules.workspaces.models.workspace import Workspace
+from app.modules.workspaces.repositories import workspace as workspace_repository
+from app.modules.workspaces.schemas.workspace import WorkspaceCreate
+from app.modules.workspaces.services.workspace import create_workspace
 
 
 def main() -> None:

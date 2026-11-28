@@ -1,9 +1,18 @@
 /* 全局基础样式，替换模板自带的展示布局。 */
 :root {
+  --primary: #2459c4;
+  --primary-soft: #edf3ff;
+  --text: #1e293b;
+  --muted: #64748b;
+  --border: #dce3ee;
+  --surface: #fff;
   font-family: 'Segoe UI', 'Microsoft YaHei', sans-serif;
   color: #172033;
   background: #f4f6fa;
   font-synthesis: none;
+  font-size: 14px;
+  line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
 }
 
 * {
@@ -12,20 +21,50 @@
 body {
   margin: 0;
 }
-button {
+button,
+input,
+textarea,
+select {
   font: inherit;
+}
+a,
+a:visited {
+  color: var(--primary);
+  text-decoration: none;
+}
+a:hover {
+  color: #163e94;
+}
+a:focus-visible,
+summary:focus-visible {
+  outline: 3px solid #bed2fc;
+  outline-offset: 3px;
+  border-radius: 5px;
 }
 button {
   padding: 9px 16px;
-  border: 1px solid #cbd5e1;
-  border-radius: 8px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
   background: white;
   color: #172033;
   cursor: pointer;
+  font-weight: 500;
+  transition:
+    border-color 0.15s,
+    box-shadow 0.15s,
+    background-color 0.15s,
+    color 0.15s;
+}
+button:hover:not(:disabled) {
+  border-color: #afc2e4;
+  box-shadow: 0 2px 5px #17203308;
+}
+button:active:not(:disabled) {
+  box-shadow: none;
 }
 button:disabled {
   opacity: 0.55;
-  cursor: wait;
+  cursor: not-allowed;
 }
 button:focus-visible {
   outline: 3px solid #93c5fd;
@@ -73,26 +112,6 @@ h1 {
   color: #526480;
   text-align: center;
 }
-.table-scroll {
-  overflow-x: auto;
-}
-table {
-  width: 100%;
-  min-width: 640px;
-  border-collapse: collapse;
-  text-align: left;
-}
-th,
-td {
-  padding: 16px 20px;
-  border-top: 1px solid #e2e8f0;
-  overflow-wrap: anywhere;
-}
-th {
-  background: #f8fafc;
-  font-size: 14px;
-  color: #526480;
-}
 .badge {
   display: inline-block;
   padding: 4px 10px;
@@ -100,13 +119,66 @@ th {
   font-size: 13px;
   white-space: nowrap;
 }
-.active {
+.badge.active {
   color: #166534;
   background: #dcfce7;
 }
-.archived {
+.badge.archived {
   color: #475569;
   background: #e2e8f0;
+}
+
+input:not([type='checkbox']):not([type='radio']),
+textarea {
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface);
+  transition:
+    border-color 0.15s,
+    box-shadow 0.15s;
+}
+input::placeholder,
+textarea::placeholder {
+  color: #94a3b8;
+}
+input:focus-visible,
+textarea:focus-visible {
+  outline: 3px solid #dce8ff;
+  outline-offset: 1px;
+  border-color: #88a9e6;
+}
+input:disabled,
+textarea:disabled {
+  background: #f6f8fb;
+  cursor: not-allowed;
+}
+input[type='file'] {
+  padding: 8px;
+  font-size: 13px;
+}
+input[type='file']::file-selector-button {
+  margin-right: 12px;
+  padding: 8px 14px;
+  border: 0;
+  border-radius: 7px;
+  background: var(--primary-soft);
+  color: var(--primary);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+input[type='file']:disabled::file-selector-button {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+    transition: none !important;
+  }
 }
 
 /* 仅供屏幕阅读器读取，不占可见布局。 */

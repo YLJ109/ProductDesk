@@ -1,12 +1,21 @@
+from app.db import model_registry  # noqa: F401，启动时注册全部模型
+import logging
+from time import perf_counter
+from uuid import uuid4
+
+from app.core.logging import configure_logging, request_id
+
 from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 
-from app.web.exception_handlers import register_exception_handlers
-from app.api.routes.health import router as health_router
+from app.common.web.exception_handlers import register_exception_handlers
+from app.api.health import router as health_router
 from app.api.router import api_router
 from app.core.config import get_settings
 
 settings = get_settings()
+configure_logging("api")
+logger = logging.getLogger(__name__)
 
 app = FastAPI(
     title=settings.app_name,
@@ -37,12 +46,30 @@ async def prevent_auth_cache(request: Request, call_next):
     return response
 
 
+
+@app.middleware("http")
+async def log_request(request: Request, call_next):
+    token = request_id.set(uuid4().hex)
+    started = perf_counter()
+    try:
+        response = await call_next(request)
+        route = getattr(request.scope.get("route"), "path", "unmatched")
+        logger.info("http method=%s route=%s status=%s duration_ms=%.1f", request.method, route, response.status_code, (perf_counter() - started) * 1000)
+        response.headers["X-Request-ID"] = request_id.get()
+        return response
+    except Exception:
+        logger.exception("http request failed method=%s", request.method)
+        raise
+    finally:
+        request_id.reset(token)
+
+
 def main() -> None:
     """本地开发启动入口。"""
     import uvicorn
 
     # 使用模块路径加载应用，支持代码修改后自动重启。
-    uvicorn.run("app.main:app", host="127.0.0.1", port=8000, reload=True)
+    uvicorn.run("app.main:app", host="127.0.0.1", port=8000, reload=True, log_config=None, access_log=False)
 
 
 if __name__ == "__main__":

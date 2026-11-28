@@ -9,15 +9,16 @@ from uuid import uuid4
 from sqlalchemy import delete, func, select, text
 from sqlalchemy.orm import Session
 
-from app.core.database import engine
-from app.utils.security import generate_invitation_token, hash_password, invitation_token_digest
-from app.exceptions import InvitationInvalidError, WorkspaceMemberAlreadyExistsError
-from app.models.invitation import Invitation
-from app.models.membership import Membership
-from app.models.user import User
-from app.models.workspace import Workspace
-from app.repositories import workspace as repository
-from app.services.invitation import accept_invitation
+from app.db.session import engine
+from app.common.utils.security import generate_invitation_token, hash_password, invitation_token_digest
+from app.modules.workspaces.exceptions import InvitationInvalidError
+from app.modules.workspaces.exceptions import WorkspaceMemberAlreadyExistsError
+from app.modules.workspaces.models.invitation import Invitation
+from app.modules.workspaces.models.membership import Membership
+from app.modules.auth.models.user import User
+from app.modules.workspaces.models.workspace import Workspace
+from app.modules.workspaces.repositories import workspace as repository
+from app.modules.workspaces.services.invitation import accept_invitation
 
 
 def main() -> None:

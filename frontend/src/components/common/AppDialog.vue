@@ -64,6 +64,7 @@ onBeforeUnmount(() => {
   gap: 16px;
   padding: 20px 24px;
   border-bottom: 1px solid #edf0f5;
+  background: #fafbfd;
 }
 h2 {
   margin: 0;
@@ -73,6 +74,13 @@ h2 {
   display: flex;
   padding: 6px;
   border: none;
+  color: #64748b;
+  background: transparent;
+  border-radius: 8px;
+}
+.dialog-header button:hover:not(:disabled) {
+  background: #eaf0f8;
+  color: #1e293b;
 }
 .dialog-content {
   padding: 24px;

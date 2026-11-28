@@ -1,0 +1,87 @@
+"""接口共用的来源检查和登录检查，不重新实现认证业务。"""
+
+from secrets import compare_digest
+from typing import Annotated
+
+from fastapi import Depends, HTTPException, Request
+from redis import Redis
+from redis.exceptions import RedisError
+from sqlalchemy.orm import Session
+
+from app.modules.auth.exceptions import LoginRequiredError
+from app.core.config import get_settings
+from app.db.session import get_db
+from app.core.redis_client import redis_client
+from app.modules.auth.schemas.auth import CurrentUserResponse
+from app.modules.auth.services import session as session_service
+
+SessionDep = Annotated[Session, Depends(get_db)]  # 每个请求独立的数据库会话
+
+
+def get_redis() -> Redis:
+    return redis_client
+
+
+RedisDep = Annotated[Redis, Depends(get_redis)]  # 共享连接池
+
+
+def check_auth_origin(request: Request) -> None:
+    origin = request.headers.get("origin")
+
+    if origin is not None:
+        if origin not in get_settings().trusted_origins:
+            raise HTTPException(status_code=403, detail="不允许的请求来源")
+        return
+
+    if request.headers.get("sec-fetch-site") == "cross-site":
+        raise HTTPException(status_code=403, detail="不允许的跨站请求")
+
+
+def require_current_user(request: Request, session: Session = Depends(get_db)) -> CurrentUserResponse:
+    token = request.cookies.get(get_settings().session_cookie_name, "")
+
+    try:
+        current_user = session_service.get_current_user(session, redis_client, token)
+
+        if request.method not in ("GET", "HEAD", "OPTIONS"):
+            check_auth_origin(request)
+
+            candidate = request.headers.get("X-CSRF-Token", "")
+
+            expected = session_service.get_session_csrf(redis_client, token)
+
+            if len(candidate) != 43 or not candidate.isascii():
+                raise HTTPException(status_code=403, detail="请求防伪校验失败，请刷新页面后重试")
+
+            if not compare_digest(candidate, expected):
+                raise HTTPException(status_code=403, detail="请求防伪校验失败，请刷新页面后重试")
+
+        return current_user
+
+    except LoginRequiredError:
+        raise HTTPException(status_code=401, detail="登录状态无效，请重新登录") from None
+
+    except RedisError:
+        raise HTTPException(status_code=503, detail="登录服务暂时不可用，请稍后重试") from None
+
+
+def require_prelogin_csrf(request: Request) -> None:
+    check_auth_origin(request)
+
+    token = request.cookies.get(get_settings().prelogin_cookie_name, "")
+    candidate = request.headers.get("X-CSRF-Token", "")
+
+    if len(candidate) != 43 or not candidate.isascii():
+        raise HTTPException(status_code=403, detail="登录请求防伪校验失败，请刷新页面后重试")
+
+    try:
+        expected = session_service.get_prelogin_token(redis_client, token)
+
+    except RedisError:
+        raise HTTPException(status_code=503, detail="登录服务暂时不可用，请稍后重试") from None
+
+    if expected is None:
+        raise HTTPException(status_code=403, detail="登录凭证已过期，请刷新页面后重试")
+
+    if not compare_digest(candidate, expected):
+        raise HTTPException(status_code=403, detail="登录请求防伪校验失败，请刷新页面后重试")

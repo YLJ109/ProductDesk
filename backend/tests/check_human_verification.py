@@ -13,18 +13,19 @@ from redis.exceptions import ConnectionError as RedisConnectionError
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from app import exceptions as errors
+from app.modules.auth.exceptions import HumanChallengeInvalidError
 from app.core.config import get_settings
-from app.utils.security import hash_password
-from app.core.database import engine, get_db
+from app.common.utils.security import hash_password
+from app.db.session import engine
+from app.db.session import get_db
 from app.main import app
-from app.models.user import User
+from app.modules.auth.models.user import User
 from app.core.redis_client import redis_client
-from app.repositories.auth import challenges as challenges_repository
-from app.repositories.auth import passwords as passwords_repository
-from app.repositories.auth import sessions as sessions_repository
-from app.schemas.auth import HumanVerifyRequest
-from app.services.auth import challenge as challenge_service
+from app.modules.auth.repositories import challenges as challenges_repository
+from app.modules.auth.repositories import passwords as passwords_repository
+from app.modules.auth.repositories import sessions as sessions_repository
+from app.modules.auth.schemas.auth import HumanVerifyRequest
+from app.modules.auth.services import challenge as challenge_service
 
 
 def main() -> None:
@@ -241,7 +242,7 @@ def main() -> None:
                             redis_client, HumanVerifyRequest(**payload), prelogin
                         )
                         return result.verification_token
-                    except errors.HumanChallengeInvalidError:
+                    except HumanChallengeInvalidError:
                         return None
 
                 with ThreadPoolExecutor(max_workers=8) as pool:

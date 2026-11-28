@@ -1,13 +1,20 @@
 from functools import lru_cache
 from pathlib import Path
+from typing import Literal
 
 from pydantic import AnyHttpUrl, Field, SecretStr, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
-from app.utils.paths import resolve_project_path
+from app.common.utils.paths import resolve_project_path
 BACKEND_DIR = Path(__file__).resolve().parents[2]  # backend 目录，移动模块后仍读取同一份 .env
 
 
 class Settings(BaseSettings):
+    log_level: Literal["DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL"] = "INFO"  # 日志级别
+    log_to_file: bool = False  # 默认仅控制台输出
+    log_directory: Path = Path("backend/logs")  # 相对项目根目录
+    log_max_bytes: int = Field(default=10485760, ge=1024)  # 单个日志文件大小上限
+    log_backup_count: int = Field(default=5, ge=1, le=100)  # 每个进程保留的轮转文件数量
+
     app_name: str = "ProductDesk API"
     debug: bool = False
     session_cookie_name: str = Field(min_length=1, pattern=r"^[A-Za-z0-9_-]+$")
@@ -65,6 +72,9 @@ class Settings(BaseSettings):
     storage_root: Path  # 上传文件的根目录，Path 表示文件系统路径
     max_upload_bytes: int = Field(ge=1)  # 单个文件最大字节数，必须大于零
     max_pdf_pages: int = Field(ge=1)  # 单个 PDF 最大页数，解析前检查
+
+    celery_broker_url: SecretStr  # 任务队列的 Redis 地址，可能包含密码
+    celery_queue_name: str = Field(min_length=1)  # 当前项目使用的队列名称
 
     @field_validator("storage_root")
     @classmethod

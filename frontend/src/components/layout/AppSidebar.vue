@@ -22,13 +22,21 @@ const knowledgeLink = computed(() =>
       <RouterLink class="nav-item" :to="workspaceLink" active-class="active"
         ><AppIcon name="grid" />工作空间</RouterLink
       >
-      <RouterLink class="nav-item" :to="knowledgeLink" active-class="active"><AppIcon name="book" />知识库</RouterLink>
+      <RouterLink
+        class="nav-item"
+        :class="{ active: route.name === 'knowledge-documents' }"
+        :to="knowledgeLink"
+        active-class="active"
+        ><AppIcon name="book" />知识库</RouterLink
+      >
     </nav>
   </aside>
 </template>
 
 <style scoped>
 .sidebar {
+  min-height: 0;
+  overflow: auto;
   padding: 24px 14px;
   background: white;
   border-right: 1px solid #e5eaf2;

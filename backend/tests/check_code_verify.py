@@ -5,9 +5,9 @@ from concurrent.futures import ThreadPoolExecutor
 from uuid import uuid4
 
 # Service（业务层）：计算邮箱与验证码绑定的 HMAC 摘要。
-from app.utils.security import code_digest
+from app.common.utils.security import code_digest
 from app.core.redis_client import redis_client
-from app.repositories.auth.codes import (
+from app.modules.auth.repositories.codes import (
     attempts_key,
     challenge_key,
     save_code_digest,

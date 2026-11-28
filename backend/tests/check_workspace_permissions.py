@@ -7,13 +7,14 @@ from fastapi.testclient import TestClient
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from app.web.exception_handlers import register_exception_handlers
-from app.core.database import engine
-from app.exceptions import WorkspaceNotFoundError, WorkspacePermissionError
-from app.models.membership import Membership
-from app.models.user import User
-from app.models.workspace import Workspace
-from app.services.workspace import require_workspace_manager, require_workspace_member
+from app.common.web.exception_handlers import register_exception_handlers
+from app.db.session import engine
+from app.modules.workspaces.exceptions import WorkspaceNotFoundError
+from app.modules.workspaces.exceptions import WorkspacePermissionError
+from app.modules.workspaces.models.membership import Membership
+from app.modules.auth.models.user import User
+from app.modules.workspaces.models.workspace import Workspace
+from app.modules.workspaces.services.workspace import require_workspace_manager, require_workspace_member
 
 
 def main() -> None:

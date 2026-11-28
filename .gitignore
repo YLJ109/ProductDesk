@@ -21,3 +21,5 @@ coverage/
 .idea/
 # 上传文件及解析产物
 /backend/storage/
+
+/backend/logs/

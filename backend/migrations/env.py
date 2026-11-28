@@ -2,18 +2,11 @@ from logging.config import fileConfig  # 加载日志配置
 
 from alembic import context  # Alembic 当前迁移环境
 
-from app.core.database import Base, database_url, engine
+from app.db.base import Base
+from app.db.session import database_url, engine
+from app.db import model_registry  # noqa: F401
 
 # 导入模型，使表结构注册到 Base.metadata，供 Alembic 比较。
-from app.models.membership import Membership  # noqa: F401
-from app.models.product import Product  # noqa: F401
-from app.models.user import User  # noqa: F401
-from app.models.workspace import Workspace  # noqa: F401
-from app.models.invitation import Invitation  # noqa: F401
-from app.models.knowledge_base import KnowledgeBase  # noqa: F401
-from app.models.document import Document  # noqa: F401
-from app.models.document_version import DocumentVersion  # noqa: F401
-
 
 # Alembic 加载 alembic.ini 后创建的配置对象。
 config = context.config

@@ -1,4 +1,4 @@
-from app.utils.security import hash_password, is_password_valid, verify_password
+from app.common.utils.security import hash_password, is_password_valid, verify_password
 
 
 def main() -> None:

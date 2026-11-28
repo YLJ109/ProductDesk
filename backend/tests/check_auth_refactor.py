@@ -11,17 +11,18 @@ from sqlalchemy import select, update
 from sqlalchemy.orm import Session
 
 from app.core.config import get_settings
-from app.utils import mailer
-from app.utils.security import verify_password
-from app.core.database import engine, get_db
-from app.exceptions import MailDeliveryError
+from app.integrations import email as mailer
+from app.common.utils.security import verify_password
+from app.db.session import engine
+from app.db.session import get_db
+from app.integrations.exceptions import MailDeliveryError
 from app.main import app
-from app.models.user import User
+from app.modules.auth.models.user import User
 from app.core.redis_client import redis_client
-from app.repositories.auth import codes as codes_repository
-from app.repositories.auth import sessions as sessions_repository
-from app.repositories.auth.passwords import create_setup_ticket, setup_ticket_key
-from app.repositories.auth.sessions import session_key
+from app.modules.auth.repositories import codes as codes_repository
+from app.modules.auth.repositories import sessions as sessions_repository
+from app.modules.auth.repositories.passwords import create_setup_ticket, setup_ticket_key
+from app.modules.auth.repositories.sessions import session_key
 
 
 def main() -> None:

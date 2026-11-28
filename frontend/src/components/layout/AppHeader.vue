@@ -44,6 +44,7 @@ async function handleLogout(): Promise<void> {
 
 <style scoped>
 .topbar {
+  flex-shrink: 0;
   height: 72px;
   display: flex;
   align-items: center;
@@ -67,6 +68,7 @@ async function handleLogout(): Promise<void> {
 }
 @media (max-width: 640px) {
   .topbar {
+    flex-shrink: 0;
     height: 64px;
     padding: 0 16px;
   }

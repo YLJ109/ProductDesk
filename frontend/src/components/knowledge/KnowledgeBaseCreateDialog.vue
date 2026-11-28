@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import AppSelect from '../common/AppSelect.vue'
 import { onBeforeUnmount, ref } from 'vue'
 import { createKnowledgeBase } from '../../api/knowledgeBases'
 import type { KnowledgeBase, KnowledgeBaseVisibility } from '../../types/knowledgeBase'
@@ -56,10 +57,15 @@ async function submit(): Promise<void> {
           placeholder="请输入知识库名称"
         />
         <label for="knowledge-visibility">可见范围</label>
-        <select id="knowledge-visibility" v-model="visibility">
-          <option value="managers">仅所有者和管理员</option>
-          <option value="workspace">当前空间全部成员</option>
-        </select>
+        <AppSelect
+          id="knowledge-visibility"
+          v-model="visibility"
+          :disabled="saving"
+          :options="[
+            { value: 'managers', label: '仅所有者和管理员' },
+            { value: 'workspace', label: '当前空间全部成员' },
+          ]"
+        />
       </fieldset>
       <div class="actions">
         <button type="button" :disabled="saving" @click="emit('close')">取消</button>
@@ -89,7 +95,7 @@ label:not(:first-child) {
   margin-top: 8px;
 }
 input,
-select {
+:deep(.app-select) {
   width: 100%;
   min-width: 0;
   padding: 11px 12px;

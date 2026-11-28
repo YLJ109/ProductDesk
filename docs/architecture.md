@@ -1,48 +1,49 @@
 # 前后端结构与维护说明
 
-更新：2026-11-27。旧版集中式认证代码见 Git 提交 `db5f860`。
+更新：2026-11-28。旧版集中式认证代码见 Git 提交 `db5f860`。
 
 ## 后端
 
+当前采用按业务模块组织的结构。模块内部保留分层，公共基础设施在模块外复用。
+
 ```text
 backend/app/
-├── main.py                     应用入口、CORS、中间件、路由与异常注册
-├── exceptions.py               集中声明业务异常
-├── api/
-│   ├── router.py               汇总注册业务接口
-│   ├── dependencies.py         数据库/Redis 依赖、登录与 CSRF 检查
-│   └── routes/                 接收请求、调用业务层、返回结果
-│       ├── auth/               登录、密码、会话、人机验证接口
-│       ├── health.py           健康检查
-│       ├── products.py         产品接口
-│       └── workspaces.py       空间与成员接口
-├── web/                        HTTP 公共处理
-│   ├── cookies.py              设置与清除 Cookie
-│   └── exception_handlers.py   将业务异常转换为 HTTP 响应
-├── core/                       公共配置、连接与基础能力
-│   ├── config.py               读取 backend/.env
-│   ├── database.py             数据库引擎、模型基类、请求会话
-│   └── redis_client.py         Redis 连接池
-├── utils/                      辅助能力，不负责业务流程
-│   ├── paths.py                项目根目录定位、相对路径解析
-│   ├── security.py             密码哈希、随机凭证、验证码摘要
-│   ├── mailer.py               邮件生成与 SMTP 投递
-│   └── human_challenge.py      拼图图像生成
-├── services/                   业务规则与事务：auth、product、workspace
-├── repositories/               存储操作：auth、product、user、workspace
-├── models/                     数据库表映射
-└── schemas/                    请求与响应校验
+├── main.py                  HTTP 应用入口
+├── api/                     总路由、健康检查
+├── core/                    全局配置、日志、Redis 连接
+├── db/
+│   ├── base.py              ORM 模型基类
+│   ├── session.py           数据库引擎、会话及依赖
+│   └── model_registry.py    统一注册所有模型
+├── integrations/
+│   ├── email.py             邮件服务接入
+│   ├── storage.py           文件存储接入
+│   └── exceptions.py        邮件、存储异常
+├── jobs/
+│   ├── celery_app.py        队列配置、日志信号
+│   └── worker.py            Worker 启动入口
+├── common/
+│   ├── exceptions/base.py   共享业务异常基类
+│   ├── web/                 公共依赖、Cookie、HTTP 异常转换
+│   └── utils/               路径、安全、图像、上传校验工具
+└── modules/
+    ├── auth/                用户与登录认证
+    ├── workspaces/          空间、成员、邀请
+    ├── products/            产品业务
+    ├── knowledge/           知识库、文档、版本、任务
+    ├── rag/                 解析、切分、索引、检索（待实现）
+    └── agent/               工具调用与编排（待实现）
 ```
 
-调用方向：`api → services → repositories`。API 负责 HTTP；Service 编排业务并管理数据库事务；Repository 执行存储操作。`core` 提供全局配置与数据库/Redis 连接；`utils` 提供路径、安全计算、邮件和图像辅助能力；`web` 处理 HTTP 响应。
+业务模块保留 api/models/schemas/repositories/services 子目录，exceptions.py 保存本领域异常。已有模块含多个实体，不为模仿示意图压成大文件。知识库 tasks.py 保持在模块内，调用业务层；jobs 只负责执行基础设施，不预建空 tasks 目录。
 
-`utils` 提供辅助能力：路径解析、密码/验证码计算、邮件发送和拼图生成；权限判断与事务编排仍在 `services`，Cookie 和 HTTP 异常映射仍在 `web`。工具可读取 `core/config.py` 配置，但不反向依赖业务层。`config.py` 只导入不依赖配置的 `utils/paths.py`；`utils/__init__.py` 不批量导入子模块，避免循环依赖。
+业务层管理事务，仓储层不提交。模型从 app.db.base 导入 Base；新增模型在 db/model_registry.py 注册。API、Worker、Alembic 共用注册入口，不依靠路由导入碰巧加载模型。
 
-业务异常统一声明在 `exceptions.py`，不携带 HTTP 状态码。`exception_handlers.py` 集中转换 HTTP 响应，少量按接口区分的提示用于保持已有客户端契约。未知异常不会伪装成正常业务错误。密码格式使用明确的 `PasswordPolicyError`，不在全局捕获所有 `ValueError`。
+公共异常基类在 common/exceptions/base.py，具体异常归属业务模块或 integrations；common/web/exception_handlers.py 统一映射为 HTTP 响应。公共接口依赖继续放 common/web/dependencies.py，总路由保持 api/router.py。
 
-Cookie 辅助函数只写响应，不访问 Redis。登录轮换与退出撤销由会话业务处理。名称与路径由 config.py 从 .env 读取，设置、读取和删除共用配置；`PRODUCTDESK_COOKIE_SECURE` 默认 false，HTTPS 部署配置为 true。Redis 键格式、验证码用途和有效期规则保留。
+启动 API：`uv run python -m app.main`。启动 Worker：`uv run python -m app.jobs.worker`。Worker 的 solo 模式仅供本地开发。
 
-认证响应统一禁止缓存，包括校验失败响应。CSRF 仍通过依赖检查，统一异常处理不会绕过它。CORS 与来源检查共用 `trusted_origins`。
+此次仅调整代码组织，不修改接口地址、数据库表结构，也不生成数据库迁移。旧路径不保留转发模块；以下历史路径仅供追溯，以本节为准。
 
 ## 前端
 
@@ -79,6 +80,8 @@ frontend/src/
 ```
 
 页面持有业务状态，表单通过 `v-model` 更新输入、通过事件请求提交；表格通过事件通知页面编辑、归档或翻页。倒计时由页面持有，因此切换登录方式不会清零。首次设置密码凭证和人机票据只在内存保存。
+
+产品列表、分页、筛选和增改归档状态由 `composables/useProducts.ts` 管理；`ProductsView.vue` 保留空间路由协调、弹窗组合和布局。组合函数接收当前空间编号和空间忙碌状态，切换空间时清空产品状态并使旧请求失效。
 
 产品编辑使用独立表单以及打开时的版本快照，取消不改变列表。组件拆分不改变接口字段或乐观锁行为。
 
@@ -133,7 +136,7 @@ pnpm build
 
 ## API 与基础配置目录整理（2026-11-27）
 
-- 原 app/config.py、database.py、redis_client.py 移入 app/core/；业务异常仍在 app/exceptions.py。
+- 原 app/config.py、database.py、redis_client.py 移入 app/core/；业务异常现按模块拆分至 app/exceptions/。
 - 原 api/auth/、health.py、products.py、workspaces.py 移入 api/routes/。
 - 原 api/cookies.py、exception_handlers.py 移入 app/web/。
 - 同步修改应用、测试、脚本与 Alembic 环境文件的导入；未保留旧路径转发文件。
@@ -141,3 +144,11 @@ pnpm build
 - 本次静态验收：78 个 Python 文件语法通过，全部应用模块可导入；移动前后 OpenAPI 定义完全一致。
 - 本次未执行数据库/API 回归，由用户运行现有测试；不代表历史测试中的旧产品路径已经适配 P3。
 - 启动方式仍为 uv run python -m app.main，不需要新增数据库迁移。
+
+
+### 共用控件样式（2026-11-28）
+
+- base.css 统一颜色变量、链接与 visited 状态、表单焦点、文件选择按钮、禁用态和表格悬停；active 样式限定为 badge，避免误影响导航。
+- AppSelect 统一空间、产品状态、成员角色、知识库可见范围及关联产品选择。菜单使用浏览器 Popover 顶层展示，支持键盘、选中标记、外部点击关闭和禁用态。父组件通过 options 和 v-model 使用。
+- AppDialog 统一标题区域和关闭按钮；知识库链接与文档面包屑使用明确的交互样式。
+- 构建通过，模拟接口浏览器回归覆盖产品、知识库、上传、邀请及登录返回流程；桌面和手机截图检查通过。未调用真实邮件接口。

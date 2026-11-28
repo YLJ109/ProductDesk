@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import TablePagination from '../components/common/TablePagination.vue'
+import AppSelect from '../components/common/AppSelect.vue'
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { onBeforeRouteLeave, onBeforeRouteUpdate, useRoute, useRouter } from 'vue-router'
 import { isAxiosError } from 'axios'
@@ -16,6 +18,13 @@ const router = useRouter()
 const emit = defineEmits<{ busyChange: [busy: boolean] }>()
 const spaces = ref<Workspace[]>([])
 const rows = ref<KnowledgeBase[]>([])
+const page = ref(1)
+const pageSize = 10
+const pages = computed(() => Math.max(1, Math.ceil(rows.value.length / pageSize)))
+const visibleRows = computed(() => rows.value.slice((page.value - 1) * pageSize, page.value * pageSize))
+function changePage(value: number): void {
+  if (!loading.value && !saving.value) page.value = Math.max(1, Math.min(value, pages.value))
+}
 const loading = ref(true)
 const saving = ref(false)
 const error = ref('')
@@ -59,6 +68,7 @@ async function load(): Promise<void> {
     ])
     if (!current()) return
     rows.value = items
+    page.value = Math.min(page.value, pages.value)
     const role = members.find((member) => member.user_id === user.id)?.role
     canCreate.value = role === 'owner' || role === 'admin'
   } catch (cause) {
@@ -67,13 +77,13 @@ async function load(): Promise<void> {
     if (current()) loading.value = false
   }
 }
-async function selectSpace(event: Event): Promise<void> {
-  const id = (event.target as HTMLSelectElement).value
+async function selectSpace(id: string): Promise<void> {
   if (!saving.value && id !== workspaceId.value)
     await router.push({ name: 'workspace-knowledge', params: { workspaceId: id } })
 }
 function created(): void {
   showCreate.value = false
+  page.value = 1
   void load()
 }
 function formatDate(value: string): string {
@@ -88,7 +98,14 @@ function formatDate(value: string): string {
         minute: '2-digit',
       })
 }
-watch(workspaceId, () => void load(), { immediate: true })
+watch(
+  workspaceId,
+  () => {
+    page.value = 1
+    void load()
+  },
+  { immediate: true },
+)
 watch(saving, (value) => emit('busyChange', value))
 onBeforeRouteLeave(() => !saving.value)
 onBeforeRouteUpdate(() => !saving.value)
@@ -105,15 +122,14 @@ onBeforeUnmount(() => {
     <div class="toolbar">
       <div class="space-control">
         <label class="sr-only" for="knowledge-workspace">选择工作空间</label>
-        <select
+        <AppSelect
           id="knowledge-workspace"
-          :value="workspaceId"
+          :model-value="workspaceId"
+          :options="spaces.map((space) => ({ value: space.id, label: space.name }))"
+          placeholder="请选择工作空间"
           :disabled="saving || !spaces.length"
           @change="selectSpace"
-        >
-          <option disabled value="">请选择工作空间</option>
-          <option v-for="space in spaces" :key="space.id" :value="space.id">{{ space.name }}</option>
-        </select>
+        />
       </div>
       <div class="actions">
         <button :disabled="loading || saving" aria-label="刷新知识库" @click="load"><AppIcon name="refresh" /></button>
@@ -122,7 +138,7 @@ onBeforeUnmount(() => {
         </button>
       </div>
     </div>
-    <div class="panel">
+    <div class="panel data-panel">
       <div v-if="error" class="state error" role="alert">
         <p>{{ error }}</p>
         <button :disabled="loading" @click="load">重试</button>
@@ -132,8 +148,7 @@ onBeforeUnmount(() => {
         <p>你还没有加入工作空间。</p>
         <RouterLink :to="{ name: 'products' }">创建工作空间</RouterLink>
       </div>
-      <p v-else-if="!rows.length" class="state">暂无可见知识库</p>
-      <div v-else class="table-scroll">
+      <div v-else class="table-scroll" tabindex="0" aria-label="表格数据，可滚动">
         <table>
           <thead>
             <tr>
@@ -143,9 +158,16 @@ onBeforeUnmount(() => {
             </tr>
           </thead>
           <tbody>
-            <tr v-for="row in rows" :key="row.id">
+            <tr v-if="!rows.length">
+              <td colspan="3" class="table-empty">暂无可见知识库</td>
+            </tr>
+            <tr v-for="row in visibleRows" :key="row.id">
               <td>
-                <span class="name"><AppIcon name="book" />{{ row.name }}</span>
+                <RouterLink
+                  class="name"
+                  :to="{ name: 'knowledge-documents', params: { workspaceId, knowledgeBaseId: row.id } }"
+                  ><AppIcon name="book" />{{ row.name }}</RouterLink
+                >
               </td>
               <td>
                 <span class="badge" :class="row.visibility">{{
@@ -157,6 +179,14 @@ onBeforeUnmount(() => {
           </tbody>
         </table>
       </div>
+      <TablePagination
+        v-if="!error && !loading && spaces.length"
+        :page="page"
+        :total-pages="pages"
+        :total="rows.length"
+        :disabled="saving"
+        @page-change="changePage"
+      />
     </div>
     <KnowledgeBaseCreateDialog
       v-if="showCreate && validSpace"
@@ -171,8 +201,9 @@ onBeforeUnmount(() => {
 
 <style scoped>
 .knowledge-page {
-  display: grid;
-  gap: 22px;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
   min-width: 0;
 }
 .toolbar,
@@ -189,7 +220,7 @@ onBeforeUnmount(() => {
   min-width: 0;
   max-width: 100%;
 }
-select {
+:deep(.app-select) {
   width: 240px;
   max-width: 100%;
   min-height: 40px;
@@ -211,40 +242,31 @@ button {
   color: white;
   border-color: #2459c4;
 }
-.panel {
-  min-width: 0;
-  background: white;
-  border: 1px solid #e2e8f0;
-  border-radius: 12px;
-  overflow: hidden;
-}
-.table-scroll {
-  overflow-x: auto;
-}
-table {
-  width: 100%;
-  border-collapse: collapse;
-  text-align: left;
-}
-th {
-  background: #f8fafc;
-  color: #526480;
-  font-size: 13px;
-}
-th,
-td {
-  padding: 18px 20px;
-  border-bottom: 1px solid #edf0f5;
-}
-tr:last-child td {
-  border-bottom: 0;
-}
 .name {
   display: flex;
   align-items: center;
   gap: 10px;
   overflow-wrap: anywhere;
   min-width: 140px;
+  width: fit-content;
+  font-weight: 600;
+  color: #334155;
+  text-decoration: none;
+}
+.name:visited {
+  color: #334155;
+}
+.name:hover {
+  color: var(--primary);
+}
+.name .auth-icon {
+  color: var(--primary);
+  padding: 5px;
+  width: 30px;
+  height: 30px;
+  border-radius: 8px;
+  background: var(--primary-soft);
+  flex-shrink: 0;
 }
 .badge {
   display: inline-block;
@@ -281,46 +303,8 @@ tr:last-child td {
   color: #b91c1c;
 }
 @media (max-width: 640px) {
-  table,
-  tbody,
-  tr,
-  td {
-    display: block;
-    width: 100%;
-  }
-  thead {
-    display: none;
-  }
-  tr {
-    padding: 16px;
-    border-bottom: 1px solid #edf0f5;
-  }
-  tr:last-child {
-    border-bottom: 0;
-  }
-  td {
-    border: 0;
-    padding: 5px 0 !important;
-  }
-  .name {
-    min-width: 0;
-  }
-  .date::before {
-    content: '更新于 ';
-  }
-  .toolbar {
-    gap: 14px;
-  }
-  .space-control {
-    flex: 1;
-    min-width: 150px;
-  }
-  select {
-    width: 100%;
-  }
-  th,
-  td {
-    padding: 14px;
+  :deep(.app-select) {
+    max-width: 100%;
   }
 }
 </style>

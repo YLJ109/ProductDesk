@@ -1,8 +1,8 @@
 from uuid import uuid4
 
-from app.utils.security import code_digest, generate_code
+from app.common.utils.security import code_digest, generate_code
 from app.core.redis_client import redis_client
-from app.repositories.auth.codes import challenge_key, save_code_digest
+from app.modules.auth.repositories.codes import challenge_key, save_code_digest
 
 email = f"check-{uuid4().hex}@example.com"
 key = challenge_key(email)

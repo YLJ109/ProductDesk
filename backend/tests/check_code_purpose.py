@@ -1,11 +1,11 @@
 from uuid import uuid4
 
-from app.utils.security import code_digest
-from app.exceptions import LoginCodeInvalidError
+from app.common.utils.security import code_digest
+from app.modules.auth.exceptions import LoginCodeInvalidError
 from app.core.redis_client import redis_client
-from app.repositories.auth.codes import attempts_key, challenge_key, save_code_digest
-from app.schemas.auth import LoginRequest
-from app.services.auth.codes import verify_code
+from app.modules.auth.repositories.codes import attempts_key, challenge_key, save_code_digest
+from app.modules.auth.schemas.auth import LoginRequest
+from app.modules.auth.services.codes import verify_code
 
 
 def main() -> None:

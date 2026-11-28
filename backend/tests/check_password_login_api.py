@@ -7,15 +7,16 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.core.config import get_settings
-from app.utils.security import hash_password
-from app.core.database import engine, get_db
+from app.common.utils.security import hash_password
+from app.db.session import engine
+from app.db.session import get_db
 from app.main import app
-from app.models.user import User
-from app.models.workspace import Workspace
-from app.models.membership import Membership
+from app.modules.auth.models.user import User
+from app.modules.workspaces.models.workspace import Workspace
+from app.modules.workspaces.models.membership import Membership
 from app.core.redis_client import redis_client
-from app.repositories.auth import passwords as passwords_repository
-from app.repositories.auth import sessions as sessions_repository
+from app.modules.auth.repositories import passwords as passwords_repository
+from app.modules.auth.repositories import sessions as sessions_repository
 
 
 def main() -> None:

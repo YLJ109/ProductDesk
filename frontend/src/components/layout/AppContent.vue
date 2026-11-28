@@ -12,7 +12,15 @@ const emit = defineEmits<{ busyChange: [busy: boolean] }>()
 <style scoped>
 .content {
   min-width: 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: auto;
   padding: 28px;
+}
+.content > :deep(section) {
+  flex: 1;
+  min-height: 0;
 }
 @media (max-width: 900px) {
   .content {

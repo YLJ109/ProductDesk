@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import AppSelect from '../common/AppSelect.vue'
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { getCurrentUser } from '../../api/auth'
 import { sendInvitation } from '../../api/invitations'
@@ -88,10 +89,19 @@ async function submit(): Promise<void> {
         </div>
         <div class="field">
           <label for="invite-role"><AppIcon name="shield" />成员角色</label>
-          <select id="invite-role" v-model="role">
-            <option value="member">普通成员</option>
-            <option v-if="canInviteAdmin" value="admin">管理员</option>
-          </select>
+          <AppSelect
+            id="invite-role"
+            v-model="role"
+            :disabled="loading || sending || !userId"
+            :options="
+              canInviteAdmin
+                ? [
+                    { value: 'member', label: '普通成员' },
+                    { value: 'admin', label: '管理员' },
+                  ]
+                : [{ value: 'member', label: '普通成员' }]
+            "
+          />
         </div>
       </fieldset>
       <div class="actions">
@@ -129,7 +139,7 @@ label {
   font-weight: 600;
 }
 input,
-select {
+:deep(.app-select) {
   width: 100%;
   min-width: 0;
   padding: 11px 12px;

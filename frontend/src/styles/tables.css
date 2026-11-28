@@ -1,0 +1,125 @@
+/* 列表容器占满剩余高度，只有数据区滚动。 */
+:root {
+  --table-heading: #f7f9fc;
+  --table-hover: #f3f7ff;
+  --scrollbar-thumb: #b5c5df;
+  --scrollbar-hover: #7e9aca;
+}
+
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--scrollbar-thumb) transparent;
+}
+::-webkit-scrollbar {
+  width: 9px;
+  height: 9px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: var(--scrollbar-thumb);
+  border: 2px solid var(--surface);
+  border-radius: 10px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: var(--scrollbar-hover);
+}
+::-webkit-scrollbar-corner {
+  background: var(--surface);
+}
+
+.data-panel {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--surface);
+  overflow: hidden;
+}
+.data-panel > .table-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-gutter: stable;
+}
+.table-scroll:focus-visible {
+  outline: 2px solid #93b4ee;
+  outline-offset: -2px;
+}
+.data-panel table {
+  width: 100%;
+  min-width: 600px;
+  border-collapse: separate;
+  border-spacing: 0;
+  text-align: left;
+}
+.data-panel th,
+.data-panel td {
+  padding: 16px 20px;
+  border: 0;
+  border-bottom: 1px solid var(--border);
+  overflow-wrap: anywhere;
+  vertical-align: middle;
+}
+.data-panel th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: var(--table-heading);
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.data-panel tbody tr:hover {
+  background: var(--table-hover);
+}
+.data-panel > .pagination {
+  flex-shrink: 0;
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  padding: 14px 20px;
+  border-top: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--muted);
+  font-size: 14px;
+}
+.data-panel > .state,
+.data-panel > .message {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  align-content: center;
+  justify-content: center;
+  margin: 0;
+}
+@media (max-width: 640px) {
+  .data-panel th,
+  .data-panel td {
+    padding: 12px 16px;
+  }
+  .data-panel > .pagination {
+    justify-content: center;
+    gap: 8px;
+    padding: 12px;
+  }
+}
+/* 低高度窗口优先保证工具栏和表格仍可访问。 */
+.data-panel td.table-empty {
+  padding: 80px 20px;
+  text-align: center;
+  color: var(--muted);
+}
+@media (max-height: 540px) {
+  .data-panel {
+    min-height: 220px;
+  }
+}

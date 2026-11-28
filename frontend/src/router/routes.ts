@@ -1,4 +1,5 @@
 import KnowledgeBasesView from '../views/KnowledgeBasesView.vue'
+import DocumentsView from '../views/DocumentsView.vue'
 import type { RouteRecordRaw } from 'vue-router'
 import InvitationAcceptView from '../views/InvitationAcceptView.vue'
 import ProductsView from '../views/ProductsView.vue'
@@ -7,6 +8,12 @@ import PasswordResetView from '../views/PasswordResetView.vue'
 
 // 页面地址与布局配置；登录检查统一放在 index.ts。
 export const routes: RouteRecordRaw[] = [
+  {
+    path: '/w/:workspaceId/knowledge/:knowledgeBaseId/documents',
+    name: 'knowledge-documents',
+    component: DocumentsView,
+    meta: { requiresAuth: true, layout: 'workspace', title: '文档' },
+  },
   {
     path: '/knowledge',
     name: 'knowledge',

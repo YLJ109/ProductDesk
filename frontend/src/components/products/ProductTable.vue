@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import TablePagination from '../common/TablePagination.vue'
 import type { Product } from '../../types/product'
 defineProps<{
   products: Product[]
@@ -20,7 +21,7 @@ const emit = defineEmits<{
 </script>
 
 <template>
-  <section class="panel" :aria-busy="loading" aria-label="产品列表">
+  <section class="panel data-panel" :aria-busy="loading" aria-label="产品列表">
     <p v-if="loading" class="message" role="status">正在加载产品…</p>
     <div v-else-if="errorMessage" class="message" role="alert">
       <p>{{ errorMessage }}</p>
@@ -28,7 +29,7 @@ const emit = defineEmits<{
     </div>
     <template v-else>
       <p v-if="products.length === 0" class="message">暂无产品</p>
-      <div v-else class="table-scroll">
+      <div v-else class="table-scroll" tabindex="0" aria-label="表格数据，可滚动">
         <table>
           <caption class="sr-only">
             产品列表，第
@@ -89,15 +90,13 @@ const emit = defineEmits<{
           </tbody>
         </table>
       </div>
-      <nav class="pagination" aria-label="产品列表分页">
-        <button type="button" :disabled="loading || saving || page <= 1" @click="emit('pageChange', page - 1)">
-          上一页
-        </button>
-        <span>第 {{ page }} / {{ totalPages }} 页 · 共 {{ total }} 条</span>
-        <button type="button" :disabled="loading || saving || page >= totalPages" @click="emit('pageChange', page + 1)">
-          下一页
-        </button>
-      </nav>
+      <TablePagination
+        :page="page"
+        :total-pages="totalPages"
+        :total="total"
+        :disabled="loading || saving"
+        @page-change="emit('pageChange', $event)"
+      />
     </template>
   </section>
 </template>
@@ -128,23 +127,5 @@ const emit = defineEmits<{
 }
 .edit-button:hover:not(:disabled) {
   background: #eff6ff;
-}
-.pagination {
-  display: flex;
-  justify-content: flex-end;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 12px;
-  padding: 16px 20px;
-  border-top: 1px solid #e2e8f0;
-}
-.pagination span {
-  color: #526480;
-  font-size: 14px;
-}
-@media (max-width: 640px) {
-  .pagination {
-    justify-content: center;
-  }
 }
 </style>

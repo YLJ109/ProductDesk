@@ -7,24 +7,30 @@ from redis.exceptions import ConnectionError as RedisConnectionError
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from app import exceptions as errors
+from app.modules.auth.exceptions import AccountUnavailableError
+from app.modules.auth.exceptions import LoginCodeCooldownError
+from app.modules.auth.exceptions import LoginCodeInvalidError
+from app.modules.auth.exceptions import LoginRequiredError
+from app.integrations.exceptions import MailDeliveryError
+from app.modules.auth.exceptions import PasswordLoginInvalidError
 from app.core.config import get_settings
-from app.utils import mailer, security
-from app.core.database import engine
-from app.models.user import User
+from app.integrations import email as mailer
+from app.common.utils import security
+from app.db.session import engine
+from app.modules.auth.models.user import User
 from app.core.redis_client import redis_client
-from app.repositories.auth import codes as codes_repository
-from app.repositories.auth import passwords as passwords_repository
-from app.repositories.auth import sessions as sessions_repository
-from app.schemas.auth import (
+from app.modules.auth.repositories import codes as codes_repository
+from app.modules.auth.repositories import passwords as passwords_repository
+from app.modules.auth.repositories import sessions as sessions_repository
+from app.modules.auth.schemas.auth import (
     LoginCodeRequest,
     PasswordLoginRequest,
     PasswordResetRequest,
 )
-from app.services.auth import codes as codes_service
-from app.services.auth import login as login_service
-from app.services.auth import password as password_service
-from app.services.auth import session as session_service
+from app.modules.auth.services import codes as codes_service
+from app.modules.auth.services import login as login_service
+from app.modules.auth.services import password as password_service
+from app.modules.auth.services import session as session_service
 
 
 def main() -> None:
@@ -112,7 +118,7 @@ def main() -> None:
                         "重置摘要保存于独立用途",
                     )
                     expect_error(
-                        errors.LoginCodeCooldownError,
+                        LoginCodeCooldownError,
                         lambda: codes_service.request_email_code(
                             redis_client, LoginCodeRequest(email=email), purpose="login"
                         ),
@@ -124,7 +130,7 @@ def main() -> None:
                             session, redis_client, PasswordResetRequest(email=target, code=code, password=password)
                         )
 
-                    expect_error(errors.LoginCodeInvalidError, lambda: reset(code="111111"), "登录验证码不能重置密码")
+                    expect_error(LoginCodeInvalidError, lambda: reset(code="111111"), "登录验证码不能重置密码")
                     expect_error(ValueError, lambda: reset(password="12345678"), "纯数字新密码被拒绝")
                     check(
                         redis_client.exists(codes_repository.challenge_key(email, purpose="reset_password")) == 1,
@@ -148,15 +154,15 @@ def main() -> None:
                         redis_client.exists(codes_repository.challenge_key(email, purpose="login")) == 1,
                         "重置不消耗登录用途验证码",
                     )
-                    expect_error(errors.LoginCodeInvalidError, reset, "重置验证码成功后不能重复使用")
+                    expect_error(LoginCodeInvalidError, reset, "重置验证码成功后不能重复使用")
                     for token in tokens:
                         expect_error(
-                            errors.LoginRequiredError,
+                            LoginRequiredError,
                             lambda token=token: session_service.get_current_user(session, redis_client, token),
                             "重置前设备会话失效",
                         )
                     expect_error(
-                        errors.PasswordLoginInvalidError,
+                        PasswordLoginInvalidError,
                         lambda: login_service.authenticate_password(
                             session, redis_client, PasswordLoginRequest(email=email, password=old_password)
                         ),
@@ -173,7 +179,7 @@ def main() -> None:
                     for name in ("disabled", "missing"):
                         store_code(emails[name], "333333", "reset_password")
                         expect_error(
-                            errors.AccountUnavailableError,
+                            AccountUnavailableError,
                             lambda name=name: reset(code="333333", target=emails[name]),
                             f"{name} 账号不能重置",
                         )
@@ -192,10 +198,10 @@ def main() -> None:
                     failed_email = emails["mailfail"]
                     store_code(failed_email, "444444", "login")
                     with patch.object(
-                        mailer, "send_verification_code", side_effect=errors.MailDeliveryError("simulated SMTP failure")
+                        mailer, "send_verification_code", side_effect=MailDeliveryError("simulated SMTP failure")
                     ):
                         expect_error(
-                            errors.MailDeliveryError,
+                            MailDeliveryError,
                             lambda: codes_service.request_email_code(
                                 redis_client, LoginCodeRequest(email=failed_email), purpose="reset_password"
                             ),
