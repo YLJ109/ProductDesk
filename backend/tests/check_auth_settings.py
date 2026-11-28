@@ -8,7 +8,7 @@ from starlette.requests import Request
 from app.api.routes.auth.login import request_login_code
 from app.web.exception_handlers import authentication_error
 from app.core.config import get_settings
-from app.core.mailer import send_verification_code
+from app.utils.mailer import send_verification_code
 from app.exceptions import HumanChallengeRateLimitError, LoginCodeCooldownError
 from app.core.redis_client import redis_client
 from app.repositories.auth import challenges, codes, passwords
@@ -35,7 +35,7 @@ def main() -> None:
     try:
         with patch.dict("os.environ", overrides):
             get_settings.cache_clear()
-            with patch("app.core.mailer.send_verification_code"):
+            with patch("app.utils.mailer.send_verification_code"):
                 result = request_login_code(redis_client, LoginCodeRequest(email=email))
             assert result.cooldown_seconds == 23
             assert 0 < redis_client.ttl(keys[0]) <= 23
@@ -50,7 +50,7 @@ def main() -> None:
             request = Request({"type": "http", "path": "/api/v1/auth/code"})
             assert authentication_error(request, LoginCodeCooldownError()).headers["Retry-After"] == "23"
             assert authentication_error(request, HumanChallengeRateLimitError()).headers["Retry-After"] == "31"
-            with patch("app.core.mailer.smtplib.SMTP_SSL") as smtp:
+            with patch("app.utils.mailer.smtplib.SMTP_SSL") as smtp:
                 server = smtp.return_value.__enter__.return_value
                 server.send_message.return_value = {}
                 send_verification_code(email, "123456", purpose="login")

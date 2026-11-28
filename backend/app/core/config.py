@@ -1,9 +1,9 @@
 from functools import lru_cache
 from pathlib import Path
 
-from pydantic import Field, SecretStr
+from pydantic import AnyHttpUrl, Field, SecretStr, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
-from pydantic import AnyHttpUrl, Field, SecretStr
+from app.utils.paths import resolve_project_path
 BACKEND_DIR = Path(__file__).resolve().parents[2]  # backend 目录，移动模块后仍读取同一份 .env
 
 
@@ -61,6 +61,15 @@ class Settings(BaseSettings):
     trusted_origins: list[str] = Field(min_length=1)
 
     invitation_ttl_seconds: int = Field(ge=1)  # 邀请有效期，单位秒，必须大于零
+
+    storage_root: Path  # 上传文件的根目录，Path 表示文件系统路径
+    max_upload_bytes: int = Field(ge=1)  # 单个文件最大字节数，必须大于零
+    max_pdf_pages: int = Field(ge=1)  # 单个 PDF 最大页数，解析前检查
+
+    @field_validator("storage_root")
+    @classmethod
+    def resolve_storage_root(cls, value: Path) -> Path:
+        return resolve_project_path(value)  # 配置加载时转换为完整路径
 
     model_config = SettingsConfigDict(
         env_file=BACKEND_DIR / ".env",

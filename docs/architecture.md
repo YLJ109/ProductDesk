@@ -22,7 +22,9 @@ backend/app/
 ├── core/                       公共配置、连接与基础能力
 │   ├── config.py               读取 backend/.env
 │   ├── database.py             数据库引擎、模型基类、请求会话
-│   ├── redis_client.py         Redis 连接池
+│   └── redis_client.py         Redis 连接池
+├── utils/                      辅助能力，不负责业务流程
+│   ├── paths.py                项目根目录定位、相对路径解析
 │   ├── security.py             密码哈希、随机凭证、验证码摘要
 │   ├── mailer.py               邮件生成与 SMTP 投递
 │   └── human_challenge.py      拼图图像生成
@@ -32,7 +34,9 @@ backend/app/
 └── schemas/                    请求与响应校验
 ```
 
-调用方向：`api → services → repositories`。API 负责 HTTP；Service 编排业务并管理数据库事务；Repository 执行存储操作。`core` 提供全局配置、数据库/Redis 连接及安全、邮件和图像能力；`web` 处理 HTTP 响应。
+调用方向：`api → services → repositories`。API 负责 HTTP；Service 编排业务并管理数据库事务；Repository 执行存储操作。`core` 提供全局配置与数据库/Redis 连接；`utils` 提供路径、安全计算、邮件和图像辅助能力；`web` 处理 HTTP 响应。
+
+`utils` 提供辅助能力：路径解析、密码/验证码计算、邮件发送和拼图生成；权限判断与事务编排仍在 `services`，Cookie 和 HTTP 异常映射仍在 `web`。工具可读取 `core/config.py` 配置，但不反向依赖业务层。`config.py` 只导入不依赖配置的 `utils/paths.py`；`utils/__init__.py` 不批量导入子模块，避免循环依赖。
 
 业务异常统一声明在 `exceptions.py`，不携带 HTTP 状态码。`exception_handlers.py` 集中转换 HTTP 响应，少量按接口区分的提示用于保持已有客户端契约。未知异常不会伪装成正常业务错误。密码格式使用明确的 `PasswordPolicyError`，不在全局捕获所有 `ValueError`。
 
@@ -96,8 +100,8 @@ frontend/src/
 
 ## 阅读路径
 
-- 重置验证码：`api/routes/auth/password.py → services/auth/codes.py → repositories/auth/codes.py + core/mailer.py`。
-- 密码登录：`api/routes/auth/login.py → services/auth/login.py → repositories/user.py + core/security.py + repositories/auth/passwords.py`；成功后签发会话并写 Cookie。
+- 重置验证码：`api/routes/auth/password.py → services/auth/codes.py → repositories/auth/codes.py + utils/mailer.py`。
+- 密码登录：`api/routes/auth/login.py → services/auth/login.py → repositories/user.py + utils/security.py + repositories/auth/passwords.py`；成功后签发会话并写 Cookie。
 - 产品编辑：`ProductForm.vue` 发出提交事件，`ProductsView.vue` 调用 `api/products.ts`；后端依次进入 `api/routes/products.py → services/product.py → repositories/product.py`。
 
 ## 注释与格式

@@ -11,8 +11,8 @@ from sqlalchemy import select, update
 from sqlalchemy.orm import Session
 
 from app.core.config import get_settings
-from app.core import mailer
-from app.core.security import verify_password
+from app.utils import mailer
+from app.utils.security import verify_password
 from app.core.database import engine, get_db
 from app.exceptions import MailDeliveryError
 from app.main import app

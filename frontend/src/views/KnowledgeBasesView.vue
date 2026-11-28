@@ -1,0 +1,326 @@
+<script setup lang="ts">
+import { computed, onBeforeUnmount, ref, watch } from 'vue'
+import { onBeforeRouteLeave, onBeforeRouteUpdate, useRoute, useRouter } from 'vue-router'
+import { isAxiosError } from 'axios'
+import { getCurrentUser } from '../api/auth'
+import { listKnowledgeBases } from '../api/knowledgeBases'
+import { listWorkspaces, listWorkspaceMembers } from '../api/workspaces'
+import type { KnowledgeBase } from '../types/knowledgeBase'
+import type { Workspace } from '../types/workspace'
+import { requestError } from '../utils/requestError'
+import AppIcon from '../components/common/AppIcon.vue'
+import KnowledgeBaseCreateDialog from '../components/knowledge/KnowledgeBaseCreateDialog.vue'
+
+const route = useRoute()
+const router = useRouter()
+const emit = defineEmits<{ busyChange: [busy: boolean] }>()
+const spaces = ref<Workspace[]>([])
+const rows = ref<KnowledgeBase[]>([])
+const loading = ref(true)
+const saving = ref(false)
+const error = ref('')
+const showCreate = ref(false)
+const canCreate = ref(false)
+const workspaceId = computed(() => (typeof route.params.workspaceId === 'string' ? route.params.workspaceId : ''))
+const validSpace = computed(() => spaces.value.some((space) => space.id === workspaceId.value))
+let generation = 0
+let disposed = false
+
+async function load(): Promise<void> {
+  if (saving.value) return
+  const request = ++generation
+  const current = () => !disposed && request === generation
+  loading.value = true
+  error.value = ''
+  rows.value = []
+  canCreate.value = false
+  showCreate.value = false
+  const id = workspaceId.value
+  try {
+    const [workspaces, user] = await Promise.all([listWorkspaces(), getCurrentUser()])
+    if (!current()) return
+    spaces.value = workspaces
+    if (!id) {
+      if (workspaces[0])
+        await router.replace({ name: 'workspace-knowledge', params: { workspaceId: workspaces[0].id } })
+      return
+    }
+    if (!workspaces.some((space) => space.id === id)) {
+      error.value = '工作空间不存在或不可访问，请选择其他空间。'
+      return
+    }
+    const [items, members] = await Promise.all([
+      listKnowledgeBases(id),
+      listWorkspaceMembers(id).catch((cause: unknown) => {
+        // 普通成员可读取知识库，但成员管理接口会返回 403。
+        if (isAxiosError(cause) && cause.response?.status === 403) return []
+        throw cause
+      }),
+    ])
+    if (!current()) return
+    rows.value = items
+    const role = members.find((member) => member.user_id === user.id)?.role
+    canCreate.value = role === 'owner' || role === 'admin'
+  } catch (cause) {
+    if (current()) error.value = requestError(cause, '知识库加载失败，请重试。')
+  } finally {
+    if (current()) loading.value = false
+  }
+}
+async function selectSpace(event: Event): Promise<void> {
+  const id = (event.target as HTMLSelectElement).value
+  if (!saving.value && id !== workspaceId.value)
+    await router.push({ name: 'workspace-knowledge', params: { workspaceId: id } })
+}
+function created(): void {
+  showCreate.value = false
+  void load()
+}
+function formatDate(value: string): string {
+  const date = new Date(value)
+  return Number.isNaN(date.getTime())
+    ? '—'
+    : date.toLocaleString('zh-CN', {
+        year: 'numeric',
+        month: '2-digit',
+        day: '2-digit',
+        hour: '2-digit',
+        minute: '2-digit',
+      })
+}
+watch(workspaceId, () => void load(), { immediate: true })
+watch(saving, (value) => emit('busyChange', value))
+onBeforeRouteLeave(() => !saving.value)
+onBeforeRouteUpdate(() => !saving.value)
+onBeforeUnmount(() => {
+  disposed = true
+  generation++
+  emit('busyChange', false)
+})
+</script>
+
+<template>
+  <section class="knowledge-page" :aria-busy="loading">
+    <h1 class="sr-only">知识库</h1>
+    <div class="toolbar">
+      <div class="space-control">
+        <label class="sr-only" for="knowledge-workspace">选择工作空间</label>
+        <select
+          id="knowledge-workspace"
+          :value="workspaceId"
+          :disabled="saving || !spaces.length"
+          @change="selectSpace"
+        >
+          <option disabled value="">请选择工作空间</option>
+          <option v-for="space in spaces" :key="space.id" :value="space.id">{{ space.name }}</option>
+        </select>
+      </div>
+      <div class="actions">
+        <button :disabled="loading || saving" aria-label="刷新知识库" @click="load"><AppIcon name="refresh" /></button>
+        <button v-if="canCreate && validSpace" class="primary" :disabled="loading || saving" @click="showCreate = true">
+          <AppIcon name="plus" />创建知识库
+        </button>
+      </div>
+    </div>
+    <div class="panel">
+      <div v-if="error" class="state error" role="alert">
+        <p>{{ error }}</p>
+        <button :disabled="loading" @click="load">重试</button>
+      </div>
+      <p v-else-if="loading" class="state" role="status">正在加载…</p>
+      <div v-else-if="!spaces.length" class="state">
+        <p>你还没有加入工作空间。</p>
+        <RouterLink :to="{ name: 'products' }">创建工作空间</RouterLink>
+      </div>
+      <p v-else-if="!rows.length" class="state">暂无可见知识库</p>
+      <div v-else class="table-scroll">
+        <table>
+          <thead>
+            <tr>
+              <th scope="col">知识库名称</th>
+              <th scope="col">可见范围</th>
+              <th scope="col">更新时间</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr v-for="row in rows" :key="row.id">
+              <td>
+                <span class="name"><AppIcon name="book" />{{ row.name }}</span>
+              </td>
+              <td>
+                <span class="badge" :class="row.visibility">{{
+                  row.visibility === 'managers' ? '仅管理员' : '空间成员'
+                }}</span>
+              </td>
+              <td class="date">{{ formatDate(row.updated_at) }}</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+    <KnowledgeBaseCreateDialog
+      v-if="showCreate && validSpace"
+      :key="workspaceId"
+      :workspace-id="workspaceId"
+      @close="showCreate = false"
+      @busy-change="saving = $event"
+      @created="created"
+    />
+  </section>
+</template>
+
+<style scoped>
+.knowledge-page {
+  display: grid;
+  gap: 22px;
+  min-width: 0;
+}
+.toolbar,
+.actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.toolbar {
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+.space-control {
+  min-width: 0;
+  max-width: 100%;
+}
+select {
+  width: 240px;
+  max-width: 100%;
+  min-height: 40px;
+  padding: 8px 12px;
+  border: 1px solid #d5dce8;
+  border-radius: 8px;
+  background: white;
+  color: #172033;
+  font: inherit;
+}
+button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+.primary {
+  background: #2459c4;
+  color: white;
+  border-color: #2459c4;
+}
+.panel {
+  min-width: 0;
+  background: white;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  overflow: hidden;
+}
+.table-scroll {
+  overflow-x: auto;
+}
+table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+}
+th {
+  background: #f8fafc;
+  color: #526480;
+  font-size: 13px;
+}
+th,
+td {
+  padding: 18px 20px;
+  border-bottom: 1px solid #edf0f5;
+}
+tr:last-child td {
+  border-bottom: 0;
+}
+.name {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  overflow-wrap: anywhere;
+  min-width: 140px;
+}
+.badge {
+  display: inline-block;
+  white-space: nowrap;
+  padding: 4px 8px;
+  background: #edf3ff;
+  color: #2459c4;
+  border-radius: 6px;
+  font-size: 13px;
+}
+.managers {
+  background: #f1f5f9;
+  color: #526480;
+}
+.date {
+  white-space: nowrap;
+  color: #64748b;
+  font-size: 14px;
+}
+.state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+  margin: 0;
+  padding: 40px 20px;
+  color: #64748b;
+  text-align: center;
+}
+.state p {
+  margin: 0;
+}
+.error {
+  color: #b91c1c;
+}
+@media (max-width: 640px) {
+  table,
+  tbody,
+  tr,
+  td {
+    display: block;
+    width: 100%;
+  }
+  thead {
+    display: none;
+  }
+  tr {
+    padding: 16px;
+    border-bottom: 1px solid #edf0f5;
+  }
+  tr:last-child {
+    border-bottom: 0;
+  }
+  td {
+    border: 0;
+    padding: 5px 0 !important;
+  }
+  .name {
+    min-width: 0;
+  }
+  .date::before {
+    content: '更新于 ';
+  }
+  .toolbar {
+    gap: 14px;
+  }
+  .space-control {
+    flex: 1;
+    min-width: 150px;
+  }
+  select {
+    width: 100%;
+  }
+  th,
+  td {
+    padding: 14px;
+  }
+}
+</style>

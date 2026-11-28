@@ -15,7 +15,7 @@ from sqlalchemy.orm import Session
 
 from app import exceptions as errors
 from app.core.config import get_settings
-from app.core.security import hash_password
+from app.utils.security import hash_password
 from app.core.database import engine, get_db
 from app.main import app
 from app.models.user import User

@@ -1,6 +1,6 @@
 from uuid import uuid4
 
-from app.core.security import code_digest
+from app.utils.security import code_digest
 from app.exceptions import LoginCodeInvalidError
 from app.core.redis_client import redis_client
 from app.repositories.auth.codes import attempts_key, challenge_key, save_code_digest

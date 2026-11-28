@@ -9,7 +9,7 @@ from sqlalchemy.orm import Session
 
 from app import exceptions as errors
 from app.core.config import get_settings
-from app.core import security
+from app.utils import security
 from app.core.database import engine
 from app.models.user import User
 from app.core.redis_client import redis_client
@@ -95,7 +95,7 @@ def main() -> None:
                     remaining = redis_client.ttl(passwords_repository.password_failures_key(emails["active"]))
                     check(0 < remaining <= settings.password_failure_ttl_seconds, "失败记录具有有效期")
                     # 达到阈值后，即便密码正确，也必须先通过人机验证。
-                    with patch("app.core.security.verify_password") as verify:
+                    with patch("app.utils.security.verify_password") as verify:
                         expect_error(emails["active"], password, errors.HumanVerificationRequiredError)
                         check(not verify.called, "达到阈值后不继续校验密码")
 

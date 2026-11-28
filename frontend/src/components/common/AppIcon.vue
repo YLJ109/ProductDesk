@@ -1,8 +1,21 @@
 <script setup lang="ts">
 defineProps<{
-  name: 'mail' | 'lock' | 'shield' | 'arrow' | 'refresh' | 'close' | 'user' | 'chevron' | 'logout' | 'grid' | 'plus'
+  name:
+    | 'book'
+    | 'mail'
+    | 'lock'
+    | 'shield'
+    | 'arrow'
+    | 'refresh'
+    | 'close'
+    | 'user'
+    | 'chevron'
+    | 'logout'
+    | 'grid'
+    | 'plus'
 }>()
 const paths = {
+  book: 'M12 5C9 3 5 3 2 4v15c3-1 7-1 10 1 3-2 7-2 10-1V4c-3-1-7-1-10 1v15',
   user: 'M16 7a4 4 0 1 1-8 0a4 4 0 0 1 8 0 M4 21v-2a8 8 0 0 1 16 0v2',
   chevron: 'M6 9l6 6 6-6',
   logout: 'M9 4H4v16h5 M10 12h11 M17 8l4 4-4 4',

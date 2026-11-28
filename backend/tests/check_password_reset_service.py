@@ -9,7 +9,7 @@ from sqlalchemy.orm import Session
 
 from app import exceptions as errors
 from app.core.config import get_settings
-from app.core import mailer, security
+from app.utils import mailer, security
 from app.core.database import engine
 from app.models.user import User
 from app.core.redis_client import redis_client

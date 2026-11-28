@@ -4,7 +4,7 @@ from uuid import UUID  # 空间和用户编号
 from sqlalchemy.orm import Session  # 数据库会话
 
 from app.core.config import get_settings  # 读取邀请有效期
-from app.core.security import generate_invitation_token, invitation_token_digest
+from app.utils.security import generate_invitation_token, invitation_token_digest
 from app.exceptions import WorkspacePermissionError  # 管理权限不足
 from app.repositories import invitation as invitation_repository  # 邀请数据库操作
 from app.schemas.invitation import InvitationCreate, InvitationRead
@@ -13,7 +13,7 @@ from app.exceptions import WorkspaceMemberAlreadyExistsError
 from app.repositories import user as user_repository  # 根据邮箱查询账号
 from app.repositories import workspace as workspace_repository  # 查询有效成员关系
 from app.exceptions import AccountUnavailableError, InvitationInvalidError, InvitationEmailMismatchError
-from app.core import mailer  # 邮件发送模块
+from app.utils import mailer  # 邮件发送模块
 from app.exceptions import WorkspaceNotFoundError
 
 

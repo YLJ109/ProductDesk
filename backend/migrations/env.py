@@ -10,6 +10,11 @@ from app.models.product import Product  # noqa: F401
 from app.models.user import User  # noqa: F401
 from app.models.workspace import Workspace  # noqa: F401
 from app.models.invitation import Invitation  # noqa: F401
+from app.models.knowledge_base import KnowledgeBase  # noqa: F401
+from app.models.document import Document  # noqa: F401
+from app.models.document_version import DocumentVersion  # noqa: F401
+
+
 # Alembic 加载 alembic.ini 后创建的配置对象。
 config = context.config
 

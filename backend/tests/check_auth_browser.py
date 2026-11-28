@@ -18,7 +18,7 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.core.config import get_settings
-from app.core import mailer, security
+from app.utils import mailer, security
 from app.core.database import engine, get_db
 from app.main import app
 from app.models.product import Product

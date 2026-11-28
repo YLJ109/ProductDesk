@@ -19,3 +19,5 @@ coverage/
 # 本地产物
 *.log
 .idea/
+# 上传文件及解析产物
+/backend/storage/

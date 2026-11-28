@@ -13,7 +13,7 @@ from sqlalchemy.orm import Session
 from app.core.config import get_settings
 from app.core.database import engine, get_db
 from app.core.redis_client import redis_client
-from app.core.security import generate_invitation_token, hash_password, invitation_token_digest
+from app.utils.security import generate_invitation_token, hash_password, invitation_token_digest
 from app.main import app
 from app.models.invitation import Invitation
 from app.models.membership import Membership

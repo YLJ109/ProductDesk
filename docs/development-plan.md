@@ -201,3 +201,28 @@ P3 已完成本机功能验收。用户明确反馈最后五项回归全部通�
 6. Vue 上传、任务进度、解析预览由助手实现；业务核心继续由用户手写，测试由助手提供、用户运行。
 
 当前仅完成 P4 路线恢复，没有创建上述业务表或实现上传/解析。
+
+
+### P4 模型与目录约定（2026-11-28）
+
+- 用户要求 RAG 与 Agent 分目录：约定为 backend/app/rag/ 与 backend/app/agent/；前者独立提供索引、检索与有依据回答，后者按需调用前者并执行工具编排。
+- 当前只创建知识库模型，继续沿用 models/schemas/repositories/services 分层，不将上传和数据库模型混入 rag。
+- KnowledgeBase 模型已保存：workspace_id 外键、名称、visibility（workspace/managers，默认 managers）、创建/更新时间。模型存在不代表业务可见性校验已完成。
+- 本轮检查时 Alembic 尚未导入新模型，知识库迁移待生成与检查。
+- 发现用户创建了 backend/rag/__init__.py；与约定的 backend/app/rag/ 不一致，已在教学步骤中指出，未自动搬动用户文件。
+
+
+### 知识库基础闭环（2026-11-28）
+
+- 用户已实现知识库模型、Schema、Repository、Service 与 GET/POST 路由，迁移文件为 c5457420ed57；用户明确反馈知识库 API 测试通过。
+- 用户保存前端 knowledgeBase 类型和 knowledgeBases API。助手新增 KnowledgeBasesView、KnowledgeBaseCreateDialog，接入导航和 /w/:workspaceId/knowledge；/knowledge 自动选择首个可访问空间。
+- 后端过滤可见范围；创建按钮按当前成员权限显示，提交仍由后端鉴权。创建采用弹窗，默认仅管理员可见，保存中禁止关闭、跳转和退出。切换空间使用请求序号避免旧响应覆盖。
+- 前端构建及模拟接口浏览器验证通过：创建、CSRF、权限拒绝、空间切换旧请求、刷新/后退、普通成员、无效空间。桌面表格、手机卡片布局。真实前后端联调待用户操作。
+- 文档上传、文档版本、任务和解析仍待实现，本轮未提交 Git。
+
+
+### 辅助模块归类（2026-11-28）
+
+按用户确认，将 security.py、mailer.py、human_challenge.py 从 app/core 移至 app/utils，与 paths.py 同级。core 保留配置和连接；业务权限、事务继续由 services 承担。应用、测试（含 mock 路径）、脚本和结构文档的引用已同步，未保留旧路径兼容模块。
+
+验证：密码基础测试、97 个应用/测试模块导入、模拟邮件成功/失败、拼图生成检查通过；导入部分旧测试触发了其模块级 Redis 摘要检查并通过。未发送真实邮件，未重跑数据库全套验收。本次未提交 Git。

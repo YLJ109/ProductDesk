@@ -9,6 +9,11 @@ const workspaceLink = computed(() =>
     ? { name: 'workspace-products', params: { workspaceId: route.params.workspaceId } }
     : { name: 'products' },
 )
+const knowledgeLink = computed(() =>
+  typeof route.params.workspaceId === 'string'
+    ? { name: 'workspace-knowledge', params: { workspaceId: route.params.workspaceId } }
+    : { name: 'knowledge' },
+)
 </script>
 
 <template>
@@ -17,6 +22,7 @@ const workspaceLink = computed(() =>
       <RouterLink class="nav-item" :to="workspaceLink" active-class="active"
         ><AppIcon name="grid" />工作空间</RouterLink
       >
+      <RouterLink class="nav-item" :to="knowledgeLink" active-class="active"><AppIcon name="book" />知识库</RouterLink>
     </nav>
   </aside>
 </template>

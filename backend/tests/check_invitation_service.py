@@ -12,7 +12,7 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.core.database import engine
-from app.core.security import invitation_token_digest
+from app.utils.security import invitation_token_digest
 from app.exceptions import WorkspaceMemberAlreadyExistsError, WorkspaceNotFoundError, WorkspacePermissionError
 from app.models.invitation import Invitation
 from app.models.membership import Membership

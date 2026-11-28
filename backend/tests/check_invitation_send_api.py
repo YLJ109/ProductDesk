@@ -11,11 +11,11 @@ from fastapi.testclient import TestClient
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from app.core import mailer
+from app.utils import mailer
 from app.core.config import get_settings
 from app.core.database import engine, get_db
 from app.core.redis_client import redis_client
-from app.core.security import hash_password, invitation_token_digest
+from app.utils.security import hash_password, invitation_token_digest
 from app.exceptions import MailDeliveryError
 from app.main import app
 from app.models.invitation import Invitation
