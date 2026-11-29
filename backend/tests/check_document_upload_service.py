@@ -9,7 +9,7 @@ from unittest.mock import patch
 from uuid import uuid4
 
 from pypdf import PdfWriter
-from sqlalchemy import func, select
+from sqlalchemy import func, select, update
 from sqlalchemy.orm import Session
 
 from app.common.utils import upload_validation
@@ -176,6 +176,25 @@ def main() -> None:
                     lambda: upload(content=b"not PDF", filename="fake.pdf"), UploadValidationError, "伪装 PDF 被拒绝"
                 )
                 denied(lambda: upload(content=b"x" * 20_001), UploadTooLargeError, "超大文件被拒绝")
+
+                original_save = storage.save_upload
+
+                def save_then_revoke(source):
+                    stored = original_save(source)
+                    with db() as permission_session, permission_session.begin():
+                        permission_session.execute(update(Membership).where(
+                            Membership.workspace_id == spaces[0], Membership.user_id == users["admin"]
+                        ).values(role="member"))
+                    return stored
+
+                try:
+                    with patch.object(storage, "save_upload", side_effect=save_then_revoke):
+                        denied(lambda: upload("admin"), WorkspacePermissionError, "写盘期间降权后拒绝落库，清理本次文件")
+                finally:
+                    with db() as permission_session, permission_session.begin():
+                        permission_session.execute(update(Membership).where(
+                            Membership.workspace_id == spaces[0], Membership.user_id == users["admin"]
+                        ).values(role="admin"))
 
                 original_job = job_repository.create_parse_job
 

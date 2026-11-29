@@ -1,11 +1,14 @@
 from uuid import UUID  # 文档、空间、知识库等编号的类型
 
-from sqlalchemy import func, select, update  # 统计、查询、更新
+from sqlalchemy import func, select, update, delete  # 统计、查询、更新
 from sqlalchemy.orm import Session  # 数据库会话
 
 from app.modules.knowledge.models.document import Document  # 文档表模型
 from app.modules.knowledge.models.document_version import DocumentVersion  # 文档版本表模型
+from langchain_core.documents import Document as TextDocument
 
+from app.modules.knowledge.models.document_parent_chunk import DocumentParentChunk
+from typing import Literal
 
 def create_document(
     session: Session,
@@ -194,3 +197,127 @@ def reset_failed_document_parse(session: Session, *, workspace_id: UUID, version
     )
     statement = statement.returning(DocumentVersion.id)
     return session.scalar(statement) is not None
+
+def save_parent_chunks(session: Session, *, version_id: UUID, parents: list[TextDocument]) -> None:
+    """保存父片段，事务由调用方提交。"""
+    records = []
+
+    for parent in parents:
+        headings = [parent.metadata[f"heading_{level}"] for level in range(1, 7) if f"heading_{level}" in parent.metadata]
+        records.append(
+            DocumentParentChunk(
+                id=UUID(parent.metadata["parent_id"]),  # 沿用子片段关联的编号
+                version_id=version_id,
+                parent_index=parent.metadata["parent_index"],
+                title=" / ".join(headings),  # 保留标题层级
+                content=parent.page_content,  # 完整父正文
+            )
+        )
+
+    session.add_all(records)
+    session.flush()  # 写入数据库，但不提交事务
+
+def get_parent_chunks(
+    session: Session, *, workspace_id: UUID, knowledge_base_id: UUID, parent_ids: list[UUID],
+) -> list[DocumentParentChunk]:
+    """按检索顺序返回父正文，只读取当前已发布版本。"""
+    ids = list(dict.fromkeys(parent_ids))  # 去重，保留原来的排名
+    if not ids:
+        return []
+
+    statement = select(DocumentParentChunk)
+    statement = statement.join(DocumentVersion, DocumentVersion.id == DocumentParentChunk.version_id)
+    statement = statement.join(Document, Document.id == DocumentVersion.document_id)
+    statement = statement.where(
+        DocumentParentChunk.id.in_(ids),
+        Document.workspace_id == workspace_id,
+        Document.knowledge_base_id == knowledge_base_id,
+        Document.deleted_at.is_(None),
+        Document.active_version_id == DocumentVersion.id,  # 当前生效版本
+        DocumentVersion.status == "published",  # 已发布
+    )
+
+    records = {record.id: record for record in session.scalars(statement)}
+    return [records[parent_id] for parent_id in ids if parent_id in records]
+
+def publish_document_version(
+    session: Session, *, workspace_id: UUID, knowledge_base_id: UUID,
+    document_id: UUID, version_id: UUID, expected_status: Literal["ready", "embedding"] = "ready",
+) -> bool:
+    """发布指定状态的版本，事务由调用方提交。"""
+    statement = select(Document).where(
+        Document.id == document_id,
+        Document.workspace_id == workspace_id,
+        Document.knowledge_base_id == knowledge_base_id,
+        Document.deleted_at.is_(None),
+    )
+    document = session.scalar(statement.with_for_update().execution_options(populate_existing=True))
+    if document is None:
+        return False
+
+    statement = select(DocumentVersion).where(
+        DocumentVersion.id == version_id,
+        DocumentVersion.document_id == document_id,
+        DocumentVersion.status == expected_status,
+    )
+    version = session.scalar(statement.with_for_update().execution_options(populate_existing=True))
+    if version is None:
+        return False
+
+    statement = select(DocumentParentChunk.id).where(DocumentParentChunk.version_id == version_id).limit(1)
+    if session.scalar(statement) is None:
+        return False
+
+    version.status = "published"
+    document.active_version_id = version.id
+    session.flush()
+    return True
+
+def mark_document_chunking(session: Session, *, workspace_id: UUID, version_id: UUID) -> bool:
+    """将已有解析产物的版本改为切分中。"""
+    document_ids = select(Document.id).where(
+        Document.workspace_id == workspace_id,
+        Document.deleted_at.is_(None),
+        Document.active_version_id.is_distinct_from(version_id),  # 不改正在使用的版本
+    )
+    statement = update(DocumentVersion).where(
+        DocumentVersion.id == version_id,
+        DocumentVersion.document_id.in_(document_ids),
+        DocumentVersion.status == "parsing",
+        DocumentVersion.parsed_object_key.is_not(None),  # 已保存解析正文
+    )
+    statement = statement.values(status="chunking").returning(DocumentVersion.id)
+    return session.scalar(statement) is not None
+
+def reset_failed_document_index(session: Session, *, workspace_id: UUID, version_id: UUID) -> bool:
+    """重置失败的索引版本，保留解析正文，不提交事务。"""
+    document_ids = select(Document.id).where(
+        Document.workspace_id == workspace_id,
+        Document.deleted_at.is_(None),
+        Document.active_version_id.is_distinct_from(version_id),
+    )
+    statement = update(DocumentVersion).where(
+        DocumentVersion.id == version_id,
+        DocumentVersion.document_id.in_(document_ids),
+        DocumentVersion.status == "failed",
+        DocumentVersion.parsed_object_key.is_not(None),
+    )
+    statement = statement.values(status="parsing").returning(DocumentVersion.id)
+    if session.scalar(statement) is None:
+        return False
+
+    statement = delete(DocumentParentChunk).where(DocumentParentChunk.version_id == version_id)
+    session.execute(statement)
+    return True
+
+def list_active_version_ids(session: Session, *, workspace_id: UUID, knowledge_base_id: UUID) -> list[UUID]:
+    """查询当前知识库中已发布且正在生效的版本。"""
+    statement = select(DocumentVersion.id).join(Document, Document.id == DocumentVersion.document_id)
+    statement = statement.where(
+        Document.workspace_id == workspace_id,
+        Document.knowledge_base_id == knowledge_base_id,
+        Document.deleted_at.is_(None),
+        Document.active_version_id == DocumentVersion.id,
+        DocumentVersion.status == "published",
+    )
+    return list(session.scalars(statement))

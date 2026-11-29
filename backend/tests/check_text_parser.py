@@ -1,11 +1,10 @@
 """本地文本解析验证，不调用云端模型、MinerU 或向量库。"""
 
-from langchain_core.documents import Document
 from pydantic import ValidationError
 
 from app.modules.rag.exceptions import DocumentParseError
+from app.modules.rag.parser import parse_text
 from app.modules.rag.schemas import ParsedBlock, ParsedDocument
-from app.modules.rag.text_parser import TextDocumentLoader, parse_text
 
 
 def main() -> None:
@@ -32,11 +31,6 @@ def main() -> None:
             check(True, "拒绝空白、无效 UTF-8 或空字符内容")
         else:
             raise AssertionError("非法文本未拒绝")
-    loader = TextDocumentLoader(b"manual")
-    documents = loader.load()
-    check(len(documents) == 1 and isinstance(documents[0], Document), "加载结果为 LangChain Document")
-    check(documents[0].metadata == {"parser_version": "text-v1"}, "元数据不包含服务器路径或凭据")
-    check(list(loader.lazy_load()) == documents, "标准 load 与 lazy_load 结果一致")
     result = parse_text(b"manual")
     check(ParsedDocument.model_validate_json(result.model_dump_json()) == result, "解析结果可进行 JSON 序列化往返")
     for action in (

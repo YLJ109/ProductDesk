@@ -37,3 +37,35 @@ class KnowledgeBaseRead(BaseModel):
     visibility: KnowledgeBaseVisibility  # 可见范围
     created_at: datetime  # 创建时间
     updated_at: datetime  # 更新时间
+
+class KnowledgeBaseSearchRequest(BaseModel):
+    """知识库检索参数。"""
+
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
+
+    query: str = Field(min_length=1, max_length=2000)  # 用户的问题
+    top_k: int = Field(default=5, ge=1, le=100)  # 召回的子片段数量
+
+
+class KnowledgeBaseSearchHit(BaseModel):
+    """检索后返回的完整父片段。"""
+
+    model_config = ConfigDict(from_attributes=True)
+
+    id: UUID  # 父片段编号
+    version_id: UUID  # 文档版本编号
+    title: str  # 章节标题
+    content: str  # 完整父正文
+
+
+class KnowledgeBaseAnswerSource(KnowledgeBaseSearchHit):
+    """实际提供给模型的参考资料。"""
+
+    number: int  # 对应回答中的 [1]、[2]
+
+
+class KnowledgeBaseAnswerResponse(BaseModel):
+    """回答及参考资料列表。"""
+
+    answer: str
+    sources: list[KnowledgeBaseAnswerSource]

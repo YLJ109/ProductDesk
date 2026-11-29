@@ -6,34 +6,37 @@ from app.core.config import get_settings
 
 
 def set_login_cookie(response: Response, token: str) -> None:
+    settings = get_settings()
     response.set_cookie(
-        get_settings().session_cookie_name,
+        settings.session_cookie_name,
         token,
-        max_age=get_settings().session_ttl_seconds,
+        max_age=settings.session_ttl_seconds,
         httponly=True,
         samesite="lax",
-        secure=get_settings().cookie_secure,
-        path=get_settings().cookie_path,
+        secure=settings.cookie_secure,
+        path=settings.cookie_path,
     )
 
 
 def set_prelogin_cookie(response: Response, token: str) -> None:
+    settings = get_settings()
     response.set_cookie(
-        get_settings().prelogin_cookie_name,
+        settings.prelogin_cookie_name,
         token,
-        max_age=get_settings().prelogin_ttl_seconds,
+        max_age=settings.prelogin_ttl_seconds,
         httponly=True,
         samesite="lax",
-        secure=get_settings().cookie_secure,
-        path=get_settings().cookie_path,
+        secure=settings.cookie_secure,
+        path=settings.cookie_path,
     )
 
 
 def clear_login_cookie(response: Response) -> None:
+    settings = get_settings()
     response.delete_cookie(
-        get_settings().session_cookie_name,
-        path=get_settings().cookie_path,
+        settings.session_cookie_name,
+        path=settings.cookie_path,
         httponly=True,
         samesite="lax",
-        secure=get_settings().cookie_secure,
+        secure=settings.cookie_secure,
     )

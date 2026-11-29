@@ -9,3 +9,4 @@ from app.modules.products.models.product import Product  # noqa: F401
 from app.modules.workspaces.models.invitation import Invitation  # noqa: F401
 from app.modules.workspaces.models.membership import Membership  # noqa: F401
 from app.modules.workspaces.models.workspace import Workspace  # noqa: F401
+from app.modules.knowledge.models.document_parent_chunk import DocumentParentChunk  # noqa: F401

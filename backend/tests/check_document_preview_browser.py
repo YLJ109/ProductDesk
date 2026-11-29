@@ -11,7 +11,7 @@ def main() -> None:
     document = {"id": "doc", "filename": "产品安装与维护手册.pdf", "size_bytes": 1024, "created_at": timestamp}
     state = {"ready": True, "status": "succeeded", "retries": 0, "role": "owner", "lookups": 0}
     delayed_previews = []  # 保留一次旧请求，模拟切换版本后才返回的网络响应
-    state.update(hold_preview=False, version_text=False)
+    state.update(hold_preview=False, version_text=False, long_text=False, index_status="succeeded", index_retries=0)
 
     def respond(route):
         path = route.request.url.split("/api/v1")[-1].split("?")[0]
@@ -22,6 +22,12 @@ def main() -> None:
             body = [{"user_id": "user", "role": state["role"]}]
         elif path == "/auth/csrf":
             body = {"csrf_token": "a" * 43}
+        elif path.endswith("/index") or path.endswith("/retry-index"):
+            if path.endswith("/retry-index"):
+                assert route.request.headers.get("x-csrf-token") == "a" * 43
+                state["index_retries"] += 1
+                state["index_status"] = "queued"
+            body = {"id": "index-job", "status": state["index_status"], "attempt": 1, "progress": 0}
         elif "/jobs/by-version/" in path or path.endswith("/retry"):
             if "/jobs/by-version/" in path:
                 state["lookups"] += 1  # 统计状态请求，验证弹窗关闭后不再轮询
@@ -61,6 +67,8 @@ def main() -> None:
                 text = "# 安装说明\n\n第一步：连接设备。\n\n| 项目 | 内容 |\n| --- | --- |\n| 电源 | 220V |\n\n<script>window.previewInjected=true</script>\n\n![外部图片](https://example.com/private.png)\n"
                 if state["version_text"] and "/v0/" in path:
                     text = "# 旧版本正文\n\n只属于旧版本的内容。"
+                if state["long_text"]:
+                    text = "# 长文第一页\n\n" + ("长正文 😀\n\n" * 6000) + "末尾标记"
                 body = {
                     "document_id": "doc",
                     "version_id": path.split("/versions/")[-1].split("/")[0],
@@ -86,6 +94,16 @@ def main() -> None:
             expect(dialog.get_by_role("heading", name="安装说明")).to_be_visible()
             expect(dialog.get_by_text("解析完成", exact=True)).to_be_visible()
             expect(dialog.locator("table")).to_be_visible()
+            expect(dialog.get_by_text("索引完成", exact=True)).to_be_visible()
+            state["index_status"] = "failed"
+            dialog.get_by_role("button", name="刷新索引状态").click()
+            expect(dialog.get_by_role("button", name="重新索引", exact=True)).to_be_visible()
+            expect(dialog.get_by_role("heading", name="安装说明")).to_be_visible()
+            dialog.get_by_role("button", name="重新索引", exact=True).click()
+            expect(dialog.get_by_text("索引排队中", exact=True)).to_be_visible()
+            assert state["index_retries"] == 1
+            state["index_status"] = "succeeded"
+            expect(dialog.get_by_text("索引完成", exact=True)).to_be_visible(timeout=8000)
             dialog.get_by_role("combobox", name="预览版本").click()
             page.get_by_role("option").last.click()
             expect(dialog.get_by_role("heading", name="安装说明")).to_be_visible()
@@ -122,6 +140,16 @@ def main() -> None:
             output = Path("test-artifacts/document-preview-desktop.png")
             output.parent.mkdir(exist_ok=True)
             page.screenshot(path=str(output))
+            state["long_text"] = True
+            dialog.get_by_role("button", name="刷新预览").click()
+            expect(dialog.get_by_role("heading", name="长文第一页")).to_be_visible()
+            expect(dialog.get_by_role("navigation", name="正文分段预览")).to_be_visible()
+            assert len(dialog.locator(".markdown-body").inner_text()) < 17000
+            expect(dialog.locator(".markdown-body")).not_to_contain_text("末尾标记")
+            while dialog.get_by_role("button", name="下一段", exact=True).is_enabled():
+                dialog.get_by_role("button", name="下一段", exact=True).click()
+            expect(dialog.locator(".markdown-body")).to_contain_text("末尾标记")
+            state["long_text"] = False
             state["ready"] = False
             dialog.get_by_role("button", name="刷新预览").click()
             expect(dialog.get_by_role("alert")).to_contain_text("尚无可预览")
@@ -157,6 +185,11 @@ def main() -> None:
             dialog = page.get_by_role("dialog", name=document["filename"])
             expect(dialog.get_by_text("解析失败", exact=True)).to_be_visible()
             expect(dialog.get_by_role("button", name="重新解析", exact=True)).to_have_count(0)
+            state["status"] = "succeeded"
+            state["index_status"] = "failed"
+            dialog.get_by_role("button", name="刷新预览").click()
+            expect(dialog.get_by_text("索引失败", exact=True)).to_be_visible()
+            expect(dialog.get_by_role("button", name="重新索引", exact=True)).to_have_count(0)
             assert not errors, errors
             print(
                 "预览浏览器检查通过：正文/表格、HTML禁用、版本切换隔离迟到响应、错误重试、自动更新、窄屏、关闭停止轮询、成员权限"

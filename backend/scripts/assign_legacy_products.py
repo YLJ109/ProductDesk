@@ -7,9 +7,9 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.db.session import engine
-from app.modules.workspaces.models.membership import Membership
-from app.modules.products.models.product import Product
 from app.modules.auth.models.user import User
+from app.modules.products.models.product import Product
+from app.modules.workspaces.models.membership import Membership
 from app.modules.workspaces.models.workspace import Workspace
 
 

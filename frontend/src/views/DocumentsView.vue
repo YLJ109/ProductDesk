@@ -13,6 +13,7 @@ import { requestError } from '../utils/requestError'
 import AppIcon from '../components/common/AppIcon.vue'
 import DocumentUploadDialog from '../components/knowledge/DocumentUploadDialog.vue'
 import DocumentPreviewDialog from '../components/knowledge/DocumentPreviewDialog.vue'
+import KnowledgeBaseAskDialog from '../components/knowledge/KnowledgeBaseAskDialog.vue'
 
 const route = useRoute()
 const emit = defineEmits<{ busyChange: [busy: boolean] }>()
@@ -28,6 +29,7 @@ const loading = ref(false)
 const saving = ref(false)
 const canUpload = ref(false)
 const showUpload = ref(false)
+const showAsk = ref(false)
 const previewDocument = ref<DocumentItem | null>(null)
 const error = ref('')
 let generation = 0
@@ -92,6 +94,7 @@ watch(
   [workspaceId, knowledgeBaseId],
   () => {
     showUpload.value = false
+    showAsk.value = false
     previewDocument.value = null
     page.value = 1
     void load(1)
@@ -117,6 +120,7 @@ onBeforeUnmount(() => {
         ><span aria-hidden="true">/</span><strong>{{ name || '文档' }}</strong>
       </div>
       <div class="actions">
+        <button :disabled="loading || saving || !!error" @click="showAsk = true"><AppIcon name="book" />知识库问答</button>
         <button :disabled="loading || saving" aria-label="刷新文档" @click="load()"><AppIcon name="refresh" /></button>
         <button v-if="canUpload" class="primary" :disabled="loading || saving" @click="showUpload = true">
           <AppIcon name="plus" />上传文档
@@ -166,6 +170,8 @@ onBeforeUnmount(() => {
         />
       </template>
     </div>
+    <KnowledgeBaseAskDialog v-if="showAsk" :key="`${workspaceId}:${knowledgeBaseId}`"
+      :workspace-id="workspaceId" :knowledge-base-id="knowledgeBaseId" @close="showAsk = false" />
     <DocumentUploadDialog
       v-if="showUpload"
       :key="`${workspaceId}:${knowledgeBaseId}`"

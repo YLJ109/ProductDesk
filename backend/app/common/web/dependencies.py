@@ -1,5 +1,6 @@
 """接口共用的来源检查和登录检查，不重新实现认证业务。"""
 
+from hashlib import sha256
 from secrets import compare_digest
 from typing import Annotated
 
@@ -85,3 +86,22 @@ def require_prelogin_csrf(request: Request) -> None:
 
     if not compare_digest(candidate, expected):
         raise HTTPException(status_code=403, detail="登录请求防伪校验失败，请刷新页面后重试")
+
+
+def require_auth_rate_limit(request: Request, client: RedisDep) -> None:
+    """按连接来源限制认证写请求；不自行信任 X-Forwarded-For。"""
+    if request.method in ("GET", "HEAD", "OPTIONS"):
+        return
+    settings = get_settings()
+    address = request.client.host if request.client else "unknown"
+    key = "productdesk:auth:ip:" + sha256(address.encode()).hexdigest()
+    try:
+        with client.pipeline(transaction=True) as pipeline:
+            pipeline.incr(key)
+            pipeline.expire(key, settings.auth_ip_rate_window_seconds, nx=True)
+            pipeline.ttl(key)
+            count, _, ttl = pipeline.execute()
+    except RedisError:
+        raise HTTPException(status_code=503, detail="登录服务暂时不可用，请稍后重试") from None
+    if count > settings.auth_ip_rate_limit:
+        raise HTTPException(status_code=429, detail="请求过于频繁，请稍后重试", headers={"Retry-After": str(max(1, ttl))})

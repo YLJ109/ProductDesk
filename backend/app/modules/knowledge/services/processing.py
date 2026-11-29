@@ -1,47 +1,103 @@
+"""文档后台处理：解析主流程、短事务步骤和索引步骤。"""
+
+import logging
 from collections.abc import Callable
-from dataclasses import dataclass  # 定义仅保存数据的对象
+from dataclasses import dataclass
 from datetime import datetime  # 带时区的超时截止时间
+from typing import Literal
 from uuid import UUID
 
+from langchain_core.documents import Document as TextDocument
+from langchain_milvus import Milvus
 from sqlalchemy.orm import Session
 
+from app.core.config import get_settings
 from app.integrations import storage  # 文件读取、保存和清理
 from app.integrations.exceptions import FileStorageError  # 文件存储异常
 from app.modules.knowledge.repositories import document as document_repository
 from app.modules.knowledge.repositories import job as job_repository
+from app.modules.rag.chunker import split_parent_child_document
 from app.modules.rag.exceptions import DocumentParseError  # 文档解析异常
-from app.modules.rag.parser import parse_document  # 统一解析入口
+from app.modules.rag.parser import parse_document, read_parsed_document
+from app.modules.rag.schemas import ParsedDocument
+from app.modules.rag.vector_store import add_document_chunks
+
+logger = logging.getLogger(__name__)
 
 
-def complete_parse_job(
-    session: Session, *, workspace_id: UUID, job_id: UUID, attempt: int, object_key: str, parser_version: str
+@dataclass(frozen=True)
+class ParseJobInput:
+    """解析任务的只读输入，不携带数据库会话。"""
+
+    document_version_id: UUID  # 文档版本编号，用于保存解析产物
+    filename: str  # 原文件名，用于选择解析器
+    object_key: str  # 原文件的相对存储标识
+
+
+@dataclass(frozen=True)
+class IndexJobInput:
+    """索引需要的数据，不携带数据库会话。"""
+
+    version_id: UUID
+    document_id: UUID
+    knowledge_base_id: UUID
+    content_format: Literal["text", "markdown"]
+    content: ParsedDocument
+
+
+def run_parse_job(
+    session: Session, *, workspace_id: UUID, job_id: UUID, heartbeat: Callable[[int], bool] | None = None
 ) -> bool:
-    """完成当前轮次并关联解析产物，调用时会话不能已有事务。"""
-    with session.begin():  # 正常结束时提交，抛出异常时回滚
-        job = job_repository.get_job_by_id(session, workspace_id=workspace_id, job_id=job_id)
+    """执行一次解析流程，调用时会话不能已有事务。"""
+    attempt = start_parse_job(session, workspace_id=workspace_id, job_id=job_id)
 
-        if job is None:
-            return False  # 任务不存在或不属于当前空间
+    if attempt is None:
+        return False  # 未领取到任务，不重复执行
 
-        completed = job_repository.succeed_parse_job(
-            session, workspace_id=workspace_id, job_id=job_id, attempt=attempt
-        )  # 只允许仍在运行的当前轮次完成任务
+    pulse = (lambda: heartbeat(attempt)) if heartbeat is not None else None  # 固定本次领取的执行轮次
 
-        if not completed:
-            return False  # 旧轮次或已结束任务不能继续保存结果
+    try:
+        source = get_parse_job_input(session, workspace_id=workspace_id, job_id=job_id, attempt=attempt)
+        if source is None:
+            return False  # 执行权已失效
+        if pulse is not None and not pulse():
+            return False  # 执行权失效，不再读取和解析文件
 
-        attached = document_repository.attach_parsed_content(
-            session,
-            workspace_id=workspace_id,
-            version_id=job.document_version_id,  # 从任务取得版本，避免关联错文档
-            object_key=object_key,  # 本次解析产物的相对存储标识
-            parser_version=parser_version,  # 解析器名称及版本
-        )
+        content = storage.read_upload(source.object_key)
+        parsed = parse_document(source.filename, content, heartbeat=pulse)
 
-        if not attached:
-            raise RuntimeError("文档版本无法关联解析结果")  # 同时回滚任务完成状态
+        if pulse is not None and not pulse():
+            return False  # 保存产物前再次检查，避免旧轮次继续写文件
 
-    return True  # 事务提交成功后才返回成功
+        result_bytes = parsed.model_dump_json().encode("utf-8")
+        object_key = storage.save_parsed_content(source.document_version_id, result_bytes)  # 每次执行保存为独立文件
+
+    except Exception as exc:
+        error_code = "document_parse_failed"
+        if isinstance(exc, FileStorageError):
+            error_code = "file_storage_failed"
+        elif not isinstance(exc, DocumentParseError):
+            error_code = "parse_execution_failed"
+        try:
+            fail_parse_job(session, workspace_id=workspace_id, job_id=job_id, attempt=attempt, error_code=error_code)
+        except Exception:
+            logger.exception("parse failure cleanup deferred workspace_id=%s job_id=%s", workspace_id, job_id)
+        raise  # 保留原始失败；收尾不可用时由超时扫描兜底
+
+    completed = complete_parse_job(
+        session,
+        workspace_id=workspace_id,
+        job_id=job_id,
+        attempt=attempt,
+        object_key=object_key,
+        parser_version=parsed.parser_version,
+    )  # 提交异常向外传播，保留产物以便核对实际提交结果
+
+    if not completed:
+        storage.delete_parsed_content(object_key)  # 明确未关联成功，只清理本次产物
+        return False
+
+    return True  # 任务完成，解析结果已关联到版本
 
 
 def start_parse_job(session: Session, *, workspace_id: UUID, job_id: UUID) -> int | None:
@@ -63,41 +119,7 @@ def start_parse_job(session: Session, *, workspace_id: UUID, job_id: UUID) -> in
 
         attempt = job.attempt  # 提交前取出本次执行轮次
 
-    return attempt  # 提交成功后，将轮次交给 Worker
-
-
-def fail_parse_job(session: Session, *, workspace_id: UUID, job_id: UUID, attempt: int, error_code: str) -> bool:
-    """将当前轮次和文档版本一起标记失败，调用时会话不能已有事务。"""
-    with session.begin():  # 两项状态更新一起提交或回滚
-        job = job_repository.get_job_by_id(session, workspace_id=workspace_id, job_id=job_id)
-
-        if job is None:
-            return False  # 任务不存在或不属于当前空间
-
-        failed = job_repository.fail_parse_job(
-            session, workspace_id=workspace_id, job_id=job_id, attempt=attempt, error_code=error_code
-        )  # 只允许当前执行轮次报告失败
-
-        if not failed:
-            return False  # 旧轮次或已结束的任务不再更新
-
-        marked = document_repository.mark_document_parse_failed(
-            session, workspace_id=workspace_id, version_id=job.document_version_id
-        )  # 同步任务关联版本的状态
-
-        if not marked:
-            raise RuntimeError("文档版本无法标记解析失败")  # 同时回滚任务失败状态
-
-    return True  # 两项状态均提交成功
-
-
-@dataclass(frozen=True)
-class ParseJobInput:
-    """解析任务的只读输入，不携带数据库会话。"""
-
-    document_version_id: UUID  # 文档版本编号，用于保存解析产物
-    filename: str  # 原文件名，用于选择解析器
-    object_key: str  # 原文件的相对存储标识
+    return attempt
 
 
 def get_parse_job_input(session: Session, *, workspace_id: UUID, job_id: UUID, attempt: int) -> ParseJobInput | None:
@@ -135,60 +157,57 @@ def get_parse_job_input(session: Session, *, workspace_id: UUID, job_id: UUID, a
     return result  # 事务结束后，再读取文件和调用解析器
 
 
-def run_parse_job(
-    session: Session, *, workspace_id: UUID, job_id: UUID, heartbeat: Callable[[int], bool] | None = None
+def complete_parse_job(
+    session: Session, *, workspace_id: UUID, job_id: UUID, attempt: int, object_key: str, parser_version: str,
 ) -> bool:
-    """执行一次解析流程，调用时会话不能已有事务。"""
-    attempt = start_parse_job(session, workspace_id=workspace_id, job_id=job_id)
+    """完成解析、关联正文并创建索引任务，三步一起提交。"""
+    with session.begin():
+        job = job_repository.get_job_by_id(session, workspace_id=workspace_id, job_id=job_id)
+        if job is None:
+            return False
 
-    if attempt is None:
-        return False  # 未领取到任务，不重复执行
-
-    source = get_parse_job_input(session, workspace_id=workspace_id, job_id=job_id, attempt=attempt)
-
-    if source is None:
-        return False  # 执行权已失效，停止处理
-
-    pulse = (lambda: heartbeat(attempt)) if heartbeat is not None else None  # 固定本次领取的执行轮次
-
-    try:
-        if pulse is not None and not pulse():
-            return False  # 执行权失效，不再读取和解析文件
-
-        content = storage.read_upload(source.object_key)
-        parsed = parse_document(source.filename, content, heartbeat=pulse)
-
-        if pulse is not None and not pulse():
-            return False  # 保存产物前再次检查，避免旧轮次继续写文件
-
-        result_bytes = parsed.model_dump_json().encode("utf-8")
-        object_key = storage.save_parsed_content(source.document_version_id, result_bytes)  # 每次执行保存为独立文件
-
-    except (DocumentParseError, FileStorageError) as exc:
-        error_code = "document_parse_failed" if isinstance(exc, DocumentParseError) else "file_storage_failed"
-        fail_parse_job(
-            session,
-            workspace_id=workspace_id,
-            job_id=job_id,
-            attempt=attempt,
-            error_code=error_code,  # 数据库只保存简短错误标识
+        completed = job_repository.succeed_parse_job(
+            session, workspace_id=workspace_id, job_id=job_id, attempt=attempt,
         )
-        raise  # 继续交给 Worker 记录异常，不能伪装成执行成功
+        if not completed:
+            return False
 
-    completed = complete_parse_job(
-        session,
-        workspace_id=workspace_id,
-        job_id=job_id,
-        attempt=attempt,
-        object_key=object_key,
-        parser_version=parsed.parser_version,
-    )  # 提交异常向外传播，保留产物以便核对实际提交结果
+        attached = document_repository.attach_parsed_content(
+            session, workspace_id=workspace_id, version_id=job.document_version_id,
+            object_key=object_key, parser_version=parser_version,
+        )
+        if not attached:
+            raise RuntimeError("文档版本无法关联解析结果")
 
-    if not completed:
-        storage.delete_parsed_content(object_key)  # 明确未关联成功，只清理本次产物
-        return False
+        job_repository.create_index_job(
+            session, workspace_id=workspace_id, document_version_id=job.document_version_id,
+        )
 
-    return True  # 任务完成，解析结果已关联到版本
+    return True
+
+def fail_parse_job(session: Session, *, workspace_id: UUID, job_id: UUID, attempt: int, error_code: str) -> bool:
+    """将当前轮次和文档版本一起标记失败，调用时会话不能已有事务。"""
+    with session.begin():
+        job = job_repository.get_job_by_id(session, workspace_id=workspace_id, job_id=job_id)
+
+        if job is None:
+            return False  # 任务不存在或不属于当前空间
+
+        failed = job_repository.fail_parse_job(
+            session, workspace_id=workspace_id, job_id=job_id, attempt=attempt, error_code=error_code
+        )  # 只允许当前执行轮次报告失败
+
+        if not failed:
+            return False  # 旧轮次或已结束的任务不再更新
+
+        marked = document_repository.mark_document_parse_failed(
+            session, workspace_id=workspace_id, version_id=job.document_version_id
+        )  # 同步任务关联版本的状态
+
+        if not marked:
+            raise RuntimeError("文档版本无法标记解析失败")  # 同时回滚任务失败状态
+
+    return True
 
 
 def refresh_parse_job_heartbeat(
@@ -235,4 +254,197 @@ def expire_parse_job(session: Session, *, workspace_id: UUID, job_id: UUID, atte
         if not marked:
             raise RuntimeError("超时任务关联的文档版本无法标记失败")
 
-    return True  # 任务和版本均提交成功
+    return True
+
+
+def start_index_job(session: Session, *, workspace_id: UUID, job_id: UUID) -> int | None:
+    """同时领取索引任务并切换版本状态，返回执行轮次。"""
+    with session.begin():
+        job = job_repository.claim_index_job(session, workspace_id=workspace_id, job_id=job_id)
+        if job is None:
+            return None
+
+        changed = document_repository.mark_document_chunking(
+            session, workspace_id=workspace_id, version_id=job.document_version_id
+        )
+        if not changed:
+            raise RuntimeError("文档版本不满足索引条件")
+
+        attempt = job.attempt
+
+    return attempt
+
+
+def load_index_job_input(session: Session, *, workspace_id: UUID, job_id: UUID, attempt: int) -> IndexJobInput | None:
+    """读取当前索引轮次对应的解析正文。"""
+    with session.begin():
+        job = job_repository.get_job_by_id(session, workspace_id=workspace_id, job_id=job_id)
+        if job is None:
+            return None
+        if job.type != "index_document" or job.status != "running" or job.attempt != attempt:
+            return None
+
+        version = document_repository.get_document_version(
+            session, workspace_id=workspace_id, version_id=job.document_version_id
+        )
+        if version is None or version.status != "chunking" or not version.parsed_object_key:
+            raise RuntimeError("文档版本不满足切分条件")
+
+        document = document_repository.get_document_by_id(
+            session, workspace_id=workspace_id, document_id=version.document_id
+        )
+        if document is None:
+            raise RuntimeError("索引任务关联的文档不可访问")
+
+        version_id = version.id
+        document_id = document.id
+        knowledge_base_id = document.knowledge_base_id
+        object_key = version.parsed_object_key
+        parser_version = version.parser_version
+        content_format: Literal["text", "markdown"] = (
+            "text" if document.filename.lower().endswith(".txt") else "markdown"
+        )
+
+    raw_content = storage.read_parsed_content(object_key)  # 事务结束后读取文件
+    content = read_parsed_document(raw_content, parser_version=parser_version)
+
+    return IndexJobInput(
+        version_id=version_id,
+        document_id=document_id,
+        knowledge_base_id=knowledge_base_id,
+        content_format=content_format,
+        content=content,
+    )
+
+
+def save_index_parents(
+    session: Session, *, workspace_id: UUID, job_id: UUID, attempt: int, parents: list[TextDocument]
+) -> bool:
+    """保存父片段并进入向量化阶段。"""
+    if not parents:
+        raise ValueError("父片段不能为空")
+
+    with session.begin():
+        job = job_repository.lock_running_index_job(session, workspace_id=workspace_id, job_id=job_id, attempt=attempt)
+        if job is None:
+            return False
+
+        version = document_repository.get_document_version(
+            session, workspace_id=workspace_id, version_id=job.document_version_id
+        )
+        if version is None or version.status != "chunking":
+            return False
+
+        document_repository.save_parent_chunks(session, version_id=version.id, parents=parents)
+        version.status = "embedding"
+
+    return True
+
+
+def fail_index_job(session: Session, *, workspace_id: UUID, job_id: UUID, attempt: int) -> bool:
+    """将当前索引任务和文档版本一起标记失败。"""
+    with session.begin():
+        job = job_repository.lock_running_index_job(session, workspace_id=workspace_id, job_id=job_id, attempt=attempt)
+        if job is None:
+            return False
+
+        version = document_repository.get_document_version(
+            session, workspace_id=workspace_id, version_id=job.document_version_id
+        )
+        if version is None or version.status not in ("chunking", "embedding"):
+            raise RuntimeError("文档版本不满足索引失败条件")
+
+        job.status = "failed"
+        job.error_code = "index_failed"
+        version.status = "failed"
+
+    return True
+
+
+def requeue_index_job(session: Session, *, workspace_id: UUID, job_id: UUID, attempt: int) -> bool:
+    """同时重排索引任务和重置版本，供内部流程调用。"""
+    with session.begin():
+        job = job_repository.requeue_failed_index_job(
+            session, workspace_id=workspace_id, job_id=job_id, attempt=attempt
+        )
+        if job is None:
+            return False
+
+        reset = document_repository.reset_failed_document_index(
+            session, workspace_id=workspace_id, version_id=job.document_version_id
+        )
+        if not reset:
+            raise RuntimeError("文档版本当前不能重新索引")
+
+    return True
+
+def run_index_job(session: Session, store: Milvus, *, workspace_id: UUID, job_id: UUID) -> bool:
+    """读取正文、切分、入库，完成后将版本标记为就绪。"""
+    attempt = start_index_job(session, workspace_id=workspace_id, job_id=job_id)
+    if attempt is None:
+        return False
+
+    try:
+        source = load_index_job_input(session, workspace_id=workspace_id, job_id=job_id, attempt=attempt)
+        if source is None:
+            return False
+
+        settings = get_settings()
+        parents, children = split_parent_child_document(
+            source.content, content_format=source.content_format,
+            parent_chunk_size=settings.parent_chunk_size,
+            chunk_size=settings.chunk_size, chunk_overlap=settings.chunk_overlap,
+        )
+        saved = save_index_parents(
+            session, workspace_id=workspace_id, job_id=job_id, attempt=attempt, parents=parents,
+        )
+        if not saved:
+            return False
+
+        add_document_chunks(
+            store, children, workspace_id=workspace_id, knowledge_base_id=source.knowledge_base_id,
+            document_id=source.document_id, version_id=source.version_id,
+        )
+    except Exception:
+        try:
+            fail_index_job(session, workspace_id=workspace_id, job_id=job_id, attempt=attempt)
+        except Exception:
+            logger.exception("index failure cleanup deferred workspace_id=%s job_id=%s", workspace_id, job_id)
+        raise
+
+    return complete_index_job(session, workspace_id=workspace_id, job_id=job_id, attempt=attempt)
+
+def complete_index_job(session: Session, *, workspace_id: UUID, job_id: UUID, attempt: int) -> bool:
+    """完成索引并发布版本，任务与生效指针一起提交。"""
+    session.expire_all()
+    with session.begin():
+        job = job_repository.lock_running_index_job(
+            session, workspace_id=workspace_id, job_id=job_id, attempt=attempt,
+        )
+        if job is None:
+            return False
+
+        version = document_repository.get_document_version(
+            session, workspace_id=workspace_id, version_id=job.document_version_id,
+        )
+        if version is None or version.status != "embedding":
+            raise RuntimeError("文档版本不满足索引完成条件")
+
+        document = document_repository.get_document_by_id(
+            session, workspace_id=workspace_id, document_id=version.document_id,
+        )
+        if document is None:
+            raise RuntimeError("索引任务关联的文档不可访问")
+
+        published = document_repository.publish_document_version(
+            session, workspace_id=workspace_id, knowledge_base_id=document.knowledge_base_id,
+            document_id=document.id, version_id=version.id, expected_status="embedding",
+        )
+        if not published:
+            raise RuntimeError("文档版本无法发布")
+
+        job.status = "succeeded"
+        job.progress = 100
+        job.error_code = None
+
+    return True

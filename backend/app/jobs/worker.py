@@ -1,4 +1,5 @@
 import argparse
+import sys
 
 from app.core.config import get_settings
 from app.db import model_registry  # noqa: F401  # 启动时注册全部模型
@@ -17,7 +18,7 @@ def main() -> None:
         [
             "worker",
             f"--loglevel={settings.log_level}",
-            "--pool=solo",
+            "--pool=solo" if sys.platform == "win32" else "--pool=prefork",
             "--concurrency=1",
             f"--queues={queue}",
             f"--hostname={name}@%h",

@@ -5,7 +5,7 @@ from types import SimpleNamespace
 from unittest.mock import patch
 from uuid import uuid4
 
-from scripts import redispatch_parse_jobs as script
+from app.jobs import maintenance as script
 
 
 class RedispatchTests(unittest.TestCase):
@@ -19,8 +19,8 @@ class RedispatchTests(unittest.TestCase):
             patch.object(script, "list_queued_parse_jobs", return_value=self.jobs),
         ):
             factory.return_value.__exit__.side_effect = lambda *args: events.append("closed")
-            with patch.object(script, "enqueue_parse_job") as enqueue:
-                enqueue.side_effect = lambda **kwargs: self.assertEqual(events, ["closed"])
+            with patch("app.modules.knowledge.dispatch.enqueue_parse_job") as enqueue:
+                enqueue.side_effect = lambda **kwargs: self.assertGreaterEqual(events.count("closed"), 2)
                 self.assertEqual(script.redispatch_parse_jobs(), (2, 2, 0))
                 self.assertEqual(
                     enqueue.call_args_list[0].kwargs,
@@ -31,7 +31,7 @@ class RedispatchTests(unittest.TestCase):
         with (
             patch.object(script, "SessionLocal"),
             patch.object(script, "list_queued_parse_jobs", return_value=self.jobs),
-            patch.object(script, "enqueue_parse_job") as enqueue,
+            patch("app.modules.knowledge.dispatch.enqueue_parse_job") as enqueue,
         ):
             self.assertEqual(script.redispatch_parse_jobs(dry_run=True), (2, 0, 0))
             enqueue.assert_not_called()
@@ -41,7 +41,7 @@ class RedispatchTests(unittest.TestCase):
             patch.object(script, "SessionLocal"),
             patch.object(script, "list_queued_parse_jobs", return_value=self.jobs),
             patch.object(script, "logger"),
-            patch.object(script, "enqueue_parse_job", side_effect=[ConnectionError("模拟队列故障"), None]),
+            patch("app.modules.knowledge.dispatch.enqueue_parse_job", side_effect=[ConnectionError("模拟队列故障"), None]),
         ):
             self.assertEqual(script.redispatch_parse_jobs(), (2, 1, 1))
 

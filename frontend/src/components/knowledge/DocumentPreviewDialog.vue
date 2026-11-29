@@ -10,6 +10,7 @@ import { requestError } from '../../utils/requestError'
 import AppDialog from '../common/AppDialog.vue'
 import AppIcon from '../common/AppIcon.vue'
 import AppSelect from '../common/AppSelect.vue'
+import DocumentIndexStatus from './DocumentIndexStatus.vue'
 
 const props = defineProps<{ workspaceId: string; knowledgeBaseId: string; document: DocumentItem; canRetry: boolean }>()
 const emit = defineEmits<{ close: []; busyChange: [busy: boolean] }>()
@@ -21,6 +22,13 @@ const loadingContent = ref(false)
 const error = ref('')
 const job = ref<JobRead | null>(null)
 const retrying = ref(false)
+const indexRetrying = ref(false)
+const busy = computed(() => retrying.value || indexRetrying.value)
+
+function onIndexBusy(value: boolean): void {
+  indexRetrying.value = value
+  emit('busyChange', busy.value)
+}
 const visibility = useDocumentVisibility()
 const jobLabels = { queued: '排队中', running: '正在解析', succeeded: '解析完成', failed: '解析失败' }
 const taskMessage = computed(() => (job.value ? jobLabels[job.value.status] : ''))
@@ -50,13 +58,33 @@ const options = computed(() =>
     label: `${index === 0 ? '最新版本 · ' : ''}${new Date(version.created_at).toLocaleString('zh-CN')} · ${version.id === selectedVersion.value && job.value ? jobLabels[job.value.status] : statusLabels[version.status]}`,
   })),
 )
-const blocks = computed(
-  () =>
-    preview.value?.content.blocks.map((block) => ({
-      page: block.page_number,
-      html: markdown.render(block.text),
-    })) ?? [],
-)
+const previewPage = ref(1)
+const previewPageSize = 16_000 // 只限制单次渲染量，不改变保存的正文
+const previewParts = computed(() => {
+  const parts: { block: number; start: number; end: number }[] = []
+  preview.value?.content.blocks.forEach((block, index) => {
+    for (let start = 0; start < block.text.length;) {
+      let end = Math.min(start + previewPageSize, block.text.length)
+      if (end < block.text.length) {
+        const paragraph = block.text.lastIndexOf('\n\n', end)
+        if (paragraph > start + previewPageSize / 2) end = paragraph + 2
+        const code = block.text.charCodeAt(end)
+        if (code >= 0xdc00 && code <= 0xdfff) end-- // 不拆开 emoji 的代理对
+      }
+      parts.push({ block: index, start, end })
+      start = end
+    }
+  })
+  return parts
+})
+const blocks = computed(() => {
+  const part = previewParts.value[previewPage.value - 1]
+  const block = part && preview.value?.content.blocks[part.block]
+  return block ? [{ page: block.page_number, html: markdown.render(block.text.slice(part.start, part.end)) }] : []
+})
+watch(preview, () => {
+  previewPage.value = 1
+})
 
 async function loadVersions(): Promise<void> {
   const sequence = ++generation
@@ -175,18 +203,18 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <AppDialog open wide :title="document.filename" :busy="retrying" @close="$emit('close')">
+  <AppDialog open wide :title="document.filename" :busy="busy" @close="$emit('close')">
     <div class="preview-toolbar">
       <AppSelect
         v-model="selectedVersion"
         :options="options"
-        :disabled="loadingVersions || retrying || !versions.length"
+        :disabled="loadingVersions || busy || !versions.length"
         placeholder="暂无版本"
         aria-label="预览版本"
       />
       <button
         type="button"
-        :disabled="loadingVersions || loadingContent || retrying"
+        :disabled="loadingVersions || loadingContent || busy"
         aria-label="刷新预览"
         @click="loadVersions"
       >
@@ -202,6 +230,19 @@ onBeforeUnmount(() => {
         <AppIcon name="refresh" />{{ retrying ? '正在提交…' : '重新解析' }}
       </button>
     </div>
+    <DocumentIndexStatus
+      v-if="job?.status === 'succeeded' && selectedVersion"
+      :key="selectedVersion"
+      :workspace-id="workspaceId"
+      :version-id="selectedVersion"
+      :can-retry="canRetry"
+      @busy-change="onIndexBusy"
+    />
+    <nav v-if="previewParts.length > 1" class="pagination" aria-label="正文分段预览">
+      <button type="button" :disabled="previewPage <= 1" @click="previewPage--">上一段</button>
+      <span>正文 {{ previewPage }} / {{ previewParts.length }} 段</span>
+      <button type="button" :disabled="previewPage >= previewParts.length" @click="previewPage++">下一段</button>
+    </nav>
     <div class="preview-body" :aria-busy="loadingVersions || loadingContent" tabindex="0" aria-label="文档预览正文">
       <p v-if="loadingVersions || loadingContent" class="preview-state" role="status">正在加载…</p>
       <div v-else-if="error" class="preview-state preview-error" role="alert">

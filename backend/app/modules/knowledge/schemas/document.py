@@ -7,7 +7,6 @@ from pydantic import BaseModel, ConfigDict
 from app.modules.knowledge.schemas.job import JobRead  # 任务响应结构
 from app.modules.rag.schemas import ParsedDocument  # 统一的文档解析结果
 
-
 DocumentStatus = Literal[
     "uploaded",  # 原文件已保存
     "parsing",  # 正在解析正文

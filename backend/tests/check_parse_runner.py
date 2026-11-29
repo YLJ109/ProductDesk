@@ -36,7 +36,7 @@ class ParseRunnerTests(unittest.TestCase):
         settings = patch.object(
             processing.storage,
             "get_settings",
-            return_value=SimpleNamespace(storage_root=self.root, max_upload_bytes=1024),
+            return_value=SimpleNamespace(storage_root=self.root, max_upload_bytes=1024, max_parsed_bytes=2048),
         )
         settings.start()
         self.addCleanup(settings.stop)

@@ -61,8 +61,6 @@ return attempts
 
 
 def record_password_failure(client: Redis, email_normalized: str, *, ttl_seconds: int) -> int:
-    if ttl_seconds is None:
-        ttl_seconds = get_settings().password_setup_ttl_seconds
     if ttl_seconds < 1:
         raise ValueError("密码失败计数有效期必须大于等于 1 秒")
 

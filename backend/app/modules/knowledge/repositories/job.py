@@ -40,21 +40,6 @@ def get_job_knowledge_base(session: Session, *, workspace_id: UUID, job_id: UUID
     return session.scalar(statement)  # 找不到有效关联时返回 None
 
 
-def claim_parse_job(session: Session, *, workspace_id: UUID, job_id: UUID) -> Job | None:
-    """原子领取排队中的解析任务，事务由调用方提交。"""
-    statement = update(Job).where(Job.id == job_id, Job.workspace_id == workspace_id)  # 限定任务和所属空间
-    statement = statement.where(Job.type == "parse_document", Job.status == "queued")  # 只领取尚未执行的解析任务
-    statement = statement.values(
-        status="running", attempt=Job.attempt + 1, progress=0, error_code=None, heartbeat_at=func.now()
-    )  # 更新状态、次数和心跳
-    statement = statement.returning(Job)  # 返回本次成功更新的任务
-    job = session.scalars(statement).one_or_none()
-    logger.debug(
-        "job claim workspace_id=%s job_id=%s matched=%s transaction=pending", workspace_id, job_id, job is not None
-    )  # 此时事务尚未提交
-    return job
-
-
 def heartbeat_parse_job(session: Session, *, workspace_id: UUID, job_id: UUID, attempt: int, progress: int) -> bool:
     if not 0 <= progress <= 99:
         raise ValueError("执行中的进度必须为 0～99")
@@ -112,7 +97,7 @@ def list_queued_parse_jobs(session: Session, *, cutoff: datetime, limit: int = 1
     statement = statement.where(
         Job.type == "parse_document",  # 仅处理文档解析任务
         Job.status == "queued",  # 不处理运行中或失败任务
-        Job.created_at <= cutoff,  # 给首次消息发送和消费留出时间
+        Job.updated_at <= cutoff,  # 给首次发送和用户重试都留出消费时间
         Document.workspace_id == Job.workspace_id,  # 文档与任务必须属于同一空间
         Document.deleted_at.is_(None),  # 排除已删除文档
         DocumentVersion.status == "uploaded",  # 版本尚未开始解析
@@ -198,3 +183,96 @@ def get_parse_job_by_version(session: Session, *, workspace_id: UUID, version_id
         Job.type == "parse_document",  # 仅查询解析任务
     )
     return session.scalar(statement)  # 不存在时返回 None
+
+
+def reserve_parse_job_dispatch(session: Session, *, workspace_id: UUID, job_id: UUID, cutoff: datetime) -> bool:
+    """原子取得本轮补投机会，发送失败也在下一等待窗口重试。"""
+    statement = update(Job).where(
+        Job.id == job_id, Job.workspace_id == workspace_id, Job.type == "parse_document",
+        Job.status == "queued", Job.updated_at <= cutoff,
+    )
+    statement = statement.values(updated_at=func.now()).returning(Job.id)
+    return session.scalar(statement) is not None
+
+def create_index_job(session: Session, *, workspace_id: UUID, document_version_id: UUID) -> Job:
+    """创建索引任务，事务由调用方提交。"""
+    job = Job(workspace_id=workspace_id, document_version_id=document_version_id, type="index_document")
+    session.add(job)
+    session.flush()
+    return job
+
+def _claim_job(session: Session, *, workspace_id: UUID, job_id: UUID, job_type: str) -> Job | None:
+    """领取指定类型的排队任务，事务由调用方提交。"""
+    statement = update(Job).where(
+        Job.id == job_id,
+        Job.workspace_id == workspace_id,
+        Job.type == job_type,
+        Job.status == "queued",
+    )
+    statement = statement.values(
+        status="running", attempt=Job.attempt + 1, progress=0,
+        error_code=None, heartbeat_at=func.now(),
+    )
+    job = session.scalar(statement.returning(Job))
+    logger.debug("job claim job_id=%s type=%s matched=%s transaction=pending", job_id, job_type, job is not None)
+    return job
+
+
+def claim_parse_job(session: Session, *, workspace_id: UUID, job_id: UUID) -> Job | None:
+    """领取解析任务。"""
+    return _claim_job(session, workspace_id=workspace_id, job_id=job_id, job_type="parse_document")
+
+
+def claim_index_job(session: Session, *, workspace_id: UUID, job_id: UUID) -> Job | None:
+    """领取索引任务。"""
+    return _claim_job(session, workspace_id=workspace_id, job_id=job_id, job_type="index_document")
+
+def lock_running_index_job(session: Session, *, workspace_id: UUID, job_id: UUID, attempt: int) -> Job | None:
+    """锁定当前执行轮次，避免任务状态在保存期间改变。"""
+    statement = select(Job).where(
+        Job.id == job_id,
+        Job.workspace_id == workspace_id,
+        Job.type == "index_document",
+        Job.status == "running",
+        Job.attempt == attempt,
+    )
+    return session.scalar(statement.with_for_update().execution_options(populate_existing=True))
+
+def requeue_failed_index_job(
+    session: Session, *, workspace_id: UUID, job_id: UUID, attempt: int,
+) -> Job | None:
+    """将指定失败轮次重新排队，不提交事务。"""
+    statement = update(Job).where(
+        Job.id == job_id,
+        Job.workspace_id == workspace_id,
+        Job.type == "index_document",
+        Job.status == "failed",
+        Job.attempt == attempt,
+    )
+    statement = statement.values(
+        status="queued", progress=0, error_code=None, heartbeat_at=None,
+    )
+    statement = statement.returning(Job).execution_options(populate_existing=True)
+    return session.scalar(statement)
+
+
+def get_queued_index_job_id(session: Session, *, workspace_id: UUID, parse_job_id: UUID) -> UUID | None:
+    """查询已成功解析任务对应的待投递索引任务。"""
+    version_ids = select(Job.document_version_id).where(
+        Job.id == parse_job_id, Job.workspace_id == workspace_id,
+        Job.type == "parse_document", Job.status == "succeeded",
+    )
+    statement = select(Job.id).where(
+        Job.workspace_id == workspace_id, Job.document_version_id.in_(version_ids),
+        Job.type == "index_document", Job.status == "queued",
+    )
+    return session.scalar(statement)
+
+def get_index_job_by_version(session: Session, *, workspace_id: UUID, version_id: UUID) -> Job | None:
+    """查询指定版本的索引任务。"""
+    statement = select(Job).where(
+        Job.workspace_id == workspace_id,
+        Job.document_version_id == version_id,
+        Job.type == "index_document",
+    )
+    return session.scalar(statement)

@@ -1,8 +1,8 @@
 from functools import lru_cache
 from pathlib import Path
-from typing import Literal
+from typing import Literal, Self
 
-from pydantic import AnyHttpUrl, Field, SecretStr, field_validator
+from pydantic import AnyHttpUrl, Field, SecretStr, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 from app.common.utils.paths import resolve_project_path
@@ -47,6 +47,8 @@ class Settings(BaseSettings):
     smtp_password: SecretStr = Field(min_length=1)
 
     smtp_timeout_seconds: int = Field(default=10, ge=1, le=60)
+    auth_ip_rate_limit: int = Field(default=120, ge=1)  # 同一来源在窗口内的认证写请求上限
+    auth_ip_rate_window_seconds: int = Field(default=60, ge=1, le=3600)
     auth_code_ttl_seconds: int = Field(default=300, ge=1)
     auth_code_cooldown_seconds: int = Field(default=60, ge=1)
     auth_code_max_attempts: int = Field(default=5, ge=1)
@@ -82,6 +84,13 @@ class Settings(BaseSettings):
     parse_heartbeat_timeout_seconds: int = Field(default=1800, ge=600, le=604800)  # 无心跳超时秒数
     parse_expiry_batch_size: int = Field(default=100, ge=1, le=500)  # 每次扫描最多处理条数
 
+    parse_task_time_limit_seconds: int = Field(default=1200, ge=60, le=7200)  # prefork 子进程硬时限
+    parse_worker_max_memory_kb: int = Field(default=1048576, ge=65536)  # 子进程任务结束后超额则回收
+    parse_redispatch_enabled: bool = True  # 定期补投仍在排队的旧任务
+    parse_redispatch_interval_seconds: int = Field(default=60, ge=10, le=3600)
+    parse_redispatch_min_age_seconds: int = Field(default=300, ge=60, le=604800)
+    parse_redispatch_batch_size: int = Field(default=100, ge=1, le=500)
+
     mineru_api_base: AnyHttpUrl = "https://mineru.net/api/v4"  # MinerU 接口基础地址
     mineru_api_token: SecretStr = SecretStr("")  # 接口密钥，未配置时暂不支持 PDF
     mineru_max_wait_seconds: int = Field(
@@ -90,6 +99,10 @@ class Settings(BaseSettings):
     mineru_poll_interval_seconds: int = Field(default=5, ge=1, le=60)  # 查询解析结果的间隔秒数
 
     max_parsed_bytes: int = Field(default=20 * 1024 * 1024, ge=1)  # 解析结果读取上限，默认 20 MiB
+
+    chunk_size: int = Field(default=1000, ge=1, le=10000)  # 每个检索片段的字符上限，非 Token 数
+    chunk_overlap: int = Field(default=150, ge=0)  # 相邻片段的目标重叠字符数，必须小于片段长度
+    parent_chunk_size: int = Field(default=3000, ge=1, le=20000)  # 父片段最大字符数
 
     embedding_provider: Literal["bailian", "ollama"] = "bailian"  # 向量服务来源，客户端接入时使用
     embedding_api_base: AnyHttpUrl | None = None  # 百炼向量接口地址
@@ -121,15 +134,24 @@ class Settings(BaseSettings):
     )  # 集合前缀，后续按向量配置区分
     milvus_timeout_seconds: int = Field(default=10, ge=1, le=120)  # 单次操作超时秒数
 
+    rag_context_max_chars: int = Field(default=12000, ge=1, le=100000)  # 参考正文总字符上限
+
     @field_validator("embedding_api_base", "llm_api_base", mode="before")
     @classmethod
     def normalize_optional_model_url(cls, value: object) -> object:
         return None if isinstance(value, str) and not value.strip() else value  # 空配置表示尚未接入
 
+    @model_validator(mode="after")
+    def validate_chunking(self) -> Self:
+        if self.chunk_overlap >= self.chunk_size:
+            raise ValueError("切分重叠字符数必须小于片段长度")
+        return self  # 启动时拒绝无效组合，避免任务运行后才失败
+
     @field_validator("storage_root")
     @classmethod
     def resolve_storage_root(cls, value: Path) -> Path:
         return resolve_project_path(value)  # 配置加载时转换为完整路径
+
 
     model_config = SettingsConfigDict(
         env_file=BACKEND_DIR / ".env",

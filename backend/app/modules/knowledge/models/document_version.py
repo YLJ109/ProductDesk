@@ -35,6 +35,9 @@ class DocumentVersion(Base):
 
     parsed_object_key: Mapped[str | None] = mapped_column(String(500), nullable=True)  # 解析结果
 
+    chunked_object_key: Mapped[str | None] = mapped_column(String(500), nullable=True)  # 切分结果文件的存储标识
+    chunking_profile: Mapped[str | None] = mapped_column(String(200), nullable=True)  # 生成该结果时实际使用的切分规则
+
     parser_version: Mapped[str | None] = mapped_column(
         String(100), nullable=True
     )  # 解析器名称和版本；尚未选择解析器时为空

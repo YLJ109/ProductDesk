@@ -116,6 +116,7 @@ def product_error(request: Request, exc: BusinessError) -> JSONResponse:
 
 
 def register_exception_handlers(app: FastAPI) -> None:
+    """按业务分组注册异常，HTTP 响应由对应处理函数生成。"""
     for exception in (
         HumanChallengeRateLimitError,
         HumanChallengeInvalidError,
@@ -135,20 +136,24 @@ def register_exception_handlers(app: FastAPI) -> None:
     for exception in (ProductNotFoundError, ProductSkuConflictError, ProductVersionConflictError):
         app.add_exception_handler(exception, product_error)
 
-    # 以下两行与 for 对齐，不放进循环。
-    app.add_exception_handler(WorkspaceNotFoundError, workspace_error)
-    app.add_exception_handler(WorkspacePermissionError, workspace_error)
-    app.add_exception_handler(InvitationInvalidError, invitation_error)
-    app.add_exception_handler(InvitationEmailMismatchError, invitation_error)
-    app.add_exception_handler(WorkspaceMemberAlreadyExistsError, invitation_error)
-    app.add_exception_handler(WorkspaceMemberNotFoundError, workspace_error)
-    app.add_exception_handler(WorkspaceOwnerProtectedError, workspace_error)
-    app.add_exception_handler(KnowledgeBaseNotFoundError, document_error)
-    app.add_exception_handler(DocumentNotFoundError, document_error)
-    app.add_exception_handler(DocumentPreviewNotReadyError, document_error)
-    app.add_exception_handler(UploadValidationError, document_error)
-    app.add_exception_handler(UploadTooLargeError, document_error)
-    app.add_exception_handler(FileStorageError, document_error)
+    for exception in (
+        WorkspaceNotFoundError,
+        WorkspacePermissionError,
+        WorkspaceMemberNotFoundError,
+        WorkspaceOwnerProtectedError,
+    ):
+        app.add_exception_handler(exception, workspace_error)
+    for exception in (InvitationInvalidError, InvitationEmailMismatchError, WorkspaceMemberAlreadyExistsError):
+        app.add_exception_handler(exception, invitation_error)
+    for exception in (
+        KnowledgeBaseNotFoundError,
+        DocumentNotFoundError,
+        DocumentPreviewNotReadyError,
+        UploadValidationError,
+        UploadTooLargeError,
+        FileStorageError,
+    ):
+        app.add_exception_handler(exception, document_error)
     app.add_exception_handler(JobNotFoundError, job_error)
     app.add_exception_handler(JobRetryConflictError, job_retry_error)
 

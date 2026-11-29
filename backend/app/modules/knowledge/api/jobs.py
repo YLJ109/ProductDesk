@@ -42,3 +42,22 @@ def get_parse_job_for_version(
     return job_service.get_parse_job_for_version(
         session, workspace_id=workspace_id, version_id=version_id, user_id=current_user.id
     )
+
+@router.get("/by-version/{version_id}/index", response_model=JobRead, summary="查询文档版本的索引任务")
+def get_index_job_for_version(
+    workspace_id: UUID, version_id: UUID, session: SessionDep, current_user: CurrentUserDep, response: Response
+) -> JobRead:
+    response.headers["Cache-Control"] = "no-store"
+    return job_service.get_index_job_for_version(
+        session, workspace_id=workspace_id, version_id=version_id, user_id=current_user.id
+    )
+
+
+@router.post("/{job_id}/retry-index", response_model=JobRead, status_code=202, summary="重试失败的索引任务")
+def retry_index_job(
+    workspace_id: UUID, job_id: UUID, session: SessionDep, current_user: CurrentUserDep, response: Response
+) -> JobRead:
+    response.headers["Cache-Control"] = "no-store"
+    return job_service.retry_index_job(
+        session, workspace_id=workspace_id, job_id=job_id, user_id=current_user.id
+    )

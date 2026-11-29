@@ -22,12 +22,9 @@ from app.modules.workspaces.schemas.workspace import (
 
 def create_workspace(session: Session, data: WorkspaceCreate, *, owner_id: UUID) -> WorkspaceRead:
     """创建空间及所有者成员，任一步失败则整体回滚。"""
-    # 开启事务：全部成功后提交；任何一步发生异常则整体回滚。
     with session.begin():
-        # 根据所有者编号查询用户；找到返回用户对象，找不到返回 None
         owner = user_repository.get_user_by_id(session, owner_id)
 
-        # 用户不存在，或者账号不是启用状态时，拒绝创建空间。
         if owner is None or owner.status != "active":
             raise AccountUnavailableError(f"用户 {owner_id} 不存在或已被禁用")
 
@@ -37,34 +34,27 @@ def create_workspace(session: Session, data: WorkspaceCreate, *, owner_id: UUID)
         # 创建成员关系：将所有者加入刚创建的空间，仓储函数内部将角色固定为 owner。
         workspace_repository.create_owner_membership(session, workspace_id=workspace.id, user_id=owner_id)
 
-        # 将数据库模型转换成 WorkspaceRead 响应对象，同时检查字段是否符合响应要求。
         result = WorkspaceRead.model_validate(workspace)
 
-    # 离开 with 时已成功提交事务，再返回响应对象。
     return result
 
 
 def list_workspaces(session: Session, *, user_id: UUID) -> list[WorkspaceRead]:
     """返回当前用户有效加入的工作空间。"""
 
-    # 查询用户加入的启用空间；仓储层已过滤无效成员关系。
     workspaces = workspace_repository.list_workspaces_for_user(session, user_id=user_id)
 
-    # 将每个数据库对象转换成接口响应对象。
     return [WorkspaceRead.model_validate(workspace) for workspace in workspaces]
 
 
 def require_workspace_member(session: Session, *, workspace_id: UUID, user_id: UUID) -> Membership:
     """要求用户是启用空间中的有效成员。"""
 
-    # 根据空间编号和用户编号，查找有效成员关系。
     membership = workspace_repository.get_active_membership(session, workspace_id=workspace_id, user_id=user_id)
 
-    # 找不到有效成员关系时，拒绝继续访问。
     if membership is None:
         raise WorkspaceNotFoundError("工作空间不存在或不可访问")
 
-    # 返回成员对象，供后续读取角色。
     return membership
 
 
@@ -133,28 +123,23 @@ def update_member_role(
             user_id=target_user_id, email=user.email, role=data.role, created_at=target.created_at
         )
 
-    return result  # 事务提交成功后返回更新结果
+    return result
 
 
 def remove_member(session: Session, *, workspace_id: UUID, user_id: UUID, target_user_id: UUID) -> None:
     """按管理权限移除成员，禁止移除所有者。"""
 
     # user_id：当前操作者；target_user_id：要移除的成员。
-    with session.begin():  # 全部成功才提交，任何异常都会回滚
-        workspace = workspace_repository.get_workspace_for_update(
-            session, workspace_id=workspace_id
-        )  # 锁定空间，与邀请、角色修改使用相同的锁定顺序
+    with session.begin():
+        # 与邀请、角色修改保持一致，先锁空间，再检查权限。
+        workspace = workspace_repository.get_workspace_for_update(session, workspace_id=workspace_id)
 
         if workspace is None or workspace.status != "active":
             raise WorkspaceNotFoundError("工作空间不存在或不可访问")
 
-        operator = require_workspace_manager(
-            session, workspace_id=workspace_id, user_id=user_id
-        )  # 操作者必须是有效的所有者或管理员
+        operator = require_workspace_manager(session, workspace_id=workspace_id, user_id=user_id)
 
-        target = workspace_repository.get_active_membership(
-            session, workspace_id=workspace_id, user_id=target_user_id
-        )  # 查询当前空间内要移除的有效成员
+        target = workspace_repository.get_active_membership(session, workspace_id=workspace_id, user_id=target_user_id)
 
         if target is None:
             raise WorkspaceMemberNotFoundError("目标成员不存在或已被移除")
@@ -169,9 +154,8 @@ def remove_member(session: Session, *, workspace_id: UUID, user_id: UUID, target
         if not is_owner and not (operator.role == "admin" and target.role == "member"):
             raise WorkspacePermissionError("只有所有者能移除管理员，管理员只能移除普通成员")
 
-        removed_id = workspace_repository.remove_member(
-            session, workspace_id=workspace_id, user_id=target_user_id
-        )  # 将成员状态改成 removed，不删除用户账号
+        # 只将成员关系标记为 removed，不删除用户账号。
+        removed_id = workspace_repository.remove_member(session, workspace_id=workspace_id, user_id=target_user_id)
 
         if removed_id is None:
             raise WorkspaceMemberNotFoundError("目标成员不存在或已被移除")

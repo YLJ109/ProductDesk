@@ -12,6 +12,7 @@ from app.modules.knowledge.exceptions import (
     KnowledgeBaseNotFoundError,
 )
 from app.modules.knowledge.services import document as service
+from app.modules.knowledge.services import knowledge_base as base_service
 from app.modules.workspaces.exceptions import WorkspaceNotFoundError
 
 
@@ -24,9 +25,9 @@ class DocumentPreviewTests(unittest.TestCase):
         self.inside_transaction = False
         self.session.begin.return_value.__enter__.side_effect = lambda: setattr(self, "inside_transaction", True)
         self.session.begin.return_value.__exit__.side_effect = lambda *args: setattr(self, "inside_transaction", False)
-        self.member = self.mock(service, "require_workspace_member", SimpleNamespace(role="member"))
+        self.member = self.mock(base_service, "require_workspace_member", SimpleNamespace(role="member"))
         self.base = self.mock(
-            service.knowledge_base_repository, "get_knowledge_base", SimpleNamespace(visibility="members")
+            base_service.knowledge_base_repository, "get_knowledge_base", SimpleNamespace(visibility="members")
         )
         self.document = self.mock(
             service.document_repository,
@@ -105,11 +106,16 @@ class DocumentPreviewTests(unittest.TestCase):
         self.read.assert_not_called()
 
     def test_not_ready(self):
-        for status, key in (("uploaded", "server-key"), ("failed", "server-key"), ("parsing", None)):
+        for status, key in (("uploaded", "server-key"), ("failed", None), ("parsing", None)):
             self.version.return_value.status, self.version.return_value.parsed_object_key = status, key
             with self.assertRaises(DocumentPreviewNotReadyError):
                 self.preview()
         self.read.assert_not_called()
+
+    def test_index_failure_keeps_valid_preview(self):
+        self.version.return_value.status = "failed"
+        result = self.preview()
+        self.assertEqual(result.content.blocks[0].text, "manual")
 
     def test_invalid_content(self):
         for raw in (b"not-json", b"{}", b'{"parser_version":"other","blocks":[{"text":"manual"}]}'):

@@ -70,7 +70,7 @@ def main() -> None:
     import uvicorn
 
     # 使用模块路径加载应用，支持代码修改后自动重启。
-    uvicorn.run("app.main:app", host="127.0.0.1", port=8000, reload=True, log_config=None, access_log=False)
+    uvicorn.run("app.main:app", host="127.0.0.1", port=8000, reload=True, log_config=None, access_log=False, proxy_headers=False)
 
 
 if __name__ == "__main__":

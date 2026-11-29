@@ -17,6 +17,7 @@ from app.modules.knowledge.models.document import Document
 from app.modules.knowledge.models.document_version import DocumentVersion
 from app.modules.knowledge.models.job import Job
 from app.modules.knowledge.models.knowledge_base import KnowledgeBase
+from app.modules.knowledge.repositories import job as job_repository
 from app.modules.knowledge.services.processing import (
     complete_parse_job,
     fail_parse_job,
@@ -40,6 +41,7 @@ def main() -> None:
         "failure_rollback",
         "pipeline",
         "invalid_text",
+        "index_failure",
     )
     versions = {name: uuid4() for name in names}
     jobs = {name: uuid4() for name in names}
@@ -169,6 +171,47 @@ def main() -> None:
             check(not finish("normal"), "重复完成被拒绝")
             check(state("normal") == snapshot, "重复完成不会覆盖已有产物")
             with session_factory() as session:
+                index_id = job_repository.get_queued_index_job_id(
+                    session, workspace_id=workspace_id, parse_job_id=jobs["normal"]
+                )
+                check(index_id is not None, "解析完成后自动创建排队中的索引任务")
+                index_job = session.get(Job, index_id)
+                check(
+                    index_job.document_version_id == versions["normal"] and index_job.type == "index_document",
+                    "索引任务关联正确版本",
+                )
+                check(
+                    job_repository.get_queued_index_job_id(session, workspace_id=uuid4(), parse_job_id=jobs["normal"])
+                    is None,
+                    "跨空间不能取得待投递索引任务",
+                )
+                check(
+                    job_repository.get_queued_index_job_id(session, workspace_id=workspace_id, parse_job_id=index_id)
+                    is None,
+                    "索引任务不能充当解析任务查询入口",
+                )
+                index_job.status = "running"
+                session.flush()
+                check(
+                    job_repository.get_queued_index_job_id(
+                        session, workspace_id=workspace_id, parse_job_id=jobs["normal"]
+                    )
+                    is None,
+                    "已运行的索引任务不再投递",
+                )
+
+            check(start("index_failure") == 1, "准备索引任务创建失败场景")
+            with patch.object(job_repository, "create_index_job", side_effect=RuntimeError("模拟索引任务创建失败")):
+                try:
+                    finish("index_failure")
+                except RuntimeError:
+                    check(
+                        state("index_failure") == ("running", 1, 0, "parsing", None),
+                        "索引创建失败时，解析完成与正文关联一起回滚",
+                    )
+                else:
+                    raise AssertionError("索引创建失败应向外传播")
+            with session_factory() as session:
                 check(
                     get_parse_job_input(session, workspace_id=workspace_id, job_id=jobs["normal"], attempt=1) is None,
                     "已完成任务不能再次取得解析输入",
@@ -244,7 +287,7 @@ def main() -> None:
                 raise AssertionError("已有产物的版本不能标记解析失败")
             with TemporaryDirectory(prefix="productdesk-pipeline-") as temp:
                 root = Path(temp)
-                settings = SimpleNamespace(storage_root=root, max_upload_bytes=1024)
+                settings = SimpleNamespace(storage_root=root, max_upload_bytes=1024, max_parsed_bytes=2048)
                 content = "# 产品说明\n安装步骤：连接电源。".encode("utf-8")
                 with session_factory() as session:
                     source_keys = {

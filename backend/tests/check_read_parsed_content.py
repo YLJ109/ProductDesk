@@ -52,9 +52,19 @@ class ReadParsedContentTests(unittest.TestCase):
             self.key.replace("/", "\\"),
             self.key + "/../x",
             "parsed/invalid/result.json",
+            self.key.replace("parsed/", "chunks/"),
         ):
             with self.subTest(key=key), self.assertRaises(FileStorageError):
                 storage.read_parsed_content(key)
+
+    def test_reject_other_namespace_without_deleting_file(self):
+        key = self.key.replace("parsed/", "chunks/")
+        target = self.root / key
+        target.parent.mkdir(parents=True)
+        target.write_bytes(b"keep")
+        with self.assertRaises(FileStorageError):
+            storage.delete_parsed_content(key)
+        self.assertEqual(target.read_bytes(), b"keep")
 
     def test_open_error(self):
         self.target.write_bytes(b"result")

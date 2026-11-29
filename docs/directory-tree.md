@@ -101,7 +101,10 @@ backend/
 │   │   ├── rag/
 │   │   │   ├── exceptions.py
 │   │   │   ├── schemas.py
-│   │   │   └── text_parser.py
+│   │   │   ├── parser.py
+│   │   │   ├── mineru_client.py
+│   │   │   ├── chunker.py
+│   │   │   └── embeddings.py
 │   │   └── workspaces/
 │   │       ├── api/
 │   │       │   ├── invitations.py

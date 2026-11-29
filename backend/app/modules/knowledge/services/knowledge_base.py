@@ -2,9 +2,24 @@ from uuid import UUID  # 空间编号、用户编号的类型
 
 from sqlalchemy.orm import Session  # 数据库会话
 
+from app.modules.knowledge.exceptions import KnowledgeBaseNotFoundError
 from app.modules.knowledge.repositories import knowledge_base as knowledge_base_repository
 from app.modules.knowledge.schemas.knowledge_base import KnowledgeBaseCreate, KnowledgeBaseRead
 from app.modules.workspaces.services.workspace import require_workspace_manager, require_workspace_member
+
+
+def require_readable_knowledge_base(
+    session: Session, *, workspace_id: UUID, knowledge_base_id: UUID, user_id: UUID
+) -> None:
+    """检查成员及知识库可见范围，事务由调用方管理。"""
+    membership = require_workspace_member(session, workspace_id=workspace_id, user_id=user_id)
+    knowledge_base = knowledge_base_repository.get_knowledge_base(
+        session, workspace_id=workspace_id, knowledge_base_id=knowledge_base_id
+    )
+    if knowledge_base is None:
+        raise KnowledgeBaseNotFoundError("知识库不存在或不可访问")
+    if knowledge_base.visibility == "managers" and membership.role not in ("owner", "admin"):
+        raise KnowledgeBaseNotFoundError("知识库不存在或不可访问")
 
 
 def create_knowledge_base(

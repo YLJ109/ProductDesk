@@ -8,6 +8,7 @@ from uuid import uuid4
 
 from app.modules.knowledge.exceptions import DocumentNotFoundError, KnowledgeBaseNotFoundError
 from app.modules.knowledge.services import document as service
+from app.modules.knowledge.services import knowledge_base as base_service
 from app.modules.workspaces.exceptions import WorkspaceNotFoundError
 
 
@@ -15,9 +16,9 @@ class DocumentVersionsTests(unittest.TestCase):
     def setUp(self):
         self.ids = {name: uuid4() for name in ("workspace_id", "knowledge_base_id", "document_id", "user_id")}
         self.session = MagicMock()
-        self.member = self.replace(service, "require_workspace_member", SimpleNamespace(role="member"))
+        self.member = self.replace(base_service, "require_workspace_member", SimpleNamespace(role="member"))
         self.base = self.replace(
-            service.knowledge_base_repository, "get_knowledge_base", SimpleNamespace(visibility="members")
+            base_service.knowledge_base_repository, "get_knowledge_base", SimpleNamespace(visibility="members")
         )
         self.document = self.replace(
             service.document_repository,

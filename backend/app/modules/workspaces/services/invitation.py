@@ -1,3 +1,4 @@
+import re  # 标准库正则表达式，用于校验邀请凭证格式
 from datetime import UTC, datetime, timedelta  # UTC 时间、当前时间、时间间隔
 from uuid import UUID  # 空间和用户编号
 
@@ -24,7 +25,7 @@ from app.modules.workspaces.services.workspace import require_workspace_manager 
 def create_invitation(
     session: Session, data: InvitationCreate, *, workspace_id: UUID, user_id: UUID
 ) -> tuple[InvitationRead, str]:
-    """创建邀请。"""
+    """保存邀请并返回响应与原始凭证；邮件在事务提交后发送。"""
 
     with session.begin():
         # 同一个空间的成员管理操作，先取得同一把空间锁。
@@ -75,10 +76,8 @@ def create_invitation(
 def accept_invitation(session: Session, token: str, *, user_id: UUID) -> InvitationRead:
     """接受邀请，在同一事务中建立成员关系并记录接受时间。"""
 
-    # 原始凭证由 token_urlsafe(32) 生成，长度为 43，字符只能是字母、数字、下划线或横线。
-    if len(token) != 43 or any(
-        char not in "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_" for char in token
-    ):
+    # token_urlsafe(32) 生成 43 位凭证，只允许 ASCII 字母、数字、下划线和横线。
+    if re.fullmatch(r"[A-Za-z0-9_-]{43}", token) is None:
         raise InvitationInvalidError("邀请已失效")
 
     digest = invitation_token_digest(token)  # 根据链接中的凭证计算摘要
@@ -154,7 +153,6 @@ def send_invitation(session: Session, data: InvitationCreate, *, workspace_id: U
     # 函数成功返回时，邀请记录已经提交到数据库。
     invitation, token = create_invitation(session, data, workspace_id=workspace_id, user_id=user_id)
 
-    # 去掉地址末尾的斜杠，避免拼接后出现两个斜杠。
     base_url = str(get_settings().frontend_base_url).rstrip("/")
 
     # 这是前端确认页面的地址，不是直接执行接受操作的后端接口。

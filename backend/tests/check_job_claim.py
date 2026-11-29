@@ -1,6 +1,7 @@
 """任务领取验证：真实 PostgreSQL、随机测试记录，最终按编号清理；不启动 Worker。"""
 
 from concurrent.futures import ThreadPoolExecutor
+from datetime import UTC, datetime, timedelta
 from threading import Barrier
 from uuid import uuid4
 
@@ -17,6 +18,8 @@ from app.modules.knowledge.repositories.job import (
     claim_parse_job,
     fail_parse_job,
     heartbeat_parse_job,
+    list_queued_parse_jobs,
+    reserve_parse_job_dispatch,
     succeed_parse_job,
 )
 from app.modules.products.models.product import Product  # noqa: F401  # 注册文档外键目标
@@ -75,6 +78,19 @@ def main() -> None:
                         status=state,
                     )
                 )
+
+        cutoff = datetime.now(UTC) - timedelta(seconds=300)
+        with Session(engine) as session, session.begin():
+            row = session.get(Job, jobs["normal"])
+            row.updated_at = cutoff - timedelta(seconds=1)
+        with Session(engine) as session, session.begin():
+            candidates = list_queued_parse_jobs(session, cutoff=cutoff)
+            check(jobs["normal"] in {job.id for job in candidates}, "旧排队任务可被补投扫描找到")
+            check(reserve_parse_job_dispatch(session, workspace_id=wid, job_id=jobs["normal"], cutoff=cutoff), "首次补投预留成功")
+            check(not reserve_parse_job_dispatch(session, workspace_id=wid, job_id=jobs["normal"], cutoff=cutoff), "同一窗口不能重复预留补投")
+        with Session(engine) as session:
+            candidates = list_queued_parse_jobs(session, cutoff=cutoff)
+            check(jobs["normal"] not in {job.id for job in candidates}, "补投后等待新的时间窗口，避免挤占后续任务")
 
         check(claim("normal", uuid4()) is None, "错误空间不能领取任务")
         with Session(engine) as session, session.begin():

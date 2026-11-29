@@ -16,3 +16,17 @@ export async function retryParseJob(workspaceId: string, jobId: string): Promise
   )
   return response.data
 }
+
+// 查询当前版本的索引任务。
+export async function getIndexJobForVersion(workspaceId: string, versionId: string): Promise<JobRead> {
+  const path = `/workspaces/${encodeURIComponent(workspaceId)}/jobs/by-version/${encodeURIComponent(versionId)}/index`
+  const response = await http.get<JobRead>(path)
+  return response.data
+}
+
+// 重试失败索引，统一请求工具负责附带 CSRF。
+export async function retryIndexJob(workspaceId: string, jobId: string): Promise<JobRead> {
+  const path = `/workspaces/${encodeURIComponent(workspaceId)}/jobs/${encodeURIComponent(jobId)}/retry-index`
+  const response = await http.post<JobRead>(path)
+  return response.data
+}

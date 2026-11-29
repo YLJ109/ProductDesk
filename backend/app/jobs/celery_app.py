@@ -17,11 +17,15 @@ celery_app.conf.update(
     accept_content=["json"],
     task_ignore_result=True,
     worker_prefetch_multiplier=1,
+    task_annotations={"knowledge.parse_document": {"time_limit": settings.parse_task_time_limit_seconds}},
+    worker_max_memory_per_child=settings.parse_worker_max_memory_kb,
+    worker_max_tasks_per_child=20,
     broker_connection_retry_on_startup=True,
     timezone="UTC",
     enable_utc=True,
     task_routes={
-        "knowledge.expire_parse_jobs": {"queue": f"{settings.celery_queue_name}.maintenance"}
+        "knowledge.expire_parse_jobs": {"queue": f"{settings.celery_queue_name}.maintenance"},
+        "knowledge.redispatch_parse_jobs": {"queue": f"{settings.celery_queue_name}.maintenance"}
     },  # 维护任务与解析任务隔离，避免被阻塞的解析占住扫描执行者
     beat_schedule={
         "expire-stale-parse-jobs": {
@@ -33,6 +37,14 @@ celery_app.conf.update(
     if settings.parse_expiry_enabled
     else {},
 )
+
+
+if settings.parse_redispatch_enabled:
+    celery_app.conf.beat_schedule["redispatch-queued-parse-jobs"] = {
+        "task": "knowledge.redispatch_parse_jobs",
+        "schedule": settings.parse_redispatch_interval_seconds,
+        "options": {"expires": settings.parse_redispatch_interval_seconds},
+    }
 
 
 @setup_logging.connect
