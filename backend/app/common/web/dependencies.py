@@ -8,10 +8,10 @@ from redis import Redis
 from redis.exceptions import RedisError
 from sqlalchemy.orm import Session
 
-from app.modules.auth.exceptions import LoginRequiredError
 from app.core.config import get_settings
-from app.db.session import get_db
 from app.core.redis_client import redis_client
+from app.db.session import get_db
+from app.modules.auth.exceptions import LoginRequiredError
 from app.modules.auth.schemas.auth import CurrentUserResponse
 from app.modules.auth.services import session as session_service
 

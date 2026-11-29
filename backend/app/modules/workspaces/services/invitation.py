@@ -3,24 +3,27 @@ from uuid import UUID  # 空间和用户编号
 
 from sqlalchemy.orm import Session  # 数据库会话
 
-from app.core.config import get_settings  # 读取邀请有效期
 from app.common.utils.security import generate_invitation_token, invitation_token_digest
-from app.modules.workspaces.exceptions import WorkspacePermissionError
+from app.core.config import get_settings  # 读取邀请有效期
+from app.integrations import email as mailer
+from app.modules.auth.exceptions import AccountUnavailableError
+from app.modules.auth.repositories import user as user_repository  # 根据邮箱查询账号
+from app.modules.workspaces.exceptions import (
+    InvitationEmailMismatchError,
+    InvitationInvalidError,
+    WorkspaceMemberAlreadyExistsError,
+    WorkspaceNotFoundError,
+    WorkspacePermissionError,
+)
 from app.modules.workspaces.repositories import invitation as invitation_repository  # 邀请数据库操作
+from app.modules.workspaces.repositories import workspace as workspace_repository  # 查询有效成员关系
 from app.modules.workspaces.schemas.invitation import InvitationCreate, InvitationRead
 from app.modules.workspaces.services.workspace import require_workspace_manager  # 检查空间管理权限
-from app.modules.workspaces.exceptions import WorkspaceMemberAlreadyExistsError
-from app.modules.auth.repositories import user as user_repository  # 根据邮箱查询账号
-from app.modules.workspaces.repositories import workspace as workspace_repository  # 查询有效成员关系
-from app.modules.auth.exceptions import AccountUnavailableError
-from app.modules.workspaces.exceptions import InvitationInvalidError
-from app.modules.workspaces.exceptions import InvitationEmailMismatchError
-from app.integrations import email as mailer
-from app.modules.workspaces.exceptions import WorkspaceNotFoundError
 
 
-def create_invitation(session: Session, data: InvitationCreate,*,workspace_id: UUID,
-                      user_id: UUID) -> tuple[InvitationRead,str]:
+def create_invitation(
+    session: Session, data: InvitationCreate, *, workspace_id: UUID, user_id: UUID
+) -> tuple[InvitationRead, str]:
     """创建邀请。"""
 
     with session.begin():
@@ -43,9 +46,7 @@ def create_invitation(session: Session, data: InvitationCreate,*,workspace_id: U
 
         if invited_user is not None:
             membership = workspace_repository.get_active_membership(
-                session,
-                workspace_id=workspace_id,
-                user_id=invited_user.id,
+                session, workspace_id=workspace_id, user_id=invited_user.id
             )
 
             if membership is not None:
@@ -63,7 +64,7 @@ def create_invitation(session: Session, data: InvitationCreate,*,workspace_id: U
             role=data.role,
             token_digest=digest,
             invited_by=user_id,
-            expires_at=expires_at
+            expires_at=expires_at,
         )
 
         result = InvitationRead.model_validate(invitation)
@@ -75,7 +76,9 @@ def accept_invitation(session: Session, token: str, *, user_id: UUID) -> Invitat
     """接受邀请，在同一事务中建立成员关系并记录接受时间。"""
 
     # 原始凭证由 token_urlsafe(32) 生成，长度为 43，字符只能是字母、数字、下划线或横线。
-    if len(token) != 43 or any(char not in "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_" for char in token):
+    if len(token) != 43 or any(
+        char not in "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_" for char in token
+    ):
         raise InvitationInvalidError("邀请已失效")
 
     digest = invitation_token_digest(token)  # 根据链接中的凭证计算摘要
@@ -116,9 +119,7 @@ def accept_invitation(session: Session, token: str, *, user_id: UUID) -> Invitat
 
         # 重新检查邀请人的成员资格，同时确认空间仍处于启用状态。
         inviter = workspace_repository.get_active_membership(
-            session,
-            workspace_id=invitation.workspace_id,
-            user_id=invitation.invited_by,
+            session, workspace_id=invitation.workspace_id, user_id=invitation.invited_by
         )
 
         if inviter is None or inviter.role not in ("owner", "admin"):
@@ -133,10 +134,7 @@ def accept_invitation(session: Session, token: str, *, user_id: UUID) -> Invitat
             raise InvitationInvalidError("邀请已失效")
 
         member_id = workspace_repository.create_or_restore_member(
-            session,
-            workspace_id=invitation.workspace_id,
-            user_id=user.id,
-            role=invitation.role,
+            session, workspace_id=invitation.workspace_id, user_id=user.id, role=invitation.role
         )
 
         if member_id is None:
@@ -149,16 +147,12 @@ def accept_invitation(session: Session, token: str, *, user_id: UUID) -> Invitat
 
     return result  # 成员关系和接受时间一起提交成功后返回
 
+
 def send_invitation(session: Session, data: InvitationCreate, *, workspace_id: UUID, user_id: UUID) -> InvitationRead:
     """保存邀请后发送邮件，只返回邀请信息。"""
 
     # 函数成功返回时，邀请记录已经提交到数据库。
-    invitation, token = create_invitation(
-        session,
-        data,
-        workspace_id=workspace_id,
-        user_id=user_id,
-    )
+    invitation, token = create_invitation(session, data, workspace_id=workspace_id, user_id=user_id)
 
     # 去掉地址末尾的斜杠，避免拼接后出现两个斜杠。
     base_url = str(get_settings().frontend_base_url).rstrip("/")
@@ -167,9 +161,7 @@ def send_invitation(session: Session, data: InvitationCreate, *, workspace_id: U
     invitation_url = f"{base_url}/invitations/{token}"
 
     mailer.send_workspace_invitation(
-        str(invitation.email),
-        invitation_url=invitation_url,
-        expires_at=invitation.expires_at,
+        str(invitation.email), invitation_url=invitation_url, expires_at=invitation.expires_at
     )
 
     return invitation  # 原始凭证只进入邮件，不放进接口响应

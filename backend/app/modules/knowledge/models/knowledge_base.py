@@ -14,8 +14,7 @@ class KnowledgeBase(Base):
 
     __table_args__ = (
         CheckConstraint(
-            "visibility IN ('workspace', 'managers')",
-            name="ck_knowledge_bases_visibility",
+            "visibility IN ('workspace', 'managers')", name="ck_knowledge_bases_visibility"
         ),  # 数据库只允许这两种可见范围
     )
 

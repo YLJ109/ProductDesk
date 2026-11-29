@@ -2,11 +2,11 @@ import codecs  # 分块解码文本，处理跨数据块的中文字符
 from pathlib import PurePosixPath
 from typing import BinaryIO  # 二进制文件对象
 
-from app.core.config import get_settings
-from app.modules.knowledge.exceptions import UploadTooLargeError
-from app.modules.knowledge.exceptions import UploadValidationError
 from pypdf import PdfReader  # 读取 PDF 结构和页数
 from pypdf.errors import PyPdfError  # PDF 解析异常
+
+from app.core.config import get_settings
+from app.modules.knowledge.exceptions import UploadTooLargeError, UploadValidationError
 
 
 def normalize_upload_filename(filename: str | None) -> str:
@@ -16,16 +16,17 @@ def normalize_upload_filename(filename: str | None) -> str:
 
     name = PurePosixPath(filename.replace("\\", "/")).name.strip()
 
-    if name in ("",".",".."):
+    if name in ("", ".", ".."):
         raise UploadValidationError("文件名无效")
 
     if len(name) > 255:
         raise UploadValidationError("文件名过长,不能超过255个字符")
 
-    if any(ord(char)<32 or ord(char)==127 for char in name):
+    if any(ord(char) < 32 or ord(char) == 127 for char in name):
         raise UploadValidationError("文件名包含无效字符")
 
     return name
+
 
 def validate_upload_extension(filename: str) -> str:
     """检查整理后的文件名，返回小写扩展名。"""
@@ -36,6 +37,7 @@ def validate_upload_extension(filename: str) -> str:
         raise UploadValidationError("仅支持 TXT、Markdown 和 PDF 文件")
 
     return suffix
+
 
 def validate_text_upload(source: BinaryIO) -> None:
     """检查 TXT、Markdown 是否为非空 UTF-8 文本，不保存文件。"""
@@ -74,6 +76,7 @@ def validate_text_upload(source: BinaryIO) -> None:
     finally:
         source.seek(0)  # 检查结束后回到开头，供后续保存使用
 
+
 def validate_pdf_upload(source: BinaryIO) -> int:
     """检查 PDF 大小、结构和页数，返回总页数。"""
 
@@ -106,16 +109,12 @@ def validate_pdf_upload(source: BinaryIO) -> int:
             raise UploadValidationError("PDF 不能为空白页数文件")
 
         if page_count > settings.max_pdf_pages:
-            raise UploadValidationError(
-                f"PDF 页数不能超过 {settings.max_pdf_pages} 页"
-            )
+            raise UploadValidationError(f"PDF 页数不能超过 {settings.max_pdf_pages} 页")
 
         return page_count
 
     except PyPdfError:
-        raise UploadValidationError(
-            "PDF 文件损坏或结构不受支持，请重新导出后上传"
-        ) from None
+        raise UploadValidationError("PDF 文件损坏或结构不受支持，请重新导出后上传") from None
 
     finally:
         source.seek(0)  # 恢复到开头，后续保存时才能读取完整文件

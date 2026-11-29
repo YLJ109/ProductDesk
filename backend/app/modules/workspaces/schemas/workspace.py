@@ -6,17 +6,12 @@ from pydantic import BaseModel, ConfigDict, Field
 
 
 class WorkspaceCreate(BaseModel):
-
-    model_config = ConfigDict(
-        extra="forbid",
-        str_strip_whitespace=True
-    )
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
 
     name: str = Field(min_length=1, max_length=100)
 
 
 class WorkspaceRead(BaseModel):
-
     model_config = ConfigDict(from_attributes=True)
 
     id: UUID
@@ -26,6 +21,7 @@ class WorkspaceRead(BaseModel):
     created_at: datetime
     updated_at: datetime
 
+
 class WorkspaceMemberRead(BaseModel):
     """空间成员列表中的一条记录。"""
 
@@ -33,6 +29,7 @@ class WorkspaceMemberRead(BaseModel):
     email: str  # 用户邮箱，方便管理员识别成员
     role: Literal["owner", "admin", "member"]  # 所有者、管理员、普通成员
     created_at: datetime  # 成员关系的创建时间
+
 
 class WorkspaceMemberRoleUpdate(BaseModel):
     """修改空间成员角色时提交的数据。"""

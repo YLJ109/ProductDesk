@@ -5,7 +5,13 @@ from fastapi import APIRouter, Depends, Query, status
 
 from app.common.web.dependencies import SessionDep, require_current_user
 from app.modules.auth.schemas.auth import CurrentUserResponse
-from app.modules.products.schemas.product import ProductArchive, ProductCreate, ProductListResponse, ProductRead, ProductUpdate
+from app.modules.products.schemas.product import (
+    ProductArchive,
+    ProductCreate,
+    ProductListResponse,
+    ProductRead,
+    ProductUpdate,
+)
 from app.modules.products.services import product as product_service
 
 # 取得已验证的当前用户，不能由客户端指定操作者。
@@ -15,12 +21,16 @@ router = APIRouter(prefix="/workspaces/{workspace_id}/products", tags=["产品"]
 
 
 @router.post("", response_model=ProductRead, status_code=status.HTTP_201_CREATED, summary="新增产品")
-def create_product(workspace_id: UUID, data: ProductCreate, session: SessionDep, current_user: CurrentUserDep) -> ProductRead:
+def create_product(
+    workspace_id: UUID, data: ProductCreate, session: SessionDep, current_user: CurrentUserDep
+) -> ProductRead:
     return product_service.create_product(session, data, workspace_id=workspace_id, user_id=current_user.id)
 
 
 @router.get("/{product_id}", response_model=ProductRead, status_code=status.HTTP_200_OK, summary="按 ID 查询产品")
-def get_product_by_id(workspace_id: UUID, product_id: UUID, session: SessionDep, current_user: CurrentUserDep) -> ProductRead:
+def get_product_by_id(
+    workspace_id: UUID, product_id: UUID, session: SessionDep, current_user: CurrentUserDep
+) -> ProductRead:
     return product_service.get_product_by_id(session, product_id, workspace_id=workspace_id, user_id=current_user.id)
 
 
@@ -35,14 +45,27 @@ def list_products(
         Literal["active", "archived"] | None, Query(description="产品状态；不传则查询全部")
     ] = None,
 ) -> ProductListResponse:
-    return product_service.list_products(session, workspace_id=workspace_id, user_id=current_user.id, page=page, page_size=page_size, product_status=product_status)
+    return product_service.list_products(
+        session,
+        workspace_id=workspace_id,
+        user_id=current_user.id,
+        page=page,
+        page_size=page_size,
+        product_status=product_status,
+    )
 
 
 @router.put("/{product_id}", response_model=ProductRead, status_code=status.HTTP_200_OK, summary="编辑产品")
-def update_product(workspace_id: UUID, product_id: UUID, data: ProductUpdate, session: SessionDep, current_user: CurrentUserDep) -> ProductRead:
+def update_product(
+    workspace_id: UUID, product_id: UUID, data: ProductUpdate, session: SessionDep, current_user: CurrentUserDep
+) -> ProductRead:
     return product_service.update_product(session, product_id, data, workspace_id=workspace_id, user_id=current_user.id)
 
 
 @router.post("/{product_id}/archive", response_model=ProductRead, status_code=status.HTTP_200_OK, summary="归档产品")
-def archive_product(workspace_id: UUID, product_id: UUID, data: ProductArchive, session: SessionDep, current_user: CurrentUserDep) -> ProductRead:
-    return product_service.archive_product(session, product_id, data, workspace_id=workspace_id, user_id=current_user.id)
+def archive_product(
+    workspace_id: UUID, product_id: UUID, data: ProductArchive, session: SessionDep, current_user: CurrentUserDep
+) -> ProductRead:
+    return product_service.archive_product(
+        session, product_id, data, workspace_id=workspace_id, user_id=current_user.id
+    )

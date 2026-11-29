@@ -5,10 +5,6 @@ from sqlalchemy.orm import Session, sessionmaker
 
 from app.core.config import get_settings
 
-
-from app.db.base import Base
-
-
 settings = get_settings()
 
 database_url = URL.create(

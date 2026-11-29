@@ -11,19 +11,18 @@ from fastapi.testclient import TestClient
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from app.integrations import email as mailer
-from app.core.config import get_settings
-from app.db.session import engine
-from app.db.session import get_db
-from app.core.redis_client import redis_client
 from app.common.utils.security import hash_password, invitation_token_digest
+from app.core.config import get_settings
+from app.core.redis_client import redis_client
+from app.db.session import engine, get_db
+from app.integrations import email as mailer
 from app.integrations.exceptions import MailDeliveryError
 from app.main import app
+from app.modules.auth.models.user import User
+from app.modules.auth.repositories.sessions import create_session, delete_session, get_session
 from app.modules.workspaces.models.invitation import Invitation
 from app.modules.workspaces.models.membership import Membership
-from app.modules.auth.models.user import User
 from app.modules.workspaces.models.workspace import Workspace
-from app.modules.auth.repositories.sessions import create_session, delete_session, get_session
 
 
 def main() -> None:
@@ -55,7 +54,9 @@ def main() -> None:
 
             def count():
                 with db() as session:
-                    return session.scalar(select(func.count()).select_from(Invitation).where(Invitation.workspace_id.in_(spaces)))
+                    return session.scalar(
+                        select(func.count()).select_from(Invitation).where(Invitation.workspace_id.in_(spaces))
+                    )
 
             try:
                 with db() as session:
@@ -65,17 +66,36 @@ def main() -> None:
                             session.add(User(id=uid, email=emails[role], password_hash=hashed, status="active"))
                         session.flush()
                         for space in spaces:
-                            session.add(Workspace(id=space, name="发送邀请测试", owner_id=users["owner"], status="archived" if space == archived else "active"))
+                            session.add(
+                                Workspace(
+                                    id=space,
+                                    name="发送邀请测试",
+                                    owner_id=users["owner"],
+                                    status="archived" if space == archived else "active",
+                                )
+                            )
                         session.flush()
                         for role in ("owner", "admin", "member", "removed"):
-                            session.add(Membership(workspace_id=wid, user_id=users[role], role="member" if role == "removed" else role, status="removed" if role == "removed" else "active"))
+                            session.add(
+                                Membership(
+                                    workspace_id=wid,
+                                    user_id=users[role],
+                                    role="member" if role == "removed" else role,
+                                    status="removed" if role == "removed" else "active",
+                                )
+                            )
                         session.add(Membership(workspace_id=archived, user_id=users["owner"], role="owner"))
                 app.dependency_overrides[get_db] = isolated_db
                 for role, uid in users.items():
                     tokens[role] = create_session(redis_client, uid, 1, ttl_seconds=300)
 
                 # 邮件函数被替换；SMTP 额外拦截，防止误触真实发送。
-                with patch.object(mailer.smtplib, "SMTP_SSL", side_effect=AssertionError("禁止真实邮件")), patch.object(mailer, "send_workspace_invitation") as send, TestClient(app) as client:
+                with (
+                    patch.object(mailer.smtplib, "SMTP_SSL", side_effect=AssertionError("禁止真实邮件")),
+                    patch.object(mailer, "send_workspace_invitation") as send,
+                    TestClient(app) as client,
+                ):
+
                     def login(role):
                         client.cookies.clear()
                         client.headers.pop("X-CSRF-Token", None)
@@ -84,15 +104,23 @@ def main() -> None:
                             client.cookies.set(settings.session_cookie_name, tokens[role], path=settings.cookie_path)
                             stored = get_session(redis_client, tokens[role])
                             assert stored is not None
-                            client.headers.update({"Origin": settings.trusted_origins[0], "X-CSRF-Token": stored.csrf_token})
+                            client.headers.update(
+                                {"Origin": settings.trusted_origins[0], "X-CSRF-Token": stored.csrf_token}
+                            )
 
                     def post(data=None, space=wid):
-                        return client.post(f"/api/v1/workspaces/{space}/members", json=data if data is not None else {"email": f"new-{uuid4().hex}@example.com"})
+                        return client.post(
+                            f"/api/v1/workspaces/{space}/members",
+                            json=data if data is not None else {"email": f"new-{uuid4().hex}@example.com"},
+                        )
 
                     def reject(code, label, data=None, space=wid):
                         before, calls = count(), send.call_count
                         response = post(data, space)
-                        check(response.status_code == code and count() == before and send.call_count == calls, f"{label}，不写邀请、不发邮件（HTTP {response.status_code}）")
+                        check(
+                            response.status_code == code and count() == before and send.call_count == calls,
+                            f"{label}，不写邀请、不发邮件（HTTP {response.status_code}）",
+                        )
 
                     login(None)
                     reject(401, "未登录拒绝")
@@ -123,11 +151,17 @@ def main() -> None:
                     before, calls, start = count(), send.call_count, datetime.now(UTC)
                     response = post({"email": email})
                     end = datetime.now(UTC)
-                    check(response.status_code == 201 and count() == before + 1 and send.call_count == calls + 1, f"所有者创建邀请并调用邮件出口（HTTP {response.status_code}）")
+                    check(
+                        response.status_code == 201 and count() == before + 1 and send.call_count == calls + 1,
+                        f"所有者创建邀请并调用邮件出口（HTTP {response.status_code}）",
+                    )
                     body = response.json()
                     check(body["email"] == email.lower() and body["role"] == "member", "邮箱规范化且默认普通成员")
                     check(response.headers.get("Cache-Control") == "no-store", "成功响应禁止缓存")
-                    check(set(body) == {"id", "workspace_id", "email", "role", "expires_at", "accepted_at", "created_at"}, "响应不返回凭证或摘要字段")
+                    check(
+                        set(body) == {"id", "workspace_id", "email", "role", "expires_at", "accepted_at", "created_at"},
+                        "响应不返回凭证或摘要字段",
+                    )
                     call = send.call_args
                     prefix = str(settings.frontend_base_url).rstrip("/") + "/invitations/"
                     link = call.kwargs["invitation_url"]
@@ -136,8 +170,18 @@ def main() -> None:
                     check(len(raw_token) == 43 and raw_token not in response.text, "原始凭证只进入邮件链接")
                     with db() as session:
                         stored = session.get(Invitation, UUID(body["id"]))
-                        check(stored.token_digest == invitation_token_digest(raw_token) and stored.invited_by == users["owner"], "摘要匹配凭证，邀请人来自登录身份")
-                        check(start + timedelta(seconds=settings.invitation_ttl_seconds) <= stored.expires_at <= end + timedelta(seconds=settings.invitation_ttl_seconds) and call.kwargs["expires_at"] == stored.expires_at, "邮件与数据库有效期一致，按配置秒数计算")
+                        check(
+                            stored.token_digest == invitation_token_digest(raw_token)
+                            and stored.invited_by == users["owner"],
+                            "摘要匹配凭证，邀请人来自登录身份",
+                        )
+                        check(
+                            start + timedelta(seconds=settings.invitation_ttl_seconds)
+                            <= stored.expires_at
+                            <= end + timedelta(seconds=settings.invitation_ttl_seconds)
+                            and call.kwargs["expires_at"] == stored.expires_at,
+                            "邮件与数据库有效期一致，按配置秒数计算",
+                        )
                     response = post({"email": f"admin-{uuid4().hex}@example.com", "role": "admin"})
                     check(response.status_code == 201 and response.json()["role"] == "admin", "所有者可以邀请管理员")
                     login("admin")
@@ -145,18 +189,31 @@ def main() -> None:
                     login("owner")
                     check(post({"email": emails["removed"]}).status_code == 201, "已移除成员允许重新邀请")
                     with db() as session:
-                        check(session.get(Membership, (wid, users["removed"])).status == "removed", "邀请发送后不会提前恢复成员")
+                        check(
+                            session.get(Membership, (wid, users["removed"])).status == "removed",
+                            "邀请发送后不会提前恢复成员",
+                        )
 
                     failed_email = f"failed-{uuid4().hex}@example.com"
                     before = count()
                     send.side_effect = MailDeliveryError("模拟邮件失败")
                     response = post({"email": failed_email})
-                    check(response.status_code == 503 and "邀请已保存" in response.json()["detail"] and "验证码" not in response.json()["detail"], "邮件失败返回邀请专属 503 提示")
+                    check(
+                        response.status_code == 503
+                        and "邀请已保存" in response.json()["detail"]
+                        and "验证码" not in response.json()["detail"],
+                        "邮件失败返回邀请专属 503 提示",
+                    )
                     check(response.headers.get("Cache-Control") == "no-store", "邮件失败响应禁止缓存")
                     after = count()
                     with db() as session:
-                        failed = session.scalar(select(Invitation).where(Invitation.workspace_id == wid, Invitation.email == failed_email))
-                        check(after == before + 1 and failed is not None and failed.accepted_at is None, "邮件失败保留已保存的未接受邀请")
+                        failed = session.scalar(
+                            select(Invitation).where(Invitation.workspace_id == wid, Invitation.email == failed_email)
+                        )
+                        check(
+                            after == before + 1 and failed is not None and failed.accepted_at is None,
+                            "邮件失败保留已保存的未接受邀请",
+                        )
                     send.side_effect = None
                     check(post().status_code == 201, "邮件出口恢复后可以正常发送新邀请")
             finally:

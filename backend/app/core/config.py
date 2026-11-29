@@ -4,7 +4,9 @@ from typing import Literal
 
 from pydantic import AnyHttpUrl, Field, SecretStr, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
+
 from app.common.utils.paths import resolve_project_path
+
 BACKEND_DIR = Path(__file__).resolve().parents[2]  # backend 目录，移动模块后仍读取同一份 .env
 
 
@@ -75,6 +77,54 @@ class Settings(BaseSettings):
 
     celery_broker_url: SecretStr  # 任务队列的 Redis 地址，可能包含密码
     celery_queue_name: str = Field(min_length=1)  # 当前项目使用的队列名称
+    parse_expiry_enabled: bool = True  # Beat 是否定时投递超时扫描任务
+    parse_expiry_interval_seconds: int = Field(default=60, ge=10, le=3600)  # 扫描间隔秒数
+    parse_heartbeat_timeout_seconds: int = Field(default=1800, ge=600, le=604800)  # 无心跳超时秒数
+    parse_expiry_batch_size: int = Field(default=100, ge=1, le=500)  # 每次扫描最多处理条数
+
+    mineru_api_base: AnyHttpUrl = "https://mineru.net/api/v4"  # MinerU 接口基础地址
+    mineru_api_token: SecretStr = SecretStr("")  # 接口密钥，未配置时暂不支持 PDF
+    mineru_max_wait_seconds: int = Field(
+        default=600, ge=30, le=3600
+    )  # 轮询等待上限秒数，不含提交上传，无法中断阻塞请求
+    mineru_poll_interval_seconds: int = Field(default=5, ge=1, le=60)  # 查询解析结果的间隔秒数
+
+    max_parsed_bytes: int = Field(default=20 * 1024 * 1024, ge=1)  # 解析结果读取上限，默认 20 MiB
+
+    embedding_provider: Literal["bailian", "ollama"] = "bailian"  # 向量服务来源，客户端接入时使用
+    embedding_api_base: AnyHttpUrl | None = None  # 百炼向量接口地址
+    embedding_api_key: SecretStr = SecretStr("")  # 向量模型密钥，不写入日志
+    embedding_model: str = Field(default="text-embedding-v4", min_length=1)  # 云端向量模型名称
+    embedding_dimensions: int = Field(default=1024, ge=1)  # 向量维度，须与模型及 Milvus 集合一致
+    embedding_batch_size: int = Field(default=10, ge=1, le=10)  # 单次请求文本条数，当前按 v4 上限设置
+    embedding_timeout_seconds: int = Field(default=30, ge=1, le=300)  # 单次请求超时秒数
+
+    llm_provider: Literal["bailian", "ollama"] = "bailian"  # 对话服务来源，与向量服务独立选择
+    llm_api_base: AnyHttpUrl | None = None  # 百炼对话模型接口地址
+    llm_api_key: SecretStr = SecretStr("")  # 对话模型密钥
+    llm_model: str = Field(default="qwen-plus", min_length=1)  # 对话模型名称，接入时可调整
+    llm_timeout_seconds: int = Field(default=60, ge=1, le=600)  # 单次请求超时秒数
+    llm_max_tokens: int = Field(default=2048, ge=1)  # 每次回答的最大生成 token 数
+
+    ollama_api_base: AnyHttpUrl = "http://localhost:11434/v1"  # 本机 Ollama 的 OpenAI 兼容地址
+    ollama_api_key: SecretStr = SecretStr("ollama")  # 本地服务无需鉴权，此值供兼容客户端占位
+    ollama_model: str = ""  # 填写本机已下载的模型名称，不自动下载
+    ollama_embedding_model: str = ""  # 本地向量模型名称，与对话模型分别配置
+    ollama_embedding_dimensions: int = Field(default=1024, ge=1)  # 本地向量维度，须与模型实际输出一致
+    ollama_timeout_seconds: int = Field(default=120, ge=1, le=1800)  # 本地推理请求超时秒数
+
+    milvus_uri: AnyHttpUrl = "http://localhost:19530"  # Milvus 服务连接地址
+    milvus_token: SecretStr = SecretStr("")  # 启用鉴权时填写，未启用时留空
+    milvus_database: str = Field(default="default", min_length=1)  # Milvus 数据库名称
+    milvus_collection_prefix: str = Field(
+        default="productdesk_chunks", pattern=r"^[A-Za-z_][A-Za-z0-9_]*$"
+    )  # 集合前缀，后续按向量配置区分
+    milvus_timeout_seconds: int = Field(default=10, ge=1, le=120)  # 单次操作超时秒数
+
+    @field_validator("embedding_api_base", "llm_api_base", mode="before")
+    @classmethod
+    def normalize_optional_model_url(cls, value: object) -> object:
+        return None if isinstance(value, str) and not value.strip() else value  # 空配置表示尚未接入
 
     @field_validator("storage_root")
     @classmethod

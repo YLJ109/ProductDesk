@@ -6,17 +6,16 @@ from fastapi.testclient import TestClient
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from app.core.config import get_settings
 from app.common.utils.security import hash_password
-from app.db.session import engine
-from app.db.session import get_db
+from app.core.config import get_settings
+from app.core.redis_client import redis_client
+from app.db.session import engine, get_db
 from app.main import app
 from app.modules.auth.models.user import User
-from app.modules.workspaces.models.workspace import Workspace
-from app.modules.workspaces.models.membership import Membership
-from app.core.redis_client import redis_client
 from app.modules.auth.repositories import passwords as passwords_repository
 from app.modules.auth.repositories import sessions as sessions_repository
+from app.modules.workspaces.models.membership import Membership
+from app.modules.workspaces.models.workspace import Workspace
 
 
 def main() -> None:
@@ -51,7 +50,9 @@ def main() -> None:
                         session.flush()
                         session.add(Workspace(id=workspace_id, name="认证回归测试", owner_id=user_id, status="active"))
                         session.flush()
-                        session.add(Membership(workspace_id=workspace_id, user_id=user_id, role="owner", status="active"))
+                        session.add(
+                            Membership(workspace_id=workspace_id, user_id=user_id, role="owner", status="active")
+                        )
 
                 with TestClient(app) as client:
                     base = "/api/v1/auth"

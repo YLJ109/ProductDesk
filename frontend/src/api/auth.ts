@@ -66,7 +66,9 @@ export async function requestHumanChallenge(email: string, signal?: AbortSignal)
   return response.data
 }
 
-export async function verifyHumanChallenge(data: HumanVerifyRequest,signal?: AbortSignal,
+export async function verifyHumanChallenge(
+  data: HumanVerifyRequest,
+  signal?: AbortSignal,
 ): Promise<HumanVerifyResponse> {
   const response = await http.post<HumanVerifyResponse>('/auth/human/verify', data, { signal })
   return response.data

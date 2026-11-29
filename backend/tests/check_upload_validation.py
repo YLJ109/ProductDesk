@@ -5,9 +5,8 @@ from io import BytesIO
 from types import SimpleNamespace
 from unittest.mock import patch
 
-from app.modules.knowledge.exceptions import UploadTooLargeError
-from app.modules.knowledge.exceptions import UploadValidationError
 from app.common.utils import upload_validation as validation
+from app.modules.knowledge.exceptions import UploadTooLargeError, UploadValidationError
 
 
 def main() -> None:
@@ -27,17 +26,27 @@ def main() -> None:
         else:
             raise AssertionError(label)
 
-    check(validation.normalize_upload_filename(r"C:\fakepath\安装指南.pdf") == "安装指南.pdf", "Windows 路径只保留文件名")
+    check(
+        validation.normalize_upload_filename(r"C:\fakepath\安装指南.pdf") == "安装指南.pdf", "Windows 路径只保留文件名"
+    )
     check(validation.normalize_upload_filename("资料/产品说明.md") == "产品说明.md", "其他系统路径只保留文件名")
     check(validation.normalize_upload_filename("  说明.txt  ") == "说明.txt", "去除文件名首尾空白")
     for name in (None, "", "   ", ".", "..", "/", "a" * 256, "bad\x00.txt", "bad\x7f.txt"):
-        denied(lambda name=name: validation.normalize_upload_filename(name), UploadValidationError, "拒绝空白、特殊名称、超长名称或控制字符")
+        denied(
+            lambda name=name: validation.normalize_upload_filename(name),
+            UploadValidationError,
+            "拒绝空白、特殊名称、超长名称或控制字符",
+        )
     check(len(validation.normalize_upload_filename("a" * 251 + ".txt")) == 255, "文件名长度恰好 255 时允许")
 
     for name, suffix in (("说明.TXT", ".txt"), ("指南.Md", ".md"), ("手册.PDF", ".pdf")):
         check(validation.validate_upload_extension(name) == suffix, "支持的扩展名统一转为小写")
     for name in ("program.exe", "file.pdf.exe", "README", ".txt", "photo.png"):
-        denied(lambda name=name: validation.validate_upload_extension(name), UploadValidationError, "不支持的扩展名或缺少扩展名被拒绝")
+        denied(
+            lambda name=name: validation.validate_upload_extension(name),
+            UploadValidationError,
+            "不支持的扩展名或缺少扩展名被拒绝",
+        )
 
     class TrackingFile(BytesIO):
         def __init__(self, content):
@@ -56,7 +65,10 @@ def main() -> None:
         source.seek(10)
         validation.validate_text_upload(source)
         check(source.tell() == 0, "中文跨块校验成功，读取位置回到开头")
-        check(len(source.read_sizes) >= 3 and all(size == 64 * 1024 for size in source.read_sizes), "按 64 KiB 分块读取，不一次读取整份文件")
+        check(
+            len(source.read_sizes) >= 3 and all(size == 64 * 1024 for size in source.read_sizes),
+            "按 64 KiB 分块读取，不一次读取整份文件",
+        )
         check(source.read() == content and not source.closed, "校验不修改内容，也不关闭调用方文件")
 
         for content in ("# 安装指南\n正文".encode("utf-8"), codecs.BOM_UTF8 + "中文说明".encode("utf-8")):
@@ -75,7 +87,11 @@ def main() -> None:
         settings.max_upload_bytes = 200_000
         for content in (b"", b"abc\x00def", b"\xff", b"abc\xe4\xb8", "中文".encode("utf-16")):
             source = BytesIO(content)
-            denied(lambda: validation.validate_text_upload(source), UploadValidationError, "拒绝空文件、空字节、非法 UTF-8 或截断字符")
+            denied(
+                lambda: validation.validate_text_upload(source),
+                UploadValidationError,
+                "拒绝空文件、空字节、非法 UTF-8 或截断字符",
+            )
             check(source.tell() == 0, "内容校验失败后重置读取位置")
 
         class ReadFailure(BytesIO):

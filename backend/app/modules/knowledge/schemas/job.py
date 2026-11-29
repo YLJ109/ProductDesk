@@ -4,7 +4,6 @@ from uuid import UUID  # 编号类型
 
 from pydantic import BaseModel, ConfigDict  # 数据结构及校验配置
 
-
 JobStatus = Literal["queued", "running", "succeeded", "failed"]  # 排队、执行中、成功、失败
 
 

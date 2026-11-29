@@ -6,19 +6,18 @@ from uuid import UUID
 from redis import Redis
 from sqlalchemy.orm import Session
 
-from app.modules.auth.exceptions import AccountUnavailableError
-from app.modules.auth.exceptions import HumanVerificationRequiredError
-from app.modules.auth.exceptions import PasswordLoginInvalidError
-from app.core.config import get_settings
 from app.common.utils import security
-from app.modules.auth.repositories import user as user_repository
+from app.core.config import get_settings
+from app.modules.auth.exceptions import (
+    AccountUnavailableError,
+    HumanVerificationRequiredError,
+    PasswordLoginInvalidError,
+)
 from app.modules.auth.repositories import challenges as challenges_repository
 from app.modules.auth.repositories import passwords as passwords_repository
 from app.modules.auth.repositories import sessions as sessions_repository
-from app.modules.auth.schemas.auth import (
-    LoginRequest,
-    PasswordLoginRequest,
-)
+from app.modules.auth.repositories import user as user_repository
+from app.modules.auth.schemas.auth import LoginRequest, PasswordLoginRequest
 from app.modules.auth.services.codes import verify_code
 
 # 不存在的账号也执行哈希校验，减小耗时差异。
@@ -87,16 +86,11 @@ def authenticate_password(
 
     hash_to_check = stored_hash if stored_hash is not None else _DUMMY_PASSWORD_HASH
 
-    password_matches = security.verify_password(
-        data.password.get_secret_value(),
-        hash_to_check,
-    )
+    password_matches = security.verify_password(data.password.get_secret_value(), hash_to_check)
 
     if user_id is None or stored_hash is None or not is_active or not password_matches:
         attempts = passwords_repository.record_password_failure(
-            client,
-            email,
-            ttl_seconds=settings.password_failure_ttl_seconds,
+            client, email, ttl_seconds=settings.password_failure_ttl_seconds
         )
 
         if attempts >= settings.password_failure_limit:

@@ -4,35 +4,41 @@ from fastapi import FastAPI, Request, status
 from fastapi.responses import JSONResponse
 from redis.exceptions import RedisError
 
-from app.modules.auth.exceptions import AccountUnavailableError
 from app.common.exceptions.base import BusinessError
-from app.integrations.exceptions import FileStorageError
-from app.modules.auth.exceptions import HumanChallengeInvalidError
-from app.modules.auth.exceptions import HumanChallengeRateLimitError
-from app.modules.auth.exceptions import HumanVerificationRequiredError
-from app.modules.workspaces.exceptions import InvitationEmailMismatchError
-from app.modules.workspaces.exceptions import InvitationInvalidError
-from app.modules.knowledge.exceptions import JobNotFoundError
-from app.modules.knowledge.exceptions import KnowledgeBaseNotFoundError
-from app.modules.auth.exceptions import LoginCodeCooldownError
-from app.modules.auth.exceptions import LoginCodeInvalidError
-from app.modules.auth.exceptions import LoginRequiredError
-from app.integrations.exceptions import MailDeliveryError
-from app.modules.auth.exceptions import PasswordLoginInvalidError
-from app.modules.auth.exceptions import PasswordPolicyError
-from app.modules.auth.exceptions import PasswordSetupNotAllowedError
-from app.modules.auth.exceptions import PasswordSetupTicketError
-from app.modules.products.exceptions import ProductNotFoundError
-from app.modules.products.exceptions import ProductSkuConflictError
-from app.modules.products.exceptions import ProductVersionConflictError
-from app.modules.knowledge.exceptions import UploadTooLargeError
-from app.modules.knowledge.exceptions import UploadValidationError
-from app.modules.workspaces.exceptions import WorkspaceMemberAlreadyExistsError
-from app.modules.workspaces.exceptions import WorkspaceMemberNotFoundError
-from app.modules.workspaces.exceptions import WorkspaceNotFoundError
-from app.modules.workspaces.exceptions import WorkspaceOwnerProtectedError
-from app.modules.workspaces.exceptions import WorkspacePermissionError
 from app.core.config import get_settings
+from app.integrations.exceptions import FileStorageError, MailDeliveryError
+from app.modules.auth.exceptions import (
+    AccountUnavailableError,
+    HumanChallengeInvalidError,
+    HumanChallengeRateLimitError,
+    HumanVerificationRequiredError,
+    LoginCodeCooldownError,
+    LoginCodeInvalidError,
+    LoginRequiredError,
+    PasswordLoginInvalidError,
+    PasswordPolicyError,
+    PasswordSetupNotAllowedError,
+    PasswordSetupTicketError,
+)
+from app.modules.knowledge.exceptions import (
+    DocumentNotFoundError,
+    DocumentPreviewNotReadyError,
+    JobNotFoundError,
+    JobRetryConflictError,
+    KnowledgeBaseNotFoundError,
+    UploadTooLargeError,
+    UploadValidationError,
+)
+from app.modules.products.exceptions import ProductNotFoundError, ProductSkuConflictError, ProductVersionConflictError
+from app.modules.workspaces.exceptions import (
+    InvitationEmailMismatchError,
+    InvitationInvalidError,
+    WorkspaceMemberAlreadyExistsError,
+    WorkspaceMemberNotFoundError,
+    WorkspaceNotFoundError,
+    WorkspaceOwnerProtectedError,
+    WorkspacePermissionError,
+)
 
 
 def authentication_error(request: Request, exc: Exception) -> JSONResponse:
@@ -66,11 +72,7 @@ def authentication_error(request: Request, exc: Exception) -> JSONResponse:
     }
     overrides = {
         "invite_workspace_member": {
-            MailDeliveryError: (
-                503,
-                "邀请已保存，但邮件投递未能确认，请先检查收件箱或垃圾邮件，再决定是否重新邀请",
-                {},
-            ),
+            MailDeliveryError: (503, "邀请已保存，但邮件投递未能确认，请先检查收件箱或垃圾邮件，再决定是否重新邀请", {})
         },
         "create_human_challenge": {RedisError: (503, "验证服务暂时不可用，请稍后重试", {})},
         "verify_human_challenge": {RedisError: (503, "验证服务暂时不可用，请稍后重试", {})},
@@ -128,7 +130,6 @@ def register_exception_handlers(app: FastAPI) -> None:
         LoginRequiredError,
         PasswordLoginInvalidError,
         HumanVerificationRequiredError,
-
     ):
         app.add_exception_handler(exception, authentication_error)
     for exception in (ProductNotFoundError, ProductSkuConflictError, ProductVersionConflictError):
@@ -143,10 +144,13 @@ def register_exception_handlers(app: FastAPI) -> None:
     app.add_exception_handler(WorkspaceMemberNotFoundError, workspace_error)
     app.add_exception_handler(WorkspaceOwnerProtectedError, workspace_error)
     app.add_exception_handler(KnowledgeBaseNotFoundError, document_error)
+    app.add_exception_handler(DocumentNotFoundError, document_error)
+    app.add_exception_handler(DocumentPreviewNotReadyError, document_error)
     app.add_exception_handler(UploadValidationError, document_error)
     app.add_exception_handler(UploadTooLargeError, document_error)
     app.add_exception_handler(FileStorageError, document_error)
     app.add_exception_handler(JobNotFoundError, job_error)
+    app.add_exception_handler(JobRetryConflictError, job_retry_error)
 
 
 def workspace_error(request: Request, exc: BusinessError) -> JSONResponse:
@@ -167,6 +171,7 @@ def workspace_error(request: Request, exc: BusinessError) -> JSONResponse:
 
     return JSONResponse(status_code=code, content={"detail": detail})
 
+
 def invitation_error(request: Request, exc: BusinessError) -> JSONResponse:
     """将邀请业务异常转换成页面可识别的响应。"""
 
@@ -180,11 +185,8 @@ def invitation_error(request: Request, exc: BusinessError) -> JSONResponse:
         code = 400
         detail = "邀请已失效，请联系管理员重新邀请"
 
-    return JSONResponse(
-        status_code=code,
-        content={"detail": detail},
-        headers={"Cache-Control": "no-store"},
-    )
+    return JSONResponse(status_code=code, content={"detail": detail}, headers={"Cache-Control": "no-store"})
+
 
 def document_error(request: Request, exc: BusinessError) -> JSONResponse:
     """将知识库与上传异常转换为 HTTP 响应。"""
@@ -192,6 +194,12 @@ def document_error(request: Request, exc: BusinessError) -> JSONResponse:
     if isinstance(exc, KnowledgeBaseNotFoundError):
         code = 404
         detail = "知识库不存在或不可访问"
+    elif isinstance(exc, DocumentNotFoundError):
+        code = 404
+        detail = "文档或版本不存在或不可访问"
+    elif isinstance(exc, DocumentPreviewNotReadyError):
+        code = 409
+        detail = "当前版本尚无可预览的解析结果"
     elif isinstance(exc, UploadTooLargeError):
         code = 413
         detail = str(exc)
@@ -202,12 +210,16 @@ def document_error(request: Request, exc: BusinessError) -> JSONResponse:
         code = 503
         detail = "文件存储服务暂时不可用，请稍后重试"
 
-    return JSONResponse(
-        status_code=code,
-        content={"detail": detail},
-        headers={"Cache-Control": "no-store"},
-    )
+    return JSONResponse(status_code=code, content={"detail": detail}, headers={"Cache-Control": "no-store"})
+
 
 def job_error(request: Request, exc: JobNotFoundError) -> JSONResponse:
     """将不可访问的任务统一转换为 404 响应。"""
-    return JSONResponse(status_code=404, content={"detail": "任务不存在或不可访问"}, headers={"Cache-Control": "no-store"})
+    return JSONResponse(
+        status_code=404, content={"detail": "任务不存在或不可访问"}, headers={"Cache-Control": "no-store"}
+    )
+
+
+def job_retry_error(request: Request, exc: JobRetryConflictError) -> JSONResponse:
+    """将重试状态冲突转换为禁止缓存的 409。"""
+    return JSONResponse(status_code=409, content={"detail": str(exc)}, headers={"Cache-Control": "no-store"})

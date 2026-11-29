@@ -7,26 +7,24 @@ from redis.exceptions import ConnectionError as RedisConnectionError
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from app.modules.auth.exceptions import AccountUnavailableError
-from app.modules.auth.exceptions import LoginCodeCooldownError
-from app.modules.auth.exceptions import LoginCodeInvalidError
-from app.modules.auth.exceptions import LoginRequiredError
-from app.integrations.exceptions import MailDeliveryError
-from app.modules.auth.exceptions import PasswordLoginInvalidError
-from app.core.config import get_settings
-from app.integrations import email as mailer
 from app.common.utils import security
-from app.db.session import engine
-from app.modules.auth.models.user import User
+from app.core.config import get_settings
 from app.core.redis_client import redis_client
+from app.db.session import engine
+from app.integrations import email as mailer
+from app.integrations.exceptions import MailDeliveryError
+from app.modules.auth.exceptions import (
+    AccountUnavailableError,
+    LoginCodeCooldownError,
+    LoginCodeInvalidError,
+    LoginRequiredError,
+    PasswordLoginInvalidError,
+)
+from app.modules.auth.models.user import User
 from app.modules.auth.repositories import codes as codes_repository
 from app.modules.auth.repositories import passwords as passwords_repository
 from app.modules.auth.repositories import sessions as sessions_repository
-from app.modules.auth.schemas.auth import (
-    LoginCodeRequest,
-    PasswordLoginRequest,
-    PasswordResetRequest,
-)
+from app.modules.auth.schemas.auth import LoginCodeRequest, PasswordLoginRequest, PasswordResetRequest
 from app.modules.auth.services import codes as codes_service
 from app.modules.auth.services import login as login_service
 from app.modules.auth.services import password as password_service

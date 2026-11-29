@@ -9,8 +9,8 @@ from time import gmtime
 
 from pydantic import SecretStr
 
-from app.core.config import get_settings
 from app.common.utils.paths import resolve_project_path
+from app.core.config import get_settings
 
 request_id: ContextVar[str] = ContextVar("request_id", default="-")
 
@@ -19,7 +19,10 @@ class SafeFormatter(logging.Formatter):
     converter = gmtime  # 日志时间统一为 UTC
 
     def __init__(self, secrets: list[str]):
-        super().__init__("%(asctime)sZ %(levelname)s %(name)s pid=%(process)d request=%(request_id)s %(message)s", "%Y-%m-%dT%H:%M:%S")
+        super().__init__(
+            "%(asctime)sZ %(levelname)s %(name)s pid=%(process)d request=%(request_id)s %(message)s",
+            "%Y-%m-%dT%H:%M:%S",
+        )
         self.secrets = sorted((value for value in secrets if value), key=len, reverse=True)
 
     def format(self, record: logging.LogRecord) -> str:
@@ -27,8 +30,14 @@ class SafeFormatter(logging.Formatter):
         rendered = super().format(record)
         for secret in self.secrets:
             rendered = rendered.replace(secret, "[REDACTED]")
-        rendered = re.sub(r"(?i)(redis|rediss|postgresql(?:\+\w+)?|smtp)://[^\s/@]+:[^\s/@]+@", r"\1://[REDACTED]@", rendered)
-        rendered = re.sub(r"(?i)(authorization|cookie|password|token|csrf_token|api_key)(\s*[:=]\s*)([^\s,;]+)", r"\1\2[REDACTED]", rendered)
+        rendered = re.sub(
+            r"(?i)(redis|rediss|postgresql(?:\+\w+)?|smtp)://[^\s/@]+:[^\s/@]+@", r"\1://[REDACTED]@", rendered
+        )
+        rendered = re.sub(
+            r"(?i)(authorization|cookie|password|token|csrf_token|api_key)(\s*[:=]\s*)([^\s,;]+)",
+            r"\1\2[REDACTED]",
+            rendered,
+        )
         return rendered
 
 
@@ -41,7 +50,14 @@ def configure_logging(component: str = "api") -> None:
     if settings.log_to_file:
         directory = resolve_project_path(settings.log_directory)
         directory.mkdir(parents=True, exist_ok=True)
-        handlers.append(RotatingFileHandler(directory / f"{component}-{os.getpid()}.log", maxBytes=settings.log_max_bytes, backupCount=settings.log_backup_count, encoding="utf-8"))
+        handlers.append(
+            RotatingFileHandler(
+                directory / f"{component}-{os.getpid()}.log",
+                maxBytes=settings.log_max_bytes,
+                backupCount=settings.log_backup_count,
+                encoding="utf-8",
+            )
+        )
     for handler in handlers:
         handler.setFormatter(formatter)
     logging.basicConfig(level=settings.log_level, handlers=handlers, force=True)

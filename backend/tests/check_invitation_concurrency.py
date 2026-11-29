@@ -9,13 +9,12 @@ from uuid import uuid4
 from sqlalchemy import delete, func, select, text
 from sqlalchemy.orm import Session
 
-from app.db.session import engine
 from app.common.utils.security import generate_invitation_token, hash_password, invitation_token_digest
-from app.modules.workspaces.exceptions import InvitationInvalidError
-from app.modules.workspaces.exceptions import WorkspaceMemberAlreadyExistsError
+from app.db.session import engine
+from app.modules.auth.models.user import User
+from app.modules.workspaces.exceptions import InvitationInvalidError, WorkspaceMemberAlreadyExistsError
 from app.modules.workspaces.models.invitation import Invitation
 from app.modules.workspaces.models.membership import Membership
-from app.modules.auth.models.user import User
 from app.modules.workspaces.models.workspace import Workspace
 from app.modules.workspaces.repositories import workspace as repository
 from app.modules.workspaces.services.invitation import accept_invitation
@@ -38,7 +37,12 @@ def main() -> None:
         space_ids.append(wid)
         tokens = [generate_invitation_token() for _ in range(2 if two_invitations else 1)]
         with Session(engine) as session, session.begin():
-            session.add_all([User(id=uid, email=f"concurrency-{uid.hex}@example.com", password_hash=password, status="active") for uid in (owner, target)])
+            session.add_all(
+                [
+                    User(id=uid, email=f"concurrency-{uid.hex}@example.com", password_hash=password, status="active")
+                    for uid in (owner, target)
+                ]
+            )
             session.flush()
             session.add(Workspace(id=wid, name="邀请并发测试", owner_id=owner, status="active"))
             session.flush()
@@ -46,7 +50,17 @@ def main() -> None:
             for index, token in enumerate(tokens):
                 iid = uuid4()
                 invitation_ids.append(iid)
-                session.add(Invitation(id=iid, workspace_id=wid, email=f"concurrency-{target.hex}@example.com", role="member" if index == 0 else "admin", invited_by=owner, token_digest=invitation_token_digest(token), expires_at=datetime.now(UTC) + timedelta(minutes=5)))
+                session.add(
+                    Invitation(
+                        id=iid,
+                        workspace_id=wid,
+                        email=f"concurrency-{target.hex}@example.com",
+                        role="member" if index == 0 else "admin",
+                        invited_by=owner,
+                        token_digest=invitation_token_digest(token),
+                        expires_at=datetime.now(UTC) + timedelta(minutes=5),
+                    )
+                )
         return target, wid, tokens
 
     def race(target, tokens):
@@ -90,14 +104,23 @@ def main() -> None:
             results = race(target, tokens if distinct else tokens * 2)
             label = "不同邀请" if distinct else "同一邀请"
             check(len({result[2] for result in results}) == 2, f"{label}使用两个独立 PostgreSQL 连接")
-            check(sorted(result[0] for result in results) == (["already", "ok"] if distinct else ["invalid", "ok"]), f"{label}并发接受只有一次成功，另一次按业务规则拒绝")
+            check(
+                sorted(result[0] for result in results) == (["already", "ok"] if distinct else ["invalid", "ok"]),
+                f"{label}并发接受只有一次成功，另一次按业务规则拒绝",
+            )
             winning_role = next(result[1] for result in results if result[0] == "ok")
             with Session(engine) as session:
-                members = list(session.scalars(select(Membership).where(Membership.workspace_id == wid, Membership.user_id == target)))
+                members = list(
+                    session.scalars(
+                        select(Membership).where(Membership.workspace_id == wid, Membership.user_id == target)
+                    )
+                )
                 check(len(members) == 1 and members[0].status == "active", f"{label}仅产生一条有效成员关系")
                 check(members[0].role == winning_role, f"{label}失败请求没有覆盖成功请求的角色")
                 invitations = list(session.scalars(select(Invitation).where(Invitation.workspace_id == wid)))
-                check(sum(item.accepted_at is not None for item in invitations) == 1, f"{label}仅一条邀请被标记为已接受")
+                check(
+                    sum(item.accepted_at is not None for item in invitations) == 1, f"{label}仅一条邀请被标记为已接受"
+                )
     finally:
         # 多连接需要可见的已提交数据，不能使用单连接外层回滚。
         # 清理严格限定本轮生成的 UUID，按外键依赖顺序执行。

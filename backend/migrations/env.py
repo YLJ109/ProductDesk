@@ -2,9 +2,9 @@ from logging.config import fileConfig  # 加载日志配置
 
 from alembic import context  # Alembic 当前迁移环境
 
+from app.db import model_registry  # noqa: F401
 from app.db.base import Base
 from app.db.session import database_url, engine
-from app.db import model_registry  # noqa: F401
 
 # 导入模型，使表结构注册到 Base.metadata，供 Alembic 比较。
 
@@ -26,14 +26,11 @@ def run_migrations_offline() -> None:
     context.configure(
         # 接收 SQLAlchemy URL 对象，确定数据库方言。
         url=database_url,
-
         # 接收 MetaData 对象，用于描述目标表结构。
         target_metadata=target_metadata,
-
         # 将可支持的参数值直接渲染到 SQL 中，
         # 使输出脚本不依赖 Python 驱动再绑定参数。
         literal_binds=True,
-
         # SQL 参数占位符采用命名形式，例如 :name。
         dialect_opts={"paramstyle": "named"},
     )
@@ -50,10 +47,8 @@ def run_migrations_online() -> None:
         context.configure(
             # 接收已经建立的 SQLAlchemy Connection。
             connection=connection,
-
             # 自动生成迁移时，用它与数据库当前结构比较。
             target_metadata=target_metadata,
-
             # 检测已有字段的数据类型变化。
             compare_type=True,
         )

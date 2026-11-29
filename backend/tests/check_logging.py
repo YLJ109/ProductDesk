@@ -17,7 +17,9 @@ def main() -> None:
     root.handlers = []
     try:
         with TemporaryDirectory() as temp:
-            settings = get_settings().model_copy(update={"log_to_file": True, "log_directory": Path(temp), "log_max_bytes": 1024, "log_backup_count": 2})
+            settings = get_settings().model_copy(
+                update={"log_to_file": True, "log_directory": Path(temp), "log_max_bytes": 1024, "log_backup_count": 2}
+            )
             output = io.StringIO()
             with patch("app.core.logging.get_settings", return_value=settings), patch("sys.stderr", output):
                 configure_logging("test")

@@ -1,6 +1,14 @@
 # 前后端结构与维护说明
 
-更新：2026-11-28。旧版集中式认证代码见 Git 提交 `db5f860`。
+更新：2026-11-29。旧版集中式认证代码见 Git 提交 `db5f860`。
+
+## 已完成功能的库复用约定
+
+- PDF 解析通过 `mineru-open-sdk`，项目 `rag/mineru_client.py` 只衔接受限字节输入、临时文件、业务异常和 ParsedDocument；统一入口按扩展名分流。当前适配保留整篇 Markdown，不虚构页码。模拟测试通过不等于云端验收。
+- MinerU 仅保留接口地址、密钥和轮询等待上限配置。SDK 0.2.5 公共接口不接受单次请求超时、轮询间隔，已删除两项无效配置。上传下载由 SDK 管理，资源上限、任务心跳尚待后续实现。
+- 前端倒计时使用 VueUse `useIntervalFn`，根据截止时间计算剩余秒数；菜单、下拉框和文档页的浏览器事件使用 `useEventListener` 自动清理。业务提交、离页保护和键盘操作仍由原组件处理。
+- SQLAlchemy、Pydantic、Argon2、Celery、Redis、Axios、Vue Router 继续承担已有职责；邮件和日志保留标准库。已完成的 UI 样式保留，不整套替换组件库。
+- 文本切分、Embedding、Milvus 检索、预览和 Agent 属于后续阶段，本轮没有添加实现。
 
 ## 后端
 
@@ -34,6 +42,8 @@ backend/app/
     ├── rag/                 解析、切分、索引、检索（待实现）
     └── agent/               工具调用与编排（待实现）
 ```
+
+后台任务目录现增加 `jobs/maintenance.py`（共享超时扫描编排）和 `jobs/beat.py`（定时投递入口）。`worker.py --maintenance` 只消费维护队列，普通 Worker 只消费解析队列；启动方式见 [后台任务说明](background-jobs.md)。
 
 业务模块保留 api/models/schemas/repositories/services 子目录，exceptions.py 保存本领域异常。已有模块含多个实体，不为模仿示意图压成大文件。知识库 tasks.py 保持在模块内，调用业务层；jobs 只负责执行基础设施，不预建空 tasks 目录。
 

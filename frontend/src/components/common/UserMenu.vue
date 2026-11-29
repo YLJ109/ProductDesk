@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted, onBeforeUnmount, ref } from 'vue'
+import { useEventListener } from '@vueuse/core'
 import { getCurrentUser } from '../../api/auth'
 import type { CurrentUserResponse } from '../../types/auth'
 import AppIcon from './AppIcon.vue'
@@ -45,15 +46,11 @@ function logout(): void {
   if (menu.value) menu.value.open = false
   emit('logout')
 }
-onMounted(() => {
-  void loadUser()
-  document.addEventListener('pointerdown', closeMenu)
-  document.addEventListener('keydown', escapeMenu)
-})
+useEventListener(document, 'pointerdown', closeMenu) // 卸载时自动移除监听
+useEventListener(document, 'keydown', escapeMenu)
+onMounted(() => void loadUser())
 onBeforeUnmount(() => {
   disposed = true
-  document.removeEventListener('pointerdown', closeMenu)
-  document.removeEventListener('keydown', escapeMenu)
 })
 </script>
 

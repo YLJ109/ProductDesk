@@ -53,10 +53,7 @@ class CsrfTokenResponse(BaseModel):
 
 
 class PasswordCredentialsRequest(LoginCodeRequest):
-    model_config = ConfigDict(
-        extra="forbid",
-        str_strip_whitespace=False,
-    )
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=False)
 
     password: SecretStr = Field(min_length=8, max_length=20)
 

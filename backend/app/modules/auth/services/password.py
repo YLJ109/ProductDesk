@@ -5,17 +5,16 @@ from uuid import UUID
 from redis import Redis
 from sqlalchemy.orm import Session
 
-from app.modules.auth.exceptions import AccountUnavailableError
-from app.modules.auth.exceptions import PasswordPolicyError
-from app.modules.auth.exceptions import PasswordSetupNotAllowedError
-from app.modules.auth.exceptions import PasswordSetupTicketError
 from app.common.utils import security
-from app.modules.auth.repositories import user as user_repository
-from app.modules.auth.repositories import passwords as passwords_repository
-from app.modules.auth.schemas.auth import (
-    LoginRequest,
-    PasswordResetRequest,
+from app.modules.auth.exceptions import (
+    AccountUnavailableError,
+    PasswordPolicyError,
+    PasswordSetupNotAllowedError,
+    PasswordSetupTicketError,
 )
+from app.modules.auth.repositories import passwords as passwords_repository
+from app.modules.auth.repositories import user as user_repository
+from app.modules.auth.schemas.auth import LoginRequest, PasswordResetRequest
 from app.modules.auth.services.codes import verify_code
 
 
@@ -46,21 +45,14 @@ def reset_password(session: Session, client: Redis, data: PasswordResetRequest) 
     if not security.is_password_valid(password):
         raise PasswordPolicyError("密码须为 8～20 位，且至少包含一个英文字母或英文符号")
 
-    verification = LoginRequest(
-        email=data.email,
-        code=data.code,
-    )
+    verification = LoginRequest(email=data.email, code=data.code)
 
     email = verify_code(client, verification, purpose="reset_password")
 
     password_hash = security.hash_password(password)
 
     with session.begin():
-        updated_id = user_repository.reset_password_by_email(
-            session,
-            email,
-            password_hash,
-        )
+        updated_id = user_repository.reset_password_by_email(session, email, password_hash)
 
         if updated_id is None:
             raise AccountUnavailableError("账号当前无法重置密码")

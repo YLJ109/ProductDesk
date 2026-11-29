@@ -11,37 +11,25 @@ class Invitation(Base):
     __tablename__ = "invitations"
 
     __table_args__ = (
-        CheckConstraint(
-            "role IN ('admin', 'member')",
-            name="ck_invitations_role",
-        ),  # 这个逗号不能省略
+        CheckConstraint("role IN ('admin', 'member')", name="ck_invitations_role"),  # 这个逗号不能省略
     )
 
-    id:Mapped[UUID] = mapped_column(primary_key=True, default=uuid4)
+    id: Mapped[UUID] = mapped_column(primary_key=True, default=uuid4)
 
-    workspace_id:Mapped[UUID] = mapped_column(
-        ForeignKey("workspaces.id",ondelete="RESTRICT"),
-        nullable=False,
-        index=True
+    workspace_id: Mapped[UUID] = mapped_column(
+        ForeignKey("workspaces.id", ondelete="RESTRICT"), nullable=False, index=True
     )
 
-    email:Mapped[str] = mapped_column(String(255), nullable=False)
+    email: Mapped[str] = mapped_column(String(255), nullable=False)
 
-    role:Mapped[str] = mapped_column(String(10), nullable=False)
+    role: Mapped[str] = mapped_column(String(10), nullable=False)
 
-    token_digest:Mapped[str] = mapped_column(
-        String(64),
-        nullable=False,
-        unique=True
-    )
+    token_digest: Mapped[str] = mapped_column(String(64), nullable=False, unique=True)
 
-    invited_by:Mapped[UUID] = mapped_column(
-        ForeignKey("users.id", ondelete="RESTRICT"),
-        nullable=False
-    )
+    invited_by: Mapped[UUID] = mapped_column(ForeignKey("users.id", ondelete="RESTRICT"), nullable=False)
 
-    expires_at:Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
 
     accepted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)  # 未接受邀请时为空
 
-    created_at:Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, server_default=func.now())
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, server_default=func.now())

@@ -2,7 +2,7 @@
 import { onMounted, onBeforeUnmount, ref, watch } from 'vue'
 import AppIcon from './AppIcon.vue'
 
-const props = defineProps<{ open: boolean; title: string; busy?: boolean }>()
+const props = defineProps<{ open: boolean; title: string; busy?: boolean; wide?: boolean }>()
 const emit = defineEmits<{ close: [] }>()
 const dialog = ref<HTMLDialogElement | null>(null)
 let previousFocus: HTMLElement | null = null
@@ -30,7 +30,14 @@ onBeforeUnmount(() => {
 
 <template>
   <Teleport to="body">
-    <dialog ref="dialog" class="app-dialog" :aria-label="title" :aria-busy="busy" @cancel.prevent="requestClose">
+    <dialog
+      ref="dialog"
+      class="app-dialog"
+      :class="{ wide }"
+      :aria-label="title"
+      :aria-busy="busy"
+      @cancel.prevent="requestClose"
+    >
       <header class="dialog-header">
         <h2>{{ title }}</h2>
         <button type="button" :disabled="busy" aria-label="关闭弹窗" @click="requestClose">
@@ -56,6 +63,13 @@ onBeforeUnmount(() => {
 }
 .app-dialog::backdrop {
   background: #17203366;
+}
+.app-dialog.wide {
+  width: min(960px, calc(100vw - 32px));
+}
+.wide .dialog-header h2 {
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 .dialog-header {
   display: flex;

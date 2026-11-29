@@ -32,18 +32,9 @@ def create_session(client: Redis, user_id: UUID, session_version: int, *, ttl_se
 
     csrf_token = token_urlsafe(32)
 
-    payload = {
-        "user_id": str(user_id),
-        "session_version": session_version,
-        "csrf_token": csrf_token,
-    }
+    payload = {"user_id": str(user_id), "session_version": session_version, "csrf_token": csrf_token}
 
-    created = client.set(
-        session_key(token),
-        json.dumps(payload),
-        nx=True,
-        ex=ttl_seconds,
-    )
+    created = client.set(session_key(token), json.dumps(payload), nx=True, ex=ttl_seconds)
 
     if not created:
         raise RuntimeError("登录会话凭证生成冲突，请重新登录")
@@ -76,11 +67,7 @@ def get_session(client: Redis, token: str) -> SessionData | None:
         if not isinstance(csrf_token, str) or len(csrf_token) != 43:
             return None
 
-        return SessionData(
-            user_id=user_id,
-            session_version=version,
-            csrf_token=csrf_token,
-        )
+        return SessionData(user_id=user_id, session_version=version, csrf_token=csrf_token)
 
     except (ValueError, TypeError, KeyError, AttributeError):
         return None

@@ -102,8 +102,12 @@ onBeforeUnmount(() => {
       </template>
       <template v-else>
         <div class="list-tools">
-          <span class="muted">{{ loading ? '正在加载…' : `${members.length} 位成员` }}</span
-          ><button :disabled="loading || saving" @click="load"><AppIcon name="refresh" />刷新</button>
+          <span class="muted">{{ loading ? '正在加载…' : `${members.length} 位成员` }}</span><button
+            :disabled="loading || saving"
+            @click="load"
+          >
+            <AppIcon name="refresh" />刷新
+          </button>
         </div>
         <ul v-if="members.length" class="member-list">
           <li v-for="member in members" :key="member.user_id">

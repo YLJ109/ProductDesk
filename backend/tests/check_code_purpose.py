@@ -1,8 +1,8 @@
 from uuid import uuid4
 
 from app.common.utils.security import code_digest
-from app.modules.auth.exceptions import LoginCodeInvalidError
 from app.core.redis_client import redis_client
+from app.modules.auth.exceptions import LoginCodeInvalidError
 from app.modules.auth.repositories.codes import attempts_key, challenge_key, save_code_digest
 from app.modules.auth.schemas.auth import LoginRequest
 from app.modules.auth.services.codes import verify_code
@@ -49,10 +49,7 @@ def main() -> None:
         try:
             # 只删除本次随机邮箱对应的测试键。
             for purpose in ("login", "reset_password"):
-                redis_client.delete(
-                    challenge_key(email, purpose=purpose),
-                    attempts_key(email, purpose=purpose),
-                )
+                redis_client.delete(challenge_key(email, purpose=purpose), attempts_key(email, purpose=purpose))
         finally:
             redis_client.close()
 

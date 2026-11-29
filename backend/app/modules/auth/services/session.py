@@ -5,14 +5,11 @@ from uuid import UUID
 from redis import Redis
 from sqlalchemy.orm import Session
 
-from app.modules.auth.exceptions import AccountUnavailableError
-from app.modules.auth.exceptions import LoginRequiredError
 from app.core.config import get_settings
-from app.modules.auth.repositories import user as user_repository
+from app.modules.auth.exceptions import AccountUnavailableError, LoginRequiredError
 from app.modules.auth.repositories import sessions as sessions_repository
-from app.modules.auth.schemas.auth import (
-    CurrentUserResponse,
-)
+from app.modules.auth.repositories import user as user_repository
+from app.modules.auth.schemas.auth import CurrentUserResponse
 
 
 def issue_login_session(session: Session, client: Redis, user_id: UUID, *, old_token: str = "") -> str:
@@ -26,10 +23,7 @@ def issue_login_session(session: Session, client: Redis, user_id: UUID, *, old_t
         session_version = user.session_version
 
     token = sessions_repository.create_session(
-        client,
-        user_id,
-        session_version,
-        ttl_seconds=get_settings().session_ttl_seconds,
+        client, user_id, session_version, ttl_seconds=get_settings().session_ttl_seconds
     )
     if old_token:
         sessions_repository.delete_session(client, old_token)

@@ -9,6 +9,7 @@ from typing import Literal
 from app.core.config import get_settings
 from app.integrations.exceptions import MailDeliveryError
 
+
 def send_verification_code(email: str, code: str, *, purpose: Literal["login", "reset_password"]) -> None:
     """发送登录或重置密码验证码。"""
 
@@ -70,18 +71,11 @@ def _send_message(message: EmailMessage, email: str) -> None:
 
     try:
         with smtplib.SMTP_SSL(
-            host=settings.smtp_host,
-            port=settings.smtp_port,
-            timeout=settings.smtp_timeout_seconds,
-            context=context,
+            host=settings.smtp_host, port=settings.smtp_port, timeout=settings.smtp_timeout_seconds, context=context
         ) as server:
             server.login(settings.smtp_user, settings.smtp_password.get_secret_value())
 
-            refused = server.send_message(
-                message,
-                from_addr=settings.smtp_user,
-                to_addrs=[email],
-            )
+            refused = server.send_message(message, from_addr=settings.smtp_user, to_addrs=[email])
 
             if refused:
                 raise MailDeliveryError("邮件服务器拒绝收件地址")

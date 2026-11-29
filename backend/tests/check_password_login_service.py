@@ -7,13 +7,12 @@ from redis.exceptions import ConnectionError as RedisConnectionError
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from app.modules.auth.exceptions import HumanVerificationRequiredError
-from app.modules.auth.exceptions import PasswordLoginInvalidError
-from app.core.config import get_settings
 from app.common.utils import security
-from app.db.session import engine
-from app.modules.auth.models.user import User
+from app.core.config import get_settings
 from app.core.redis_client import redis_client
+from app.db.session import engine
+from app.modules.auth.exceptions import HumanVerificationRequiredError, PasswordLoginInvalidError
+from app.modules.auth.models.user import User
 from app.modules.auth.repositories import passwords as passwords_repository
 from app.modules.auth.schemas.auth import PasswordLoginRequest
 from app.modules.auth.services.login import authenticate_password
@@ -85,9 +84,7 @@ def main() -> None:
                     check(count == 0, "密码登录不会自动注册")
 
                     for number in (1, 2, 3):
-                        expected = (
-                            HumanVerificationRequiredError if number == 3 else PasswordLoginInvalidError
-                        )
+                        expected = HumanVerificationRequiredError if number == 3 else PasswordLoginInvalidError
                         expect_error(emails["active"], "Wrong-password-2026!", expected)
                     check(
                         passwords_repository.get_password_failures(redis_client, emails["active"]) == 3,

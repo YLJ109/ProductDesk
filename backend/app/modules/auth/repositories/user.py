@@ -50,14 +50,8 @@ def set_initial_password(session: Session, user_id: UUID, password_hash: str) ->
 def reset_password_by_email(session: Session, email_normalized: str, password_hash: str) -> UUID | None:
     statement = (
         update(User)
-        .where(
-            User.email == email_normalized,
-            User.status == "active",
-        )
-        .values(
-            password_hash=password_hash,
-            session_version=User.session_version + 1,
-        )
+        .where(User.email == email_normalized, User.status == "active")
+        .values(password_hash=password_hash, session_version=User.session_version + 1)
         .returning(User.id)
         .execution_options(synchronize_session=False)
     )

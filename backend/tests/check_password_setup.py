@@ -1,11 +1,7 @@
 from uuid import uuid4
 
 from app.core.redis_client import redis_client
-from app.modules.auth.repositories.passwords import (
-    consume_setup_ticket,
-    create_setup_ticket,
-    setup_ticket_key,
-)
+from app.modules.auth.repositories.passwords import consume_setup_ticket, create_setup_ticket, setup_ticket_key
 
 
 def main() -> None:

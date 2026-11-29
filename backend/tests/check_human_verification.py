@@ -13,14 +13,13 @@ from redis.exceptions import ConnectionError as RedisConnectionError
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from app.modules.auth.exceptions import HumanChallengeInvalidError
-from app.core.config import get_settings
 from app.common.utils.security import hash_password
-from app.db.session import engine
-from app.db.session import get_db
-from app.main import app
-from app.modules.auth.models.user import User
+from app.core.config import get_settings
 from app.core.redis_client import redis_client
+from app.db.session import engine, get_db
+from app.main import app
+from app.modules.auth.exceptions import HumanChallengeInvalidError
+from app.modules.auth.models.user import User
 from app.modules.auth.repositories import challenges as challenges_repository
 from app.modules.auth.repositories import passwords as passwords_repository
 from app.modules.auth.repositories import sessions as sessions_repository
@@ -95,7 +94,9 @@ def main() -> None:
                     return track_response(client.post(base + "/human/challenge", json={"email": target_email}))
 
                 def answer(client, issued, target_email=email):
-                    binding = challenges_repository.human_binding(target_email, client.cookies[get_settings().prelogin_cookie_name])
+                    binding = challenges_repository.human_binding(
+                        target_email, client.cookies[get_settings().prelogin_cookie_name]
+                    )
                     stored = json.loads(redis_client.get(challenges_repository.human_challenge_key(binding)))
                     return {
                         "email": target_email,

@@ -15,3 +15,15 @@ class UploadValidationError(BusinessError):
 
 class UploadTooLargeError(BusinessError):
     """实际读取的文件大小超过上传限制。"""
+
+
+class DocumentNotFoundError(BusinessError):
+    """文档或版本不存在，或不在当前用户可访问的范围内。"""
+
+
+class DocumentPreviewNotReadyError(BusinessError):
+    """文档版本尚无可供预览的解析结果。"""
+
+
+class JobRetryConflictError(BusinessError):
+    """任务或版本状态已变化，当前不能重试。"""

@@ -23,3 +23,5 @@ coverage/
 /backend/storage/
 
 /backend/logs/
+/backend/test-artifacts/
+/backend/runtime/

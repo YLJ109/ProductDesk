@@ -3,9 +3,7 @@ import type { KnowledgeBase, KnowledgeBaseCreate } from '../types/knowledgeBase'
 
 // 查询当前用户在指定空间中可见的知识库。
 export async function listKnowledgeBases(workspaceId: string): Promise<KnowledgeBase[]> {
-  const response = await http.get<KnowledgeBase[]>(
-    `/workspaces/${encodeURIComponent(workspaceId)}/knowledge-bases`,
-  )
+  const response = await http.get<KnowledgeBase[]>(`/workspaces/${encodeURIComponent(workspaceId)}/knowledge-bases`)
 
   return response.data // 返回知识库数组，可见范围由后端过滤
 }

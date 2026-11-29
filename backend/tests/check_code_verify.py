@@ -7,12 +7,7 @@ from uuid import uuid4
 # Service（业务层）：计算邮箱与验证码绑定的 HMAC 摘要。
 from app.common.utils.security import code_digest
 from app.core.redis_client import redis_client
-from app.modules.auth.repositories.codes import (
-    attempts_key,
-    challenge_key,
-    save_code_digest,
-    verify_code_digest,
-)
+from app.modules.auth.repositories.codes import attempts_key, challenge_key, save_code_digest, verify_code_digest
 
 # Repository（数据操作层）：保存、校验验证码摘要和生成键。
 

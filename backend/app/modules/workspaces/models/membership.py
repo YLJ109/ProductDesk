@@ -42,15 +42,7 @@ class Membership(Base):
     )
 
     # 成员状态：active 有效；removed 已被移除。
-    status: Mapped[str] = mapped_column(
-        String(20),
-        nullable=False,
-        server_default="active",
-    )
+    status: Mapped[str] = mapped_column(String(20), nullable=False, server_default="active")
 
     # 成员关系创建时间：首次加入空间时生成。
-    created_at: Mapped[datetime] = mapped_column(
-        DateTime(timezone=True),
-        nullable=False,
-        server_default=func.now(),
-    )
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, server_default=func.now())

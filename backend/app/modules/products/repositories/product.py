@@ -23,7 +23,9 @@ def get_product_by_id(session: Session, product_id: UUID, *, workspace_id: UUID)
     return session.scalar(statement)
 
 
-def list_products(session: Session, *, workspace_id: UUID, offset: int, limit: int, product_status: str | None = None) -> list[Product]:
+def list_products(
+    session: Session, *, workspace_id: UUID, offset: int, limit: int, product_status: str | None = None
+) -> list[Product]:
     # 列表只包含指定空间的产品。
     statement = select(Product).where(Product.workspace_id == workspace_id)
 
@@ -46,7 +48,16 @@ def count_products(session: Session, *, workspace_id: UUID, product_status: str 
     return session.execute(statement).scalar_one()
 
 
-def update_product(session: Session, *, workspace_id: UUID, product_id: UUID, expected_version: int, sku: str, name: str, description: str | None) -> Product | None:
+def update_product(
+    session: Session,
+    *,
+    workspace_id: UUID,
+    product_id: UUID,
+    expected_version: int,
+    sku: str,
+    name: str,
+    description: str | None,
+) -> Product | None:
     statement = (
         update(Product)
         # 三个条件必须同时成立，才允许更新。

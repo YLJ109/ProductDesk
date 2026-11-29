@@ -17,19 +17,18 @@ from playwright.sync_api import expect, sync_playwright
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from app.core.config import get_settings
-from app.integrations import email as mailer
 from app.common.utils import security
-from app.db.session import engine
-from app.db.session import get_db
-from app.main import app
-from app.modules.products.models.product import Product
-from app.modules.auth.models.user import User
+from app.core.config import get_settings
 from app.core.redis_client import redis_client
+from app.db.session import engine, get_db
+from app.integrations import email as mailer
+from app.main import app
+from app.modules.auth.models.user import User
 from app.modules.auth.repositories import challenges as challenges_repository
 from app.modules.auth.repositories import codes as codes_repository
 from app.modules.auth.repositories import passwords as passwords_repository
 from app.modules.auth.repositories import sessions as sessions_repository
+from app.modules.products.models.product import Product
 
 
 def main() -> None:

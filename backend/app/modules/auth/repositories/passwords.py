@@ -66,12 +66,7 @@ def record_password_failure(client: Redis, email_normalized: str, *, ttl_seconds
     if ttl_seconds < 1:
         raise ValueError("密码失败计数有效期必须大于等于 1 秒")
 
-    attempts = client.eval(
-        PASSWORD_FAILURE_SCRIPT,
-        1,
-        password_failures_key(email_normalized),
-        ttl_seconds,
-    )
+    attempts = client.eval(PASSWORD_FAILURE_SCRIPT, 1, password_failures_key(email_normalized), ttl_seconds)
 
     return int(attempts)
 

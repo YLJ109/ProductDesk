@@ -10,15 +10,17 @@ from uuid import uuid4
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from app.db.session import engine
 from app.common.utils.security import generate_invitation_token, hash_password, invitation_token_digest
+from app.db.session import engine
 from app.modules.auth.exceptions import AccountUnavailableError
-from app.modules.workspaces.exceptions import InvitationEmailMismatchError
-from app.modules.workspaces.exceptions import InvitationInvalidError
-from app.modules.workspaces.exceptions import WorkspaceMemberAlreadyExistsError
+from app.modules.auth.models.user import User
+from app.modules.workspaces.exceptions import (
+    InvitationEmailMismatchError,
+    InvitationInvalidError,
+    WorkspaceMemberAlreadyExistsError,
+)
 from app.modules.workspaces.models.invitation import Invitation
 from app.modules.workspaces.models.membership import Membership
-from app.modules.auth.models.user import User
 from app.modules.workspaces.models.workspace import Workspace
 from app.modules.workspaces.repositories import workspace as workspace_repository
 from app.modules.workspaces.services.invitation import accept_invitation
@@ -41,7 +43,20 @@ def main() -> None:
         def db():
             return Session(connection, join_transaction_mode="create_savepoint", expire_on_commit=False)
 
-        def fixture(*, role="member", inviter_role="owner", inviter_status="active", space_status="active", target_role=None, target_status="active", account_status="active", password=True, expired=False, used=False, mismatch=False):
+        def fixture(
+            *,
+            role="member",
+            inviter_role="owner",
+            inviter_status="active",
+            space_status="active",
+            target_role=None,
+            target_status="active",
+            account_status="active",
+            password=True,
+            expired=False,
+            used=False,
+            mismatch=False,
+        ):
             # 每个场景使用独立账号和空间，避免前一个用例改变后一个用例的条件。
             owner, target, wid = uuid4(), uuid4(), uuid4()
             user_ids.extend([owner, target])
@@ -50,17 +65,39 @@ def main() -> None:
             token = generate_invitation_token()
             with db() as session:
                 with session.begin():
-                    session.add_all([
-                        User(id=owner, email=f"owner-{owner.hex}@example.com", status="active", password_hash=password_hash),
-                        User(id=target, email=email, status=account_status, password_hash=password_hash if password else None),
-                    ])
+                    session.add_all(
+                        [
+                            User(
+                                id=owner,
+                                email=f"owner-{owner.hex}@example.com",
+                                status="active",
+                                password_hash=password_hash,
+                            ),
+                            User(
+                                id=target,
+                                email=email,
+                                status=account_status,
+                                password_hash=password_hash if password else None,
+                            ),
+                        ]
+                    )
                     session.flush()
                     session.add(Workspace(id=wid, name="接受邀请测试", owner_id=owner, status=space_status))
                     session.flush()
                     session.add(Membership(workspace_id=wid, user_id=owner, role=inviter_role, status=inviter_status))
                     if target_role:
-                        session.add(Membership(workspace_id=wid, user_id=target, role=target_role, status=target_status))
-                    invitation = Invitation(workspace_id=wid, email=f"other-{uuid4().hex}@example.com" if mismatch else email, role=role, token_digest=invitation_token_digest(token), invited_by=owner, expires_at=datetime.now(UTC) + timedelta(seconds=-60 if expired else 600), accepted_at=datetime.now(UTC) if used else None)
+                        session.add(
+                            Membership(workspace_id=wid, user_id=target, role=target_role, status=target_status)
+                        )
+                    invitation = Invitation(
+                        workspace_id=wid,
+                        email=f"other-{uuid4().hex}@example.com" if mismatch else email,
+                        role=role,
+                        token_digest=invitation_token_digest(token),
+                        invited_by=owner,
+                        expires_at=datetime.now(UTC) + timedelta(seconds=-60 if expired else 600),
+                        accepted_at=datetime.now(UTC) if used else None,
+                    )
                     session.add(invitation)
                     session.flush()
                     iid = invitation.id
@@ -71,7 +108,10 @@ def main() -> None:
             with db() as session:
                 member = session.get(Membership, (wid, target))
                 invitation = session.get(Invitation, iid)
-                return (None if member is None else (member.role, member.status, member.created_at), invitation.accepted_at)
+                return (
+                    None if member is None else (member.role, member.status, member.created_at),
+                    invitation.accepted_at,
+                )
 
         def accept(case):
             with db() as session:
@@ -113,16 +153,28 @@ def main() -> None:
                 ({"space_status": "archived"}, InvitationInvalidError, "已归档空间的邀请失效"),
                 ({"inviter_status": "removed"}, InvitationInvalidError, "邀请人已被移除时邀请失效"),
                 ({"inviter_role": "member"}, InvitationInvalidError, "邀请人已降为普通成员时邀请失效"),
-                ({"role": "admin", "inviter_role": "admin"}, InvitationInvalidError, "邀请人不再是所有者时不能授予管理员"),
+                (
+                    {"role": "admin", "inviter_role": "admin"},
+                    InvitationInvalidError,
+                    "邀请人不再是所有者时不能授予管理员",
+                ),
                 ({"account_status": "disabled"}, AccountUnavailableError, "被禁用账号不能接受"),
                 ({"password": False}, AccountUnavailableError, "尚未设置密码的账号不能接受"),
-                ({"target_role": "member", "role": "admin"}, WorkspaceMemberAlreadyExistsError, "已有普通成员不会被邀请提升权限"),
+                (
+                    {"target_role": "member", "role": "admin"},
+                    WorkspaceMemberAlreadyExistsError,
+                    "已有普通成员不会被邀请提升权限",
+                ),
                 ({"target_role": "admin"}, WorkspaceMemberAlreadyExistsError, "已有管理员不会被邀请降级"),
             ]:
                 denied(fixture(**kwargs), exception, label)
 
             case = fixture()
-            for token, label in [("short", "长度错误"), ("!" * 43, "字符错误"), (generate_invitation_token(), "不存在")]:
+            for token, label in [
+                ("short", "长度错误"),
+                ("!" * 43, "字符错误"),
+                (generate_invitation_token(), "不存在"),
+            ]:
                 denied((token, *case[1:]), InvitationInvalidError, f"{label}的凭证被拒绝")
             denied((case[0], uuid4(), case[2], case[3]), AccountUnavailableError, "不存在的用户被拒绝")
 
@@ -132,12 +184,23 @@ def main() -> None:
             with db() as session:
                 with session.begin():
                     original = session.get(Invitation, first[3])
-                    second = Invitation(workspace_id=first[2], email=original.email, role="admin", token_digest=invitation_token_digest(second_token), invited_by=original.invited_by, expires_at=original.expires_at)
+                    second = Invitation(
+                        workspace_id=first[2],
+                        email=original.email,
+                        role="admin",
+                        token_digest=invitation_token_digest(second_token),
+                        invited_by=original.invited_by,
+                        expires_at=original.expires_at,
+                    )
                     session.add(second)
                     session.flush()
                     second_id = second.id
             accept(first)
-            denied((second_token, first[1], first[2], second_id), WorkspaceMemberAlreadyExistsError, "另一邀请不能覆盖已经生效的成员角色")
+            denied(
+                (second_token, first[1], first[2], second_id),
+                WorkspaceMemberAlreadyExistsError,
+                "另一邀请不能覆盖已经生效的成员角色",
+            )
 
             original_create = workspace_repository.create_or_restore_member
 

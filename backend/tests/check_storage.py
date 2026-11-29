@@ -9,10 +9,9 @@ from types import SimpleNamespace
 from unittest.mock import patch
 from uuid import uuid4
 
-from app.integrations.exceptions import FileStorageError
-from app.modules.knowledge.exceptions import UploadTooLargeError
-from app.modules.knowledge.exceptions import UploadValidationError
 from app.integrations import storage
+from app.integrations.exceptions import FileStorageError
+from app.modules.knowledge.exceptions import UploadTooLargeError, UploadValidationError
 
 
 def main() -> None:
@@ -53,9 +52,15 @@ def main() -> None:
             check(target.read_bytes() == content, "从文件开头读取，跨多个数据块完整保存")
             check(result.size_bytes == len(content), "返回实际文件大小")
             check(result.content_hash == hashlib.sha256(content).hexdigest(), "摘要与原始内容一致")
-            check(not Path(result.object_key).is_absolute() and target.resolve().is_relative_to(root), "返回相对存储标识，文件位于临时根目录内")
+            check(
+                not Path(result.object_key).is_absolute() and target.resolve().is_relative_to(root),
+                "返回相对存储标识，文件位于临时根目录内",
+            )
             second = storage.save_upload(BytesIO(content))
-            check(second.object_key != result.object_key and second.content_hash == result.content_hash, "相同内容使用不同随机路径，摘要相同")
+            check(
+                second.object_key != result.object_key and second.content_hash == result.content_hash,
+                "相同内容使用不同随机路径，摘要相同",
+            )
             denied(lambda: setattr(result, "size_bytes", 1), FrozenInstanceError, "保存结果不可直接修改")
 
             settings.max_upload_bytes = 3
@@ -74,7 +79,11 @@ def main() -> None:
                     return super().read(size)
 
             settings.max_upload_bytes = 150_000
-            denied(lambda: storage.save_upload(ReadFailure(content)), FileStorageError, "读到一半发生 IO 错误时转换为存储异常")
+            denied(
+                lambda: storage.save_upload(ReadFailure(content)),
+                FileStorageError,
+                "读到一半发生 IO 错误时转换为存储异常",
+            )
             check(files() == before, "读取中断后删除残缺文件")
 
             # 路径碰撞不得覆盖或删除已有文件。

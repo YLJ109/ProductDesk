@@ -8,19 +8,18 @@ from redis.exceptions import ConnectionError as RedisConnectionError
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from app.core.config import get_settings
-from app.integrations import email as mailer
 from app.common.utils import security
-from app.db.session import engine
-from app.db.session import get_db
+from app.core.config import get_settings
+from app.core.redis_client import redis_client
+from app.db.session import engine, get_db
+from app.integrations import email as mailer
 from app.main import app
 from app.modules.auth.models.user import User
-from app.modules.workspaces.models.workspace import Workspace
-from app.modules.workspaces.models.membership import Membership
-from app.core.redis_client import redis_client
 from app.modules.auth.repositories import codes as codes_repository
 from app.modules.auth.repositories import passwords as passwords_repository
 from app.modules.auth.repositories import sessions as sessions_repository
+from app.modules.workspaces.models.membership import Membership
+from app.modules.workspaces.models.workspace import Workspace
 
 
 def main() -> None:
@@ -61,7 +60,9 @@ def main() -> None:
                         session.flush()
                         session.add(Workspace(id=workspace_id, name="认证回归测试", owner_id=user_id, status="active"))
                         session.flush()
-                        session.add(Membership(workspace_id=workspace_id, user_id=user_id, role="owner", status="active"))
+                        session.add(
+                            Membership(workspace_id=workspace_id, user_id=user_id, role="owner", status="active")
+                        )
 
                 with TestClient(app) as client, patch.object(mailer.smtplib, "SMTP_SSL") as smtp:
                     smtp.return_value.__enter__.return_value.send_message.return_value = {}
@@ -126,7 +127,10 @@ def main() -> None:
                         "弱密码不消耗重置验证码",
                     )
                     check(client.get(base + "/me").status_code == 200, "重置失败不撤销原登录会话")
-                    check(client.get(f"/api/v1/workspaces/{workspace_id}/products").status_code == 200, "重置前原会话可访问所属空间产品")
+                    check(
+                        client.get(f"/api/v1/workspaces/{workspace_id}/products").status_code == 200,
+                        "重置前原会话可访问所属空间产品",
+                    )
                     passwords_repository.record_password_failure(redis_client, email, ttl_seconds=60)
 
                     result = client.post(base + "/password/reset", json=payload, headers=headers)

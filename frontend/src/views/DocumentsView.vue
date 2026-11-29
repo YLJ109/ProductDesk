@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import TablePagination from '../components/common/TablePagination.vue'
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
+import { useEventListener } from '@vueuse/core'
 import { onBeforeRouteLeave, onBeforeRouteUpdate, useRoute } from 'vue-router'
 import { isAxiosError } from 'axios'
 import { getCurrentUser } from '../api/auth'
@@ -11,6 +12,7 @@ import type { DocumentItem } from '../types/document'
 import { requestError } from '../utils/requestError'
 import AppIcon from '../components/common/AppIcon.vue'
 import DocumentUploadDialog from '../components/knowledge/DocumentUploadDialog.vue'
+import DocumentPreviewDialog from '../components/knowledge/DocumentPreviewDialog.vue'
 
 const route = useRoute()
 const emit = defineEmits<{ busyChange: [busy: boolean] }>()
@@ -26,6 +28,7 @@ const loading = ref(false)
 const saving = ref(false)
 const canUpload = ref(false)
 const showUpload = ref(false)
+const previewDocument = ref<DocumentItem | null>(null)
 const error = ref('')
 let generation = 0
 let disposed = false
@@ -84,11 +87,12 @@ function beforeUnload(event: BeforeUnloadEvent): void {
     event.returnValue = ''
   }
 }
-window.addEventListener('beforeunload', beforeUnload)
+useEventListener(window, 'beforeunload', beforeUnload) // 上传期间的离页保护，卸载时自动清理
 watch(
   [workspaceId, knowledgeBaseId],
   () => {
     showUpload.value = false
+    previewDocument.value = null
     page.value = 1
     void load(1)
   },
@@ -100,7 +104,6 @@ onBeforeRouteUpdate(() => !saving.value)
 onBeforeUnmount(() => {
   disposed = true
   generation++
-  window.removeEventListener('beforeunload', beforeUnload)
   emit('busyChange', false)
 })
 </script>
@@ -134,11 +137,12 @@ onBeforeUnmount(() => {
                 <th>文件名</th>
                 <th>大小</th>
                 <th>上传时间</th>
+                <th>操作</th>
               </tr>
             </thead>
             <tbody>
               <tr v-if="!rows.length">
-                <td colspan="3" class="table-empty">{{ total ? '本页暂无文档' : '暂无文档' }}</td>
+                <td colspan="4" class="table-empty">{{ total ? '本页暂无文档' : '暂无文档' }}</td>
               </tr>
               <tr v-for="row in rows" :key="row.id">
                 <td class="filename">
@@ -146,6 +150,9 @@ onBeforeUnmount(() => {
                 </td>
                 <td>{{ size(row.size_bytes) }}</td>
                 <td>{{ date(row.created_at) }}</td>
+                <td>
+                  <button type="button" @click="previewDocument = row"><AppIcon name="book" />预览</button>
+                </td>
               </tr>
             </tbody>
           </table>
@@ -167,6 +174,16 @@ onBeforeUnmount(() => {
       @close="showUpload = false"
       @busy-change="saving = $event"
       @uploaded="uploaded"
+    />
+    <DocumentPreviewDialog
+      v-if="previewDocument"
+      :key="`${workspaceId}:${knowledgeBaseId}:${previewDocument.id}`"
+      :workspace-id="workspaceId"
+      :knowledge-base-id="knowledgeBaseId"
+      :document="previewDocument"
+      :can-retry="canUpload"
+      @close="previewDocument = null"
+      @busy-change="saving = $event"
     />
   </section>
 </template>

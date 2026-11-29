@@ -6,9 +6,8 @@ from unittest.mock import patch
 
 from pypdf import PdfWriter
 
-from app.modules.knowledge.exceptions import UploadTooLargeError
-from app.modules.knowledge.exceptions import UploadValidationError
 from app.common.utils import upload_validation as validation
+from app.modules.knowledge.exceptions import UploadTooLargeError, UploadValidationError
 
 
 def make_pdf(pages: int, *, encrypted: bool = False) -> bytes:
@@ -63,7 +62,7 @@ def main() -> None:
         reject(b"", UploadValidationError, "空文件被拒绝")
         reject(b"plain text renamed as PDF", UploadValidationError, "改扩展名的普通文本被拒绝")
         reject(b"%PDF-1.7\ninvalid structure\n%%EOF", UploadValidationError, "只有 PDF 标识但结构无效时拒绝")
-        reject(content[:len(content) // 2], UploadValidationError, "截断 PDF 被拒绝")
+        reject(content[: len(content) // 2], UploadValidationError, "截断 PDF 被拒绝")
 
         class ReadFailure(BytesIO):
             def read(self, size: int = -1) -> bytes:

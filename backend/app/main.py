@@ -1,26 +1,22 @@
-from app.db import model_registry  # noqa: F401，启动时注册全部模型
 import logging
 from time import perf_counter
 from uuid import uuid4
 
-from app.core.logging import configure_logging, request_id
-
 from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 
-from app.common.web.exception_handlers import register_exception_handlers
 from app.api.health import router as health_router
 from app.api.router import api_router
+from app.common.web.exception_handlers import register_exception_handlers
 from app.core.config import get_settings
+from app.core.logging import configure_logging, request_id
+from app.db import model_registry  # noqa: F401  # 启动时注册全部模型
 
 settings = get_settings()
 configure_logging("api")
 logger = logging.getLogger(__name__)
 
-app = FastAPI(
-    title=settings.app_name,
-    debug=settings.debug,
-)
+app = FastAPI(title=settings.app_name, debug=settings.debug)
 
 app.add_middleware(
     CORSMiddleware,
@@ -46,7 +42,6 @@ async def prevent_auth_cache(request: Request, call_next):
     return response
 
 
-
 @app.middleware("http")
 async def log_request(request: Request, call_next):
     token = request_id.set(uuid4().hex)
@@ -54,7 +49,13 @@ async def log_request(request: Request, call_next):
     try:
         response = await call_next(request)
         route = getattr(request.scope.get("route"), "path", "unmatched")
-        logger.info("http method=%s route=%s status=%s duration_ms=%.1f", request.method, route, response.status_code, (perf_counter() - started) * 1000)
+        logger.info(
+            "http method=%s route=%s status=%s duration_ms=%.1f",
+            request.method,
+            route,
+            response.status_code,
+            (perf_counter() - started) * 1000,
+        )
         response.headers["X-Request-ID"] = request_id.get()
         return response
     except Exception:

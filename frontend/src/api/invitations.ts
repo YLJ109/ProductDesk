@@ -14,9 +14,7 @@ export async function sendInvitation(workspaceId: string, data: InvitationCreate
 
 // 接受邀请：只传邀请凭证，用户身份由登录 Cookie 确定。
 export async function acceptInvitation(token: string): Promise<Invitation> {
-  const response = await http.post<Invitation>(
-    `/invitations/${encodeURIComponent(token)}/accept`,
-  )
+  const response = await http.post<Invitation>(`/invitations/${encodeURIComponent(token)}/accept`)
 
   return response.data
 }

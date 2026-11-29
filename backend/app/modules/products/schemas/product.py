@@ -8,19 +8,11 @@ from pydantic import BaseModel, ConfigDict, Field
 class ProductCreate(BaseModel):
     model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
 
-    sku: str = Field(
-        min_length=1,
-        max_length=64,
-        description="产品编号",
-    )
+    sku: str = Field(min_length=1, max_length=64, description="产品编号")
 
     name: str = Field(min_length=1, max_length=200, description="产品名称")
 
-    description: str | None = Field(
-        default=None,
-        max_length=5000,
-        description="产品描述",
-    )
+    description: str | None = Field(default=None, max_length=5000, description="产品描述")
 
 
 class ProductRead(BaseModel):
@@ -58,7 +50,4 @@ class ProductUpdate(ProductCreate):
 class ProductArchive(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
-    version: int = Field(
-        ge=1,
-        description="上次读取产品时获取的版本号",
-    )
+    version: int = Field(ge=1, description="上次读取产品时获取的版本号")

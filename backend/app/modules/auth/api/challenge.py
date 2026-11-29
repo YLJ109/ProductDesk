@@ -2,7 +2,12 @@ from fastapi import APIRouter, Depends, Request
 
 from app.common.web.dependencies import RedisDep, require_prelogin_csrf
 from app.core.config import get_settings
-from app.modules.auth.schemas.auth import HumanChallengeRequest, HumanChallengeResponse, HumanVerifyRequest, HumanVerifyResponse
+from app.modules.auth.schemas.auth import (
+    HumanChallengeRequest,
+    HumanChallengeResponse,
+    HumanVerifyRequest,
+    HumanVerifyResponse,
+)
 from app.modules.auth.services import challenge as challenge_service
 
 router = APIRouter()

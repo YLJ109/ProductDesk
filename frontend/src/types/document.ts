@@ -1,3 +1,5 @@
+import type { JobRead } from './job'
+
 // 文档版本的处理状态，与后端保持一致。
 export type DocumentStatus =
   | 'uploaded' // 已上传
@@ -26,14 +28,15 @@ export interface DocumentVersion {
   id: string // 版本编号
   document_id: string // 所属文档编号
   status: DocumentStatus // 当前处理状态
-  created_at: string
-  updated_at: string
+  created_at: string // 版本创建时间，接口返回日期字符串
+  updated_at: string // 版本最后更新时间
 }
 
 // 上传成功后的响应。
 export interface DocumentUploadResponse {
   document: DocumentItem // 文档基本信息
   version: DocumentVersion // 本次创建的版本
+  job: JobRead // 本次创建的解析任务；上传成功时可能仍在排队
 }
 
 // 文档分页查询结果。
@@ -48,4 +51,21 @@ export interface DocumentListResponse {
 export interface DocumentListParams {
   page?: number // 可省略，后端默认第 1 页
   page_size?: number // 可省略，后端默认每页 10 条
+}
+
+export interface ParsedBlock {
+  text: string // 文本正文
+  page_number: number | null // 原文页码，未知时为空
+}
+
+export interface ParsedDocument {
+  parser_version: string // 解析器及适配版本
+  blocks: ParsedBlock[] // 按原文顺序排列的文本块
+}
+
+export interface DocumentPreviewResponse {
+  document_id: string // 文档编号
+  version_id: string // 当前预览版本编号
+  filename: string // 原文件名
+  content: ParsedDocument // 解析结果
 }

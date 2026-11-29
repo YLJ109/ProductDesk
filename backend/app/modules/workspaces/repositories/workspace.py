@@ -1,17 +1,17 @@
+from typing import Literal  # 限定邀请授予的角色
 from uuid import UUID  # 用户和空间编号的类型
 
+from sqlalchemy import select, update  # 构造查询和更新语句
+from sqlalchemy.dialects.postgresql import insert  # PostgreSQL 专用插入，支持冲突处理
+from sqlalchemy.engine import RowMapping  # 一行查询结果，可以按字段名称取值
 from sqlalchemy.orm import Session  # 数据库会话
 
+from app.modules.auth.models.user import User  # 用户表，用来取得成员的邮箱
 from app.modules.workspaces.models.membership import Membership  # 空间成员模型
 from app.modules.workspaces.models.workspace import Workspace  # 工作空间模型
-from sqlalchemy import select, update  # 构造查询和更新语句
-from sqlalchemy.engine import RowMapping  # 一行查询结果，可以按字段名称取值
-from app.modules.auth.models.user import User  # 用户表，用来取得成员的邮箱
-from typing import Literal  # 限定邀请授予的角色
-from sqlalchemy.dialects.postgresql import insert  # PostgreSQL 专用插入，支持冲突处理
 
 
-def create_workspace(session: Session,*,  name: str,owner_id: UUID) -> Workspace:
+def create_workspace(session: Session, *, name: str, owner_id: UUID) -> Workspace:
     workspace = Workspace(name=name, owner_id=owner_id)
 
     session.add(workspace)
@@ -19,13 +19,15 @@ def create_workspace(session: Session,*,  name: str,owner_id: UUID) -> Workspace
 
     return workspace
 
-def create_owner_membership(session: Session,*, workspace_id: UUID, user_id: UUID) -> Membership:
+
+def create_owner_membership(session: Session, *, workspace_id: UUID, user_id: UUID) -> Membership:
     membership = Membership(workspace_id=workspace_id, user_id=user_id, role="owner")
 
     session.add(membership)
     session.flush()
 
     return membership
+
 
 def list_workspaces_for_user(session: Session, *, user_id: UUID) -> list[Workspace]:
     """查询用户有效加入的、处于启用状态的工作空间。"""
@@ -37,13 +39,16 @@ def list_workspaces_for_user(session: Session, *, user_id: UUID) -> list[Workspa
     statement = statement.join(Membership, Membership.workspace_id == Workspace.id)
 
     # 只查询当前用户的有效成员关系，并排除已归档空间。
-    statement = statement.where(Membership.user_id == user_id, Membership.status == "active", Workspace.status == "active")
+    statement = statement.where(
+        Membership.user_id == user_id, Membership.status == "active", Workspace.status == "active"
+    )
 
     # 按创建时间排序；时间相同时按编号排序，保证顺序稳定。
     statement = statement.order_by(Workspace.created_at.asc(), Workspace.id.asc())
 
     # 执行查询，取得空间对象，并转换成普通 Python 列表。
     return list(session.scalars(statement).all())
+
 
 def get_active_membership(session: Session, *, workspace_id: UUID, user_id: UUID) -> Membership | None:
     """查询用户在启用空间中的有效成员关系。"""
@@ -65,6 +70,7 @@ def get_active_membership(session: Session, *, workspace_id: UUID, user_id: UUID
     # 找到返回成员对象，找不到返回 None。
     return session.scalar(statement)
 
+
 def list_workspace_members(session: Session, *, workspace_id: UUID) -> list[RowMapping]:
     """查询指定空间中的有效成员及其邮箱。"""
 
@@ -83,7 +89,10 @@ def list_workspace_members(session: Session, *, workspace_id: UUID) -> list[RowM
     # mappings 将结果转换成可以通过字段名称读取的记录。
     return list(session.execute(statement).mappings().all())
 
-def create_or_restore_member(session: Session, *, workspace_id: UUID, user_id: UUID, role: Literal["admin", "member"]) -> UUID | None:
+
+def create_or_restore_member(
+    session: Session, *, workspace_id: UUID, user_id: UUID, role: Literal["admin", "member"]
+) -> UUID | None:
     """新增或恢复成员；已经有效的成员保持不变。"""
 
     # 类型标注不会在运行时自动检查，因此这里明确拒绝 owner 等非法值。
@@ -108,6 +117,7 @@ def create_or_restore_member(session: Session, *, workspace_id: UUID, user_id: U
     statement = statement.returning(Membership.user_id)
     return session.scalar(statement)
 
+
 def get_workspace_for_update(session: Session, *, workspace_id: UUID) -> Workspace | None:
     """查询并锁定空间，供成员管理事务统一协调并发。"""
 
@@ -117,7 +127,9 @@ def get_workspace_for_update(session: Session, *, workspace_id: UUID) -> Workspa
     return session.scalar(statement)  # 空间不存在时返回 None
 
 
-def update_member_role(session: Session, *, workspace_id: UUID, user_id: UUID, role: Literal["admin", "member"]) -> UUID | None:
+def update_member_role(
+    session: Session, *, workspace_id: UUID, user_id: UUID, role: Literal["admin", "member"]
+) -> UUID | None:
     """更新有效成员的角色，不允许修改所有者。"""
 
     if role not in ("admin", "member"):
@@ -134,6 +146,7 @@ def update_member_role(session: Session, *, workspace_id: UUID, user_id: UUID, r
     statement = statement.returning(Membership.user_id)  # 返回实际更新的用户编号
 
     return session.scalar(statement)  # 没有符合条件的记录时返回 None
+
 
 def remove_member(session: Session, *, workspace_id: UUID, user_id: UUID) -> UUID | None:
     """将有效成员标记为已移除，保留成员记录。"""

@@ -1,9 +1,6 @@
 import { http } from './http' // 统一请求工具，写操作自动附带 CSRF Token
-import type {
-  DocumentListParams,
-  DocumentListResponse,
-  DocumentUploadResponse,
-} from '../types/document'
+import type { DocumentListParams, DocumentListResponse, DocumentUploadResponse } from '../types/document'
+import type { DocumentPreviewResponse, DocumentVersion } from '../types/document'
 
 // 查询指定知识库中的文档。
 export async function listDocuments(
@@ -40,5 +37,32 @@ export async function uploadDocument(
     { timeout: 60_000 }, // 上传请求最多等待 60 秒，单位：毫秒
   )
 
+  return response.data
+}
+
+// 查询文档最近 100 个版本，最新版本在前。
+export async function listDocumentVersions(
+  workspaceId: string,
+  knowledgeBaseId: string,
+  documentId: string,
+): Promise<DocumentVersion[]> {
+  const response = await http.get<DocumentVersion[]>(
+    `/workspaces/${encodeURIComponent(workspaceId)}/knowledge-bases/${encodeURIComponent(knowledgeBaseId)}` +
+      `/documents/${encodeURIComponent(documentId)}/versions`,
+  )
+  return response.data
+}
+
+// 读取指定版本的解析正文。
+export async function getDocumentPreview(
+  workspaceId: string,
+  knowledgeBaseId: string,
+  documentId: string,
+  versionId: string,
+): Promise<DocumentPreviewResponse> {
+  const response = await http.get<DocumentPreviewResponse>(
+    `/workspaces/${encodeURIComponent(workspaceId)}/knowledge-bases/${encodeURIComponent(knowledgeBaseId)}` +
+      `/documents/${encodeURIComponent(documentId)}/versions/${encodeURIComponent(versionId)}/preview`,
+  )
   return response.data
 }

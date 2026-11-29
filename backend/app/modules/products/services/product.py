@@ -4,9 +4,7 @@ from psycopg.errors import UniqueViolation
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
-from app.modules.products.exceptions import ProductNotFoundError
-from app.modules.products.exceptions import ProductSkuConflictError
-from app.modules.products.exceptions import ProductVersionConflictError
+from app.modules.products.exceptions import ProductNotFoundError, ProductSkuConflictError, ProductVersionConflictError
 from app.modules.products.repositories import product as product_repository
 from app.modules.products.schemas.product import (
     ProductArchive,
@@ -23,7 +21,9 @@ def create_product(session: Session, data: ProductCreate, *, workspace_id: UUID,
         with session.begin():
             # 创建产品前，要求当前用户是空间所有者或管理员。
             workspace_service.require_workspace_manager(session, workspace_id=workspace_id, user_id=user_id)
-            product = product_repository.create_product(session, workspace_id=workspace_id, sku=data.sku, name=data.name, description=data.description)
+            product = product_repository.create_product(
+                session, workspace_id=workspace_id, sku=data.sku, name=data.name, description=data.description
+            )
             result = ProductRead.model_validate(product)  # 响应校验失败时回滚。
 
     except IntegrityError as exc:
@@ -46,7 +46,9 @@ def get_product_by_id(session: Session, product_id: UUID, *, workspace_id: UUID,
     return result
 
 
-def list_products(session: Session, *, workspace_id: UUID, user_id: UUID, page: int, page_size: int, product_status: str | None = None) -> ProductListResponse:
+def list_products(
+    session: Session, *, workspace_id: UUID, user_id: UUID, page: int, page_size: int, product_status: str | None = None
+) -> ProductListResponse:
     if page < 1 or not 1 <= page_size <= 100:
         raise ValueError("页码必须大于等于 1，每页条数必须在 1～100 之间")
     if product_status not in (None, "active", "archived"):
@@ -56,17 +58,34 @@ def list_products(session: Session, *, workspace_id: UUID, user_id: UUID, page: 
         workspace_service.require_workspace_member(session, workspace_id=workspace_id, user_id=user_id)
         offset = (page - 1) * page_size  # 当前页之前需要跳过的记录数。
         # 列表和总数使用相同的空间、状态条件。
-        products = product_repository.list_products(session, workspace_id=workspace_id, offset=offset, limit=page_size, product_status=product_status)
+        products = product_repository.list_products(
+            session, workspace_id=workspace_id, offset=offset, limit=page_size, product_status=product_status
+        )
         total = product_repository.count_products(session, workspace_id=workspace_id, product_status=product_status)
-        result = ProductListResponse(items=[ProductRead.model_validate(product) for product in products], total=total, page=page, page_size=page_size)
+        result = ProductListResponse(
+            items=[ProductRead.model_validate(product) for product in products],
+            total=total,
+            page=page,
+            page_size=page_size,
+        )
     return result
 
 
-def update_product(session: Session, product_id: UUID, data: ProductUpdate, *, workspace_id: UUID, user_id: UUID) -> ProductRead:
+def update_product(
+    session: Session, product_id: UUID, data: ProductUpdate, *, workspace_id: UUID, user_id: UUID
+) -> ProductRead:
     try:
         with session.begin():
             workspace_service.require_workspace_manager(session, workspace_id=workspace_id, user_id=user_id)
-            product = product_repository.update_product(session, workspace_id=workspace_id, product_id=product_id, expected_version=data.version, sku=data.sku, name=data.name, description=data.description)
+            product = product_repository.update_product(
+                session,
+                workspace_id=workspace_id,
+                product_id=product_id,
+                expected_version=data.version,
+                sku=data.sku,
+                name=data.name,
+                description=data.description,
+            )
 
             if product is None:
                 # 未命中时只查询当前空间，不泄露其他空间的产品。
@@ -86,10 +105,14 @@ def update_product(session: Session, product_id: UUID, data: ProductUpdate, *, w
     return result
 
 
-def archive_product(session: Session, product_id: UUID, data: ProductArchive, *, workspace_id: UUID, user_id: UUID) -> ProductRead:
+def archive_product(
+    session: Session, product_id: UUID, data: ProductArchive, *, workspace_id: UUID, user_id: UUID
+) -> ProductRead:
     with session.begin():
         workspace_service.require_workspace_manager(session, workspace_id=workspace_id, user_id=user_id)
-        product = product_repository.archive_product(session, workspace_id=workspace_id, product_id=product_id, expected_version=data.version)
+        product = product_repository.archive_product(
+            session, workspace_id=workspace_id, product_id=product_id, expected_version=data.version
+        )
 
         if product is None:
             existing = product_repository.get_product_by_id(session, product_id, workspace_id=workspace_id)

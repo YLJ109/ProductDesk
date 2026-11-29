@@ -5,13 +5,12 @@ from uuid import uuid4
 
 from starlette.requests import Request
 
-from app.modules.auth.api.login import request_login_code
 from app.common.web.exception_handlers import authentication_error
 from app.core.config import get_settings
-from app.integrations.email import send_verification_code
-from app.modules.auth.exceptions import HumanChallengeRateLimitError
-from app.modules.auth.exceptions import LoginCodeCooldownError
 from app.core.redis_client import redis_client
+from app.integrations.email import send_verification_code
+from app.modules.auth.api.login import request_login_code
+from app.modules.auth.exceptions import HumanChallengeRateLimitError, LoginCodeCooldownError
 from app.modules.auth.repositories import challenges, codes, passwords
 from app.modules.auth.schemas.auth import LoginCodeRequest
 

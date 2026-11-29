@@ -13,8 +13,13 @@ from app.modules.knowledge.models.document import Document
 from app.modules.knowledge.models.document_version import DocumentVersion
 from app.modules.knowledge.models.job import Job
 from app.modules.knowledge.models.knowledge_base import KnowledgeBase
-from app.modules.knowledge.repositories.job import claim_parse_job, heartbeat_parse_job, succeed_parse_job, fail_parse_job
-from app.modules.products.models.product import Product  # noqa: F401，注册文档外键目标
+from app.modules.knowledge.repositories.job import (
+    claim_parse_job,
+    fail_parse_job,
+    heartbeat_parse_job,
+    succeed_parse_job,
+)
+from app.modules.products.models.product import Product  # noqa: F401  # 注册文档外键目标
 from app.modules.workspaces.models.workspace import Workspace
 
 
@@ -43,21 +48,43 @@ def main() -> None:
             session.flush()
             session.add(KnowledgeBase(id=bid, workspace_id=wid, name="测试资料", visibility="managers"))
             session.flush()
-            session.add(Document(id=did, workspace_id=wid, knowledge_base_id=bid, filename="test.txt", content_hash="a" * 64, size_bytes=1))
+            session.add(
+                Document(
+                    id=did,
+                    workspace_id=wid,
+                    knowledge_base_id=bid,
+                    filename="test.txt",
+                    content_hash="a" * 64,
+                    size_bytes=1,
+                )
+            )
             session.flush()
             for name in names:
-                session.add(DocumentVersion(id=versions[name], document_id=did, object_key=f"documents/{uuid4().hex}/source"))
+                session.add(
+                    DocumentVersion(id=versions[name], document_id=did, object_key=f"documents/{uuid4().hex}/source")
+                )
             session.flush()
             for name in names:
                 state = name if name in ("failed", "succeeded") else "queued"
-                session.add(Job(id=jobs[name], workspace_id=wid, document_version_id=versions[name], type="other" if name == "wrong_type" else "parse_document", status=state))
+                session.add(
+                    Job(
+                        id=jobs[name],
+                        workspace_id=wid,
+                        document_version_id=versions[name],
+                        type="other" if name == "wrong_type" else "parse_document",
+                        status=state,
+                    )
+                )
 
         check(claim("normal", uuid4()) is None, "错误空间不能领取任务")
         with Session(engine) as session, session.begin():
             check(claim_parse_job(session, workspace_id=wid, job_id=uuid4()) is None, "不存在的任务不能领取")
         job = claim("normal")
         check(job is not None and job.status == "running" and job.attempt == 1, "首次领取成功，状态及执行次数更新")
-        check(job.progress == 0 and job.error_code is None and job.heartbeat_at is not None, "领取时初始化进度、错误和心跳")
+        check(
+            job.progress == 0 and job.error_code is None and job.heartbeat_at is not None,
+            "领取时初始化进度、错误和心跳",
+        )
         check(claim("normal") is None, "执行中的任务不能重复领取")
         for name in ("failed", "succeeded", "wrong_type"):
             check(claim(name) is None, f"{name} 任务不能直接领取")
@@ -68,7 +95,9 @@ def main() -> None:
             session.rollback()
         with Session(engine) as session:
             job = session.get(Job, jobs["rollback"])
-            check(job.status == "queued" and job.attempt == 0 and job.heartbeat_at is None, "回滚后状态、次数和心跳恢复")
+            check(
+                job.status == "queued" and job.attempt == 0 and job.heartbeat_at is None, "回滚后状态、次数和心跳恢复"
+            )
         check(claim("rollback") is not None, "回滚后的任务可以重新领取")
 
         def update_job(action, name="normal", attempt=1, workspace_id=wid, **kwargs):
@@ -86,7 +115,11 @@ def main() -> None:
                 check(True, f"执行中拒绝非法进度 {value}")
             else:
                 raise AssertionError(f"非法进度 {value} 未被拒绝")
-        for action, kwargs in ((heartbeat_parse_job, {"progress": 80}), (succeed_parse_job, {}), (fail_parse_job, {"error_code": "parse_failed"})):
+        for action, kwargs in (
+            (heartbeat_parse_job, {"progress": 80}),
+            (succeed_parse_job, {}),
+            (fail_parse_job, {"error_code": "parse_failed"}),
+        ):
             check(not update_job(action, workspace_id=uuid4(), **kwargs), "错误空间不能更新任务状态")
             check(not update_job(action, attempt=0, **kwargs), "错误执行轮次不能更新任务状态")
         with Session(engine) as session:
@@ -99,8 +132,15 @@ def main() -> None:
         check(update_job(succeed_parse_job), "当前执行者可以完成任务")
         with Session(engine) as session:
             job = session.get(Job, jobs["normal"])
-            check(job.status == "succeeded" and job.progress == 100 and job.error_code is None, "成功状态、进度和错误字段正确")
-        for action, kwargs in ((heartbeat_parse_job, {"progress": 80}), (succeed_parse_job, {}), (fail_parse_job, {"error_code": "parse_failed"})):
+            check(
+                job.status == "succeeded" and job.progress == 100 and job.error_code is None,
+                "成功状态、进度和错误字段正确",
+            )
+        for action, kwargs in (
+            (heartbeat_parse_job, {"progress": 80}),
+            (succeed_parse_job, {}),
+            (fail_parse_job, {"error_code": "parse_failed"}),
+        ):
             check(not update_job(action, **kwargs), "已成功任务拒绝后续心跳和结果覆盖")
 
         # 仅测试夹具模拟第二轮已领取；生产重试流程尚未实现。
@@ -108,7 +148,11 @@ def main() -> None:
             job = session.get(Job, jobs["rollback"])
             job.attempt = 2
             job.progress = 45
-        for action, kwargs in ((heartbeat_parse_job, {"progress": 90}), (succeed_parse_job, {}), (fail_parse_job, {"error_code": "old_failure"})):
+        for action, kwargs in (
+            (heartbeat_parse_job, {"progress": 90}),
+            (succeed_parse_job, {}),
+            (fail_parse_job, {"error_code": "old_failure"}),
+        ):
             check(not update_job(action, name="rollback", attempt=1, **kwargs), "第一轮执行者不能覆盖第二轮任务")
         for value in ("", "x" * 101):
             try:
@@ -120,8 +164,15 @@ def main() -> None:
         check(update_job(fail_parse_job, name="rollback", attempt=2, error_code="parse_failed"), "当前轮次可以记录失败")
         with Session(engine) as session:
             job = session.get(Job, jobs["rollback"])
-            check(job.status == "failed" and job.progress == 45 and job.error_code == "parse_failed", "失败保留原进度和错误标识")
-        for action, kwargs in ((heartbeat_parse_job, {"progress": 90}), (succeed_parse_job, {}), (fail_parse_job, {"error_code": "overwrite"})):
+            check(
+                job.status == "failed" and job.progress == 45 and job.error_code == "parse_failed",
+                "失败保留原进度和错误标识",
+            )
+        for action, kwargs in (
+            (heartbeat_parse_job, {"progress": 90}),
+            (succeed_parse_job, {}),
+            (fail_parse_job, {"error_code": "overwrite"}),
+        ):
             check(not update_job(action, name="rollback", attempt=2, **kwargs), "已失败任务拒绝后续状态覆盖")
 
         barrier = Barrier(2, timeout=10)
@@ -154,7 +205,14 @@ def main() -> None:
             session.execute(delete(User).where(User.id == uid))
 
     with Session(engine) as session:
-        for model, ids in ((Job, list(jobs.values())), (DocumentVersion, list(versions.values())), (Document, [did]), (KnowledgeBase, [bid]), (Workspace, [wid]), (User, [uid])):
+        for model, ids in (
+            (Job, list(jobs.values())),
+            (DocumentVersion, list(versions.values())),
+            (Document, [did]),
+            (KnowledgeBase, [bid]),
+            (Workspace, [wid]),
+            (User, [uid]),
+        ):
             count = session.scalar(select(func.count()).select_from(model).where(model.id.in_(ids)))
             check(count == 0, f"{model.__tablename__} 测试记录已清理")
     print(f"任务领取与状态流转验证通过：{checked} 项")

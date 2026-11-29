@@ -1,34 +1,53 @@
 from typing import Annotated  # 给参数附加文件、表单和依赖声明
 from uuid import UUID
-from app.modules.knowledge.schemas.document import DocumentListResponse, DocumentUploadResponse
+
+from fastapi import APIRouter, Depends, File, Form, Query, Response, UploadFile, status
+
 from app.common.web.dependencies import SessionDep, require_current_user
 from app.modules.auth.schemas.auth import CurrentUserResponse
-from app.modules.knowledge.schemas.document import DocumentUploadResponse
+from app.modules.knowledge.schemas.document import (
+    DocumentListResponse,
+    DocumentPreviewResponse,
+    DocumentUploadResponse,
+    DocumentVersionRead,
+)
 from app.modules.knowledge.services import document as document_service
-from fastapi import APIRouter, Depends, File, Form, Query, UploadFile, status
 
-CurrentUserDep = Annotated[CurrentUserResponse,Depends(require_current_user)]  # 复用登录检查；POST 请求同时检查 CSRF
-
-
-router = APIRouter(prefix="/workspaces/{workspace_id}/knowledge-bases/{knowledge_base_id}/documents",tags=["文档"])
+CurrentUserDep = Annotated[CurrentUserResponse, Depends(require_current_user)]  # 复用登录检查；POST 请求同时检查 CSRF
 
 
-@router.post("",response_model=DocumentUploadResponse,status_code=status.HTTP_201_CREATED,summary="上传文档")
-def upload_document(workspace_id: UUID,knowledge_base_id: UUID,session: SessionDep,current_user: CurrentUserDep,
+router = APIRouter(prefix="/workspaces/{workspace_id}/knowledge-bases/{knowledge_base_id}/documents", tags=["文档"])
+
+
+@router.post("", response_model=DocumentUploadResponse, status_code=status.HTTP_201_CREATED, summary="上传文档")
+def upload_document(
+    workspace_id: UUID,
+    knowledge_base_id: UUID,
+    session: SessionDep,
+    current_user: CurrentUserDep,
     file: Annotated[UploadFile, File(description="TXT、Markdown 或 PDF 文件")],
-    product_id: Annotated[UUID | None,Form(description="关联产品编号；不关联时省略"),] = None,) -> DocumentUploadResponse:
+    product_id: Annotated[UUID | None, Form(description="关联产品编号；不关联时省略")] = None,
+) -> DocumentUploadResponse:
 
-    return document_service.upload_document(session,file.file,filename=file.filename,workspace_id=workspace_id,
-        knowledge_base_id=knowledge_base_id,user_id=current_user.id,product_id=product_id)
+    return document_service.upload_document(
+        session,
+        file.file,
+        filename=file.filename,
+        workspace_id=workspace_id,
+        knowledge_base_id=knowledge_base_id,
+        user_id=current_user.id,
+        product_id=product_id,
+    )
 
-@router.get( "",response_model=DocumentListResponse, summary="查询文档列表",)
+
+@router.get("", response_model=DocumentListResponse, summary="查询文档列表")
 def list_documents(
     workspace_id: UUID,
     knowledge_base_id: UUID,
     session: SessionDep,
     current_user: CurrentUserDep,
-    page: Annotated[int,Query(ge=1, description="页码，从 1 开始")] = 1,
-    page_size: Annotated[int,Query(ge=1, le=100, description="每页条数，最多 100"),] = 10,
+    page: Annotated[int, Query(ge=1, description="页码，从 1 开始")] = 1,
+    page_size: Annotated[int, Query(ge=1, le=100, description="每页条数，最多 100")] = 10,
 ) -> DocumentListResponse:
     return document_service.list_documents(
         session,
@@ -37,4 +56,48 @@ def list_documents(
         user_id=current_user.id,
         page=page,
         page_size=page_size,
+    )
+
+
+@router.get(
+    "/{document_id}/versions/{version_id}/preview",
+    response_model=DocumentPreviewResponse,
+    summary="预览指定版本的解析正文",
+)
+def preview_document(
+    workspace_id: UUID,
+    knowledge_base_id: UUID,
+    document_id: UUID,
+    version_id: UUID,
+    session: SessionDep,
+    current_user: CurrentUserDep,
+    response: Response,
+) -> DocumentPreviewResponse:
+    response.headers["Cache-Control"] = "no-store"  # 正文不保存到浏览器或代理缓存
+    return document_service.get_document_preview(
+        session,
+        workspace_id=workspace_id,
+        knowledge_base_id=knowledge_base_id,
+        document_id=document_id,
+        version_id=version_id,
+        user_id=current_user.id,  # 使用登录身份，不接受客户端指定用户
+    )
+
+
+@router.get("/{document_id}/versions", response_model=list[DocumentVersionRead], summary="查询文档版本列表")
+def list_document_versions(
+    workspace_id: UUID,
+    knowledge_base_id: UUID,
+    document_id: UUID,
+    session: SessionDep,
+    current_user: CurrentUserDep,
+    response: Response,
+) -> list[DocumentVersionRead]:
+    response.headers["Cache-Control"] = "no-store"  # 每次读取当前权限与版本信息
+    return document_service.list_document_versions(
+        session,
+        workspace_id=workspace_id,
+        knowledge_base_id=knowledge_base_id,
+        document_id=document_id,
+        user_id=current_user.id,  # 使用当前登录用户
     )

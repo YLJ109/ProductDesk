@@ -8,8 +8,8 @@ from sqlalchemy.orm import Session
 
 from app.db.session import engine
 from app.modules.auth.exceptions import AccountUnavailableError
-from app.modules.workspaces.models.membership import Membership
 from app.modules.auth.models.user import User
+from app.modules.workspaces.models.membership import Membership
 from app.modules.workspaces.models.workspace import Workspace
 from app.modules.workspaces.repositories import workspace as workspace_repository
 from app.modules.workspaces.schemas.workspace import WorkspaceCreate
@@ -48,7 +48,9 @@ def main() -> None:
 
             with Session(connection, join_transaction_mode="create_savepoint") as session:
                 # 空间已插入后，模拟成员写入失败，检查两步操作的原子性。
-                with patch.object(workspace_repository, "create_owner_membership", side_effect=RuntimeError("模拟成员写入失败")):
+                with patch.object(
+                    workspace_repository, "create_owner_membership", side_effect=RuntimeError("模拟成员写入失败")
+                ):
                     try:
                         create_workspace(session, WorkspaceCreate(name=failed_name), owner_id=user_id)
                     except RuntimeError as exc:

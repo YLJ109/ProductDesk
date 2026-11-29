@@ -3,16 +3,19 @@ from typing import Literal  # 限定允许的状态值
 from uuid import UUID  # 文档、空间等编号的类型
 
 from pydantic import BaseModel, ConfigDict
+
 from app.modules.knowledge.schemas.job import JobRead  # 任务响应结构
+from app.modules.rag.schemas import ParsedDocument  # 统一的文档解析结果
+
 
 DocumentStatus = Literal[
-    "uploaded",   # 原文件已保存
-    "parsing",    # 正在解析正文
-    "chunking",   # 正在切分文本
+    "uploaded",  # 原文件已保存
+    "parsing",  # 正在解析正文
+    "chunking",  # 正在切分文本
     "embedding",  # 正在生成向量
-    "ready",      # 索引已就绪，可以发布
+    "ready",  # 索引已就绪，可以发布
     "published",  # 已发布
-    "failed",     # 处理失败
+    "failed",  # 处理失败
 ]
 
 
@@ -52,9 +55,19 @@ class DocumentListResponse(BaseModel):
     page: int  # 当前页码，从 1 开始
     page_size: int  # 每页最多显示多少条
 
+
 class DocumentUploadResponse(BaseModel):
     """上传成功后返回文档、版本和解析任务。"""
 
     document: DocumentRead  # 文件基本信息
     version: DocumentVersionRead  # 本次上传创建的版本
     job: JobRead  # 本次创建的解析任务
+
+
+class DocumentPreviewResponse(BaseModel):
+    """文档预览信息，不包含服务器文件路径。"""
+
+    document_id: UUID  # 文档编号
+    version_id: UUID  # 本次预览的版本编号
+    filename: str  # 原文件名，用于弹窗展示
+    content: ParsedDocument  # 解析器版本、文本块和原文页码

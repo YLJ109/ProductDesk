@@ -1,5 +1,6 @@
 <script setup lang="ts" generic="T extends string">
 import { computed, nextTick, onBeforeUnmount, ref, useAttrs, useId, watch } from 'vue'
+import { useEventListener } from '@vueuse/core'
 import AppIcon from './AppIcon.vue'
 
 defineOptions({ inheritAttrs: false })
@@ -102,21 +103,16 @@ function outside(event: PointerEvent): void {
 function scroll(event: Event): void {
   if (!menu.value?.contains(event.target as Node)) close()
 }
-document.addEventListener('pointerdown', outside)
-window.addEventListener('resize', close)
-window.addEventListener('scroll', scroll, true)
+useEventListener(document, 'pointerdown', outside) // 统一由 VueUse 管理监听生命周期
+useEventListener(window, 'resize', close)
+useEventListener(window, 'scroll', scroll, { capture: true })
 watch(
   () => props.disabled,
   (value) => {
     if (value) close()
   },
 )
-onBeforeUnmount(() => {
-  close()
-  document.removeEventListener('pointerdown', outside)
-  window.removeEventListener('resize', close)
-  window.removeEventListener('scroll', scroll, true)
-})
+onBeforeUnmount(close)
 </script>
 
 <template>

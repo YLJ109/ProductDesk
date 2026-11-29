@@ -1,14 +1,15 @@
 import hashlib  # 计算文件内容的 SHA-256 摘要
+import re
 from dataclasses import dataclass  # 定义保存结果的数据结构
-from pathlib import Path
 from typing import BinaryIO  # 可以读取二进制数据的文件对象
-from uuid import uuid4  # 生成随机存储编号
+from uuid import (  # 编号类型、随机编号生成
+    UUID,
+    uuid4,  # 生成随机存储编号
+)
 
 from app.core.config import get_settings
 from app.integrations.exceptions import FileStorageError
-from app.modules.knowledge.exceptions import UploadTooLargeError
-from app.modules.knowledge.exceptions import UploadValidationError
-import re
+from app.modules.knowledge.exceptions import UploadTooLargeError, UploadValidationError
 
 
 @dataclass(frozen=True)
@@ -76,6 +77,7 @@ def save_upload(source: BinaryIO) -> StoredFile:
 
         raise  # 未知程序错误继续抛出，不伪装成上传格式错误
 
+
 def delete_upload(object_key: str) -> None:
     """删除指定上传文件，用于上传失败后的补偿清理。"""
 
@@ -94,3 +96,117 @@ def delete_upload(object_key: str) -> None:
 
     except OSError as error:
         raise FileStorageError("上传文件清理失败") from error
+
+
+def read_upload(object_key: str) -> bytes:
+    """读取指定上传文件，用于解析和预览。"""
+    if re.fullmatch(r"documents/[0-9a-f]{32}/source", object_key) is None:
+        raise FileStorageError("文件存储标识无效")
+    settings = get_settings()
+
+    try:
+        root = settings.storage_root.resolve()
+        target = (root / object_key).resolve()
+
+        if not target.is_relative_to(root):
+            raise FileStorageError("文件路径超出存储目录")
+
+        if not target.is_file():
+            raise FileStorageError("源文件不存在或不是普通文件")
+
+        with target.open("rb") as source:
+            content = source.read(settings.max_upload_bytes + 1)
+
+        if len(content) > settings.max_upload_bytes:
+            raise FileStorageError("文件超过上传大小限制")
+
+        if not content:
+            raise FileStorageError("文件内容为空")
+
+        return content
+
+    except OSError as exc:
+        raise FileStorageError("文件读取失败") from exc
+
+
+def save_parsed_content(document_version_id: UUID, content: bytes) -> str:
+    """保存解析结果，每次执行使用独立文件，成功后返回存储标识。"""
+    if not content:
+        raise FileStorageError("解析结果不能为空")
+
+    object_key = f"parsed/{document_version_id.hex}/{uuid4().hex}.json"  # 每次执行生成独立文件
+    created = False  # 只清理本次创建的文件
+
+    try:
+        root = get_settings().storage_root.resolve()
+        target = (root / object_key).resolve()
+
+        if not target.is_relative_to(root):
+            raise FileStorageError("解析结果路径超出存储目录")
+
+        target.parent.mkdir(parents=True, exist_ok=True)
+
+        with target.open("xb") as output:  # 文件已存在时拒绝覆盖
+            created = True
+            output.write(content)
+
+        return object_key  # 文件关闭且写入完成后才返回
+
+    except OSError as exc:
+        if created:
+            try:
+                target.unlink(missing_ok=True)  # 写入失败时清理残缺文件
+            except OSError:
+                raise FileStorageError("解析结果保存失败，残缺文件清理失败") from exc
+
+        raise FileStorageError("解析结果保存失败") from exc
+
+
+def delete_parsed_content(object_key: str) -> None:
+    """清理指定解析产物，文件不存在时忽略。"""
+    if re.fullmatch(r"parsed/[0-9a-f]{32}/[0-9a-f]{32}\.json", object_key) is None:
+        raise FileStorageError("解析结果存储标识无效")
+
+    try:
+        root = get_settings().storage_root.resolve()
+        target = (root / object_key).resolve()  # 获取实际文件路径
+
+        if not target.is_relative_to(root):
+            raise FileStorageError("解析结果路径超出存储目录")
+
+        target.unlink(missing_ok=True)  # 重复清理不会报错
+
+    except OSError as exc:
+        raise FileStorageError("解析结果清理失败") from exc
+
+
+def read_parsed_content(object_key: str) -> bytes:
+    """受限读取已保存的解析结果，不接受任意文件路径。"""
+    if re.fullmatch(r"parsed/[0-9a-f]{32}/[0-9a-f]{32}\.json", object_key) is None:
+        raise FileStorageError("解析结果存储标识无效")
+
+    settings = get_settings()
+
+    try:
+        root = settings.storage_root.resolve()  # 存储根目录
+        target = (root / object_key).resolve()  # 解析结果的实际路径
+
+        if not target.is_relative_to(root):
+            raise FileStorageError("解析结果路径超出存储目录")
+
+        if not target.is_file():
+            raise FileStorageError("解析结果不存在或不是普通文件")
+
+        with target.open("rb") as source:
+            content = source.read(settings.max_parsed_bytes + 1)  # 多读一个字节，判断是否超限
+
+        if len(content) > settings.max_parsed_bytes:
+            raise FileStorageError("解析结果超过读取大小限制")
+
+        if not content:
+            raise FileStorageError("解析结果为空")
+
+        return content
+
+    except OSError:
+        raise FileStorageError("解析结果读取失败") from None

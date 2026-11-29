@@ -6,16 +6,15 @@ from fastapi.testclient import TestClient
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from app.core.config import get_settings
 from app.common.utils.security import hash_password
-from app.db.session import engine
-from app.db.session import get_db
-from app.main import app
-from app.modules.workspaces.models.membership import Membership
-from app.modules.auth.models.user import User
-from app.modules.workspaces.models.workspace import Workspace
+from app.core.config import get_settings
 from app.core.redis_client import redis_client
+from app.db.session import engine, get_db
+from app.main import app
+from app.modules.auth.models.user import User
 from app.modules.auth.repositories.sessions import create_session, delete_session, get_session
+from app.modules.workspaces.models.membership import Membership
+from app.modules.workspaces.models.workspace import Workspace
 
 
 def main() -> None:
@@ -46,17 +45,38 @@ def main() -> None:
                     with session.begin():
                         password_hash = hash_password("Test-password-2026!")
                         for uid in users:
-                            session.add(User(id=uid, email=f"space-list-{uid.hex}@example.com", password_hash=password_hash, status="active"))
+                            session.add(
+                                User(
+                                    id=uid,
+                                    email=f"space-list-{uid.hex}@example.com",
+                                    password_hash=password_hash,
+                                    status="active",
+                                )
+                            )
                         session.flush()  # 先建立用户，满足空间外键。
                         for wid in workspace_ids:
                             owner_id = users[0] if wid == own else users[1]
-                            session.add(Workspace(id=wid, name=f"test-{wid.hex}", owner_id=owner_id, status="archived" if wid == archived else "active"))
+                            session.add(
+                                Workspace(
+                                    id=wid,
+                                    name=f"test-{wid.hex}",
+                                    owner_id=owner_id,
+                                    status="archived" if wid == archived else "active",
+                                )
+                            )
                         session.flush()
                         for wid in workspace_ids:
                             owner_id = users[0] if wid == own else users[1]
                             session.add(Membership(workspace_id=wid, user_id=owner_id, role="owner", status="active"))
                         for wid in [joined, removed, archived]:
-                            session.add(Membership(workspace_id=wid, user_id=users[0], role="member", status="removed" if wid == removed else "active"))
+                            session.add(
+                                Membership(
+                                    workspace_id=wid,
+                                    user_id=users[0],
+                                    role="member",
+                                    status="removed" if wid == removed else "active",
+                                )
+                            )
 
                 app.dependency_overrides[get_db] = isolated_db
                 for uid in users:
@@ -84,11 +104,17 @@ def main() -> None:
                     check(rows == sorted(rows, key=lambda row: (row["created_at"], row["id"])), "列表排序稳定")
 
                     response = fetch(0, {"user_id": str(users[1])})
-                    check(response.status_code == 200 and {row["id"] for row in response.json()} == ids, "查询参数不能冒用其他用户")
+                    check(
+                        response.status_code == 200 and {row["id"] for row in response.json()} == ids,
+                        "查询参数不能冒用其他用户",
+                    )
 
                     response = fetch(1)
                     expected = {str(joined), str(removed), str(other)}
-                    check(response.status_code == 200 and {row["id"] for row in response.json()} == expected, "切换账号按新的成员关系查询")
+                    check(
+                        response.status_code == 200 and {row["id"] for row in response.json()} == expected,
+                        "切换账号按新的成员关系查询",
+                    )
                     response = fetch(2)
                     check(response.status_code == 200 and response.json() == [], "没有加入空间时返回空列表")
 
@@ -99,7 +125,10 @@ def main() -> None:
                             assert membership is not None
                             membership.status = "removed"
                     response = fetch(0)
-                    check(response.status_code == 200 and {row["id"] for row in response.json()} == {str(own)}, "移除成员后无需重新登录，列表立即更新")
+                    check(
+                        response.status_code == 200 and {row["id"] for row in response.json()} == {str(own)},
+                        "移除成员后无需重新登录，列表立即更新",
+                    )
             finally:
                 outer.rollback()
     finally:
@@ -110,8 +139,12 @@ def main() -> None:
 
     with Session(engine) as session:
         count_users = session.scalar(select(func.count()).select_from(User).where(User.id.in_(users)))
-        count_spaces = session.scalar(select(func.count()).select_from(Workspace).where(Workspace.id.in_(workspace_ids)))
-        count_members = session.scalar(select(func.count()).select_from(Membership).where(Membership.workspace_id.in_(workspace_ids)))
+        count_spaces = session.scalar(
+            select(func.count()).select_from(Workspace).where(Workspace.id.in_(workspace_ids))
+        )
+        count_members = session.scalar(
+            select(func.count()).select_from(Membership).where(Membership.workspace_id.in_(workspace_ids))
+        )
         check(count_users == count_spaces == count_members == 0, "测试用户、空间和成员已全部回滚")
     check(all(get_session(redis_client, token) is None for token in tokens), "Redis 测试会话已清理")
     print(f"工作空间列表 API 验证通过：{checked} 项")

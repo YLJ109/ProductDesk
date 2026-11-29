@@ -4,7 +4,6 @@ from uuid import UUID  # 知识库编号、空间编号的类型
 
 from pydantic import BaseModel, ConfigDict, Field
 
-
 # 可见范围：空间成员可见，或者仅管理员可见。
 KnowledgeBaseVisibility = Literal["workspace", "managers"]
 
@@ -29,7 +28,7 @@ class KnowledgeBaseRead(BaseModel):
     """查询或创建成功后返回的知识库信息。"""
 
     model_config = ConfigDict(
-        from_attributes=True,  # 允许从数据库模型对象读取字段
+        from_attributes=True  # 允许从数据库模型对象读取字段
     )
 
     id: UUID  # 知识库编号

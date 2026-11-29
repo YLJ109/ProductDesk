@@ -2,17 +2,13 @@
 
 from redis import Redis
 
-from app.modules.auth.exceptions import LoginCodeCooldownError
-from app.modules.auth.exceptions import LoginCodeInvalidError
-from app.integrations.exceptions import MailDeliveryError
+from app.common.utils import security
 from app.core.config import get_settings
 from app.integrations import email as mailer
-from app.common.utils import security
+from app.integrations.exceptions import MailDeliveryError
+from app.modules.auth.exceptions import LoginCodeCooldownError, LoginCodeInvalidError
 from app.modules.auth.repositories import codes as codes_repository
-from app.modules.auth.schemas.auth import (
-    LoginCodeRequest,
-    LoginRequest,
-)
+from app.modules.auth.schemas.auth import LoginCodeRequest, LoginRequest
 
 
 def request_email_code(client: Redis, data: LoginCodeRequest, *, purpose: codes_repository.CodePurpose) -> None:
@@ -33,23 +29,14 @@ def request_email_code(client: Redis, data: LoginCodeRequest, *, purpose: codes_
     digest = security.code_digest(email, code, purpose=purpose)
 
     codes_repository.save_code_digest(
-        client,
-        email,
-        digest,
-        ttl_seconds=get_settings().auth_code_ttl_seconds,
-        purpose=purpose,
+        client, email, digest, ttl_seconds=get_settings().auth_code_ttl_seconds, purpose=purpose
     )
 
     try:
         mailer.send_verification_code(email, code, purpose=purpose)
 
     except MailDeliveryError:
-        codes_repository.discard_code_digest(
-            client,
-            email,
-            digest,
-            purpose=purpose,
-        )
+        codes_repository.discard_code_digest(client, email, digest, purpose=purpose)
         raise
 
 
@@ -60,11 +47,7 @@ def verify_code(client: Redis, data: LoginRequest, *, purpose: codes_repository.
     candidate_digest = security.code_digest(email, data.code, purpose=purpose)
 
     result = codes_repository.verify_code_digest(
-        client,
-        email,
-        candidate_digest,
-        max_attempts=get_settings().auth_code_max_attempts,
-        purpose=purpose,
+        client, email, candidate_digest, max_attempts=get_settings().auth_code_max_attempts, purpose=purpose
     )
 
     if result != "ok":

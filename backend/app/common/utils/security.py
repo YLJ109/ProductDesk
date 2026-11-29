@@ -53,6 +53,7 @@ def code_digest(email_normalized: str, code: str, *, purpose: Literal["login", "
 
     return hmac.new(key, message, hashlib.sha256).hexdigest()
 
+
 def generate_invitation_token() -> str:
     """生成放入邀请链接的随机凭证。"""
     return secrets.token_urlsafe(32)  # 使用 32 个随机字节，生成适合放入网址的字符串

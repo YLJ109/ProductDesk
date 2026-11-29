@@ -4,17 +4,12 @@ from secrets import token_urlsafe
 
 from redis import Redis
 
-from app.modules.auth.exceptions import HumanChallengeInvalidError
-from app.modules.auth.exceptions import HumanChallengeRateLimitError
-from app.core.config import get_settings
 from app.common.utils import human_challenge
+from app.core.config import get_settings
+from app.modules.auth.exceptions import HumanChallengeInvalidError, HumanChallengeRateLimitError
 from app.modules.auth.repositories import challenges as challenges_repository
 from app.modules.auth.repositories import sessions as sessions_repository
-from app.modules.auth.schemas.auth import (
-    HumanChallengeResponse,
-    HumanVerifyRequest,
-    HumanVerifyResponse,
-)
+from app.modules.auth.schemas.auth import HumanChallengeResponse, HumanVerifyRequest, HumanVerifyResponse
 
 
 def create_human_challenge(client: Redis, email: str, prelogin_token: str) -> HumanChallengeResponse:
