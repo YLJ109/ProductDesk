@@ -787,3 +787,8 @@ uv run --directory backend python -X utf8 -m scripts.check_platform_live_ui
 必掌握：默认测试不能偷偷依赖开发库；向量索引是可重建的派生数据；业务变更与审计同事务，外部供应商调用不应持有SQL事务。建议手写：本批无需，已获直接实施授权。可复制：check_code_quality、pytest tests/integration --integration、check_backup_restore；真实供应商调用另显式--live。
 
 最终验收补记：check_code_quality 5/5通过（451个Python文件格式检查、前端261模块构建、352项pytest＋79个subtests）；pytest tests/integration --integration 7项通过。最终备份复验 backup 3.878秒、restore 15.051秒、全流程30.690秒、已提交夹具丢失0。较早12.468秒为前一次演练值，两个结果都仅适用小规模测试。运维快照真实只读查询成功，积压/过期/失败计数为0，不等同供应商可用性证明。README提供已检查的演练桌面/手机截图。
+
+
+## 2026-12-03 P8后续优化交接
+
+用户授权的四项优化进入P9首批：固定中文评测、检索组合对照、聊天状态拆分、并发/预算及当前真实资料规模恢复。实现与完整证据见 `p9-optimization-progress.md`。P8既有验收边界不变，模型超时和大规模全向量恢复不能标为已根治/通过。

@@ -16,6 +16,7 @@ from openai import APIError
 
 from app.core.config import get_settings
 from app.core.prompts import get_prompt
+from app.modules.conversations.budget import ModelBudgetExceeded
 from app.modules.platform.model_config import current_model, load_runtime_model
 
 settings = get_settings()
@@ -196,6 +197,8 @@ async def rewrite_question(
             if 1 <= len(rewritten) <= settings.chat_input_max_chars:
                 return rewritten
 
+        except ModelBudgetExceeded:
+            raise
         except (APIError, TimeoutError, ValueError):
             logger.warning("检索问题改写不可用，使用原问题")
 

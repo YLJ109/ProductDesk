@@ -1,5 +1,6 @@
 """收集模型调用元信息，不保存提示词、回答或异常文本。"""
 
+import json
 from threading import RLock
 from time import perf_counter
 from typing import Literal
@@ -43,9 +44,13 @@ def normalize_usage(data):
 class ModelUsageRecorder(BaseCallbackHandler):
     """按回调编号去重，允许并行回调，结束后封存结果。"""
 
-    def __init__(self, provider: str, model: str):
+    raise_error = True
+
+    def __init__(self, provider: str, model: str, *, budget=None, max_output_tokens=0):
         self.provider = provider
         self.model = model
+        self.budget = budget
+        self.max_output_tokens = max_output_tokens
         self._lock = RLock()
         self._pending = {}
         self._finished = {}
@@ -78,6 +83,16 @@ class ModelUsageRecorder(BaseCallbackHandler):
 
     def on_chat_model_start(self, serialized, messages, *, run_id, **kwargs):
         """忽略输入内容，只记录调用开始。"""
+        if self.budget is not None:
+            # 仅在内存计长，含工具定义与消息；不保存输入或将其写入日志。
+            payload = [[m.model_dump() for m in batch] for batch in messages]
+            size = len(
+                json.dumps([payload, kwargs.get("invocation_params", {})], ensure_ascii=False, default=str).encode()
+            )
+            params = kwargs.get("invocation_params", {})
+            limits = [params.get(key) for key in ("max_tokens", "max_completion_tokens")]
+            output_limit = max([self.max_output_tokens] + [n for n in limits if type(n) is int and n > 0])
+            self.budget.reserve(run_id, size, output_limit)
         self._start(run_id)
 
     def on_llm_start(self, serialized, prompts, *, run_id, **kwargs):

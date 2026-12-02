@@ -1,24 +1,14 @@
 <script setup lang="ts">
 import { chatInputMaxChars } from '../../api/clientConfig'
-import { computed, nextTick, onActivated, onBeforeUnmount, onDeactivated, onMounted, ref } from 'vue'
-import { isAxiosError } from 'axios'
+import { nextTick, onActivated, onBeforeUnmount, onDeactivated, ref } from 'vue'
 import { chatMarkdown as markdown } from '../../utils/chatMarkdown'
-import { createConversation, readMessages, streamConversation } from '../../api/conversations'
-import { prepareApproval, resumeApproval } from '../../api/agent'
-import type { ExecutionTrace, HistoricalDraft, StoredMessage } from '../../types/conversation'
-import { requestError } from '../../utils/requestError'
-import type { AgentRun, TicketDraft } from '../../types/agent'
+import { useConversationSession } from '../../composables/useConversationSession'
+import type { ChatViewState } from '../../types/conversation'
 import type { KnowledgeBaseAnswerSource } from '../../types/knowledgeBase'
 import AppIcon from '../common/AppIcon.vue'
 import SourceContextDialog from './SourceContextDialog.vue'
 import ExecutionSummary from './ExecutionSummary.vue'
 const selectedSource = ref<KnowledgeBaseAnswerSource>()
-
-interface ChatViewState {
-  draft: string
-  scrollTop: number
-  atBottom: boolean
-}
 const props = defineProps<{
   productName?: string
   productId?: string
@@ -35,20 +25,36 @@ const emit = defineEmits<{
   unavailable: []
   viewState: [value: { key: string; state: ChatViewState }]
 }>()
-interface Message {
-  executionTrace?: ExecutionTrace
-  createdAt?: string
-  requestId?: string
-  run?: AgentRun
-  role: 'user' | 'assistant'
-  text: string
-  state?: 'pending' | 'done' | 'stopped' | 'error'
-  error?: string
-  sources?: KnowledgeBaseAnswerSource[]
-  unavailableSources?: number
-  draft?: TicketDraft | HistoricalDraft | null
-}
-const messages = ref<Message[]>([])
+
+const {
+  messages,
+  question,
+  activeId,
+  busy,
+  blocked,
+  historyLoading,
+  historyError,
+  settling,
+  draftAction,
+  draftErrors,
+  actOnDraft,
+  actionable,
+  draftStatus,
+  loadHistory,
+  submit,
+  stop,
+  retry,
+} = useConversationSession(
+  props,
+  emit,
+  follow,
+  (state) => {
+    void nextTick(() => {
+      if (output.value) output.value.scrollTop = state.atBottom ? output.value.scrollHeight : state.scrollTop
+    })
+  },
+  () => input.value?.focus(),
+)
 const copied = ref('')
 function useSuggestion(text: string): void {
   question.value = text
@@ -62,8 +68,6 @@ async function copyAnswer(text: string): Promise<void> {
     copied.value = '复制失败，请选择正文复制'
   }
 }
-// 两种模式共用服务端历史与流式发送。
-const question = ref(props.viewState?.draft ?? '')
 // 首条和相隔五分钟的消息显示时间，避免逐条重复。
 function timeLabel(index: number): string {
   const current = messages.value[index]?.createdAt
@@ -82,89 +86,6 @@ function timeLabel(index: number): string {
     minute: '2-digit',
   })
 }
-const activeId = ref(props.conversationId ?? '')
-const historyLoading = ref(false)
-const historyError = ref('')
-const settling = ref(false)
-const draftAction = ref('')
-const draftErrors = ref<Record<string, string>>({})
-const blocked = computed(
-  () =>
-    !!draftAction.value ||
-    historyLoading.value ||
-    !!historyError.value ||
-    settling.value ||
-    messages.value.some((item) => item.state === 'pending'),
-)
-const approvalController = new AbortController()
-let disposed = false
-let historyController: AbortController | null = null
-let poll: ReturnType<typeof setTimeout> | undefined
-
-function restored(item: StoredMessage): Message {
-  return {
-    executionTrace: item.execution_trace,
-    createdAt: item.created_at,
-    requestId: item.request_id,
-    role: item.role,
-    text: item.content,
-    draft: item.draft,
-    sources: item.references ?? [],
-    unavailableSources: item.unavailable_sources ?? 0,
-    state:
-      item.status === 'generating'
-        ? 'pending'
-        : item.status === 'completed'
-          ? 'done'
-          : item.status === 'stopped'
-            ? 'stopped'
-            : 'error',
-  }
-}
-
-async function loadHistory(initial = false): Promise<void> {
-  if (!activeId.value || disposed || busy.value) return
-  clearTimeout(poll)
-  historyController?.abort()
-  const request = new AbortController()
-  historyController = request
-  if (initial) historyLoading.value = true
-  historyError.value = ''
-  try {
-    const rows = await readMessages(props.workspaceId, props.knowledgeBaseId, activeId.value, request.signal)
-    if (disposed || request.signal.aborted) return
-    // 空白失败记录只保留在服务端，刷新后不再占据聊天区域。
-    messages.value = rows
-      .filter(
-        (item) =>
-          !(
-            item.role === 'assistant' &&
-            ['failed', 'stopped'].includes(item.status) &&
-            !item.content.trim() &&
-            !item.draft
-          ),
-      )
-      .map(restored)
-    settling.value = false
-    if (initial && props.viewState) {
-      void nextTick(() => {
-        if (output.value)
-          output.value.scrollTop = props.viewState!.atBottom ? output.value.scrollHeight : props.viewState!.scrollTop
-      })
-    } else follow(initial)
-    if (rows.some((item) => item.status === 'generating')) poll = setTimeout(() => void loadHistory(), 2000)
-  } catch (cause) {
-    if (!disposed && !request.signal.aborted) {
-      // 失效链接回到新对话；网络和服务器错误仍保留重试入口。
-      if (isAxiosError(cause) && cause.response?.status === 404) emit('unavailable')
-      else historyError.value = requestError(cause, '历史消息加载失败')
-    }
-  } finally {
-    if (!disposed && historyController === request) historyLoading.value = false
-  }
-}
-
-const busy = ref(false)
 const output = ref<HTMLElement | null>(null)
 const input = ref<HTMLTextAreaElement | null>(null)
 let atBottom = props.viewState?.atBottom ?? true
@@ -176,9 +97,6 @@ function openCitation(event: MouseEvent, sources?: KnowledgeBaseAnswerSource[]):
   if (number) selectedSource.value = sources?.find((source) => source.number === Number(number))
 }
 markdown.disable('image') // 不加载模型输出中的外部图片。
-let controller: AbortController | null = null
-let generation = 0
-
 function follow(force = false): void {
   if (force) atBottom = true
   if (!atBottom || !visible) return
@@ -201,170 +119,9 @@ function keydown(event: KeyboardEvent): void {
   if (!busy.value) void submit() // 正在回答时保留输入，不排队发送。
 }
 
-function stop(): void {
-  generation++
-  controller?.abort()
-  controller = null
-  const last = messages.value.at(-1)
-  if (last?.state === 'pending') last.state = 'stopped'
-  busy.value = false
-  follow()
-  input.value?.focus()
-  if (activeId.value && !disposed) {
-    settling.value = true
-    poll = setTimeout(() => void loadHistory(), 1000)
-  }
-}
-
-async function submit(): Promise<void> {
-  const text = question.value.trim()
-  if (!text || busy.value || blocked.value) return
-  emit('started')
-  const sequence = ++generation
-  const request = new AbortController()
-  controller = request
-  const requestId = crypto.randomUUID()
-  messages.value.push(
-    { role: 'user', text, requestId, createdAt: new Date().toISOString() },
-    { role: 'assistant', text: '', requestId, createdAt: new Date().toISOString(), state: 'pending', sources: [] },
-  )
-  const reply = messages.value[messages.value.length - 1]!
-  question.value = ''
-  busy.value = true
-  follow(true)
-  try {
-    if (!activeId.value) {
-      const conversation = await createConversation(
-        props.workspaceId,
-        props.knowledgeBaseId,
-        request.signal,
-        props.agent ? 'agent' : 'knowledge',
-        text,
-        props.productId,
-      )
-      if (sequence !== generation) return
-      activeId.value = conversation.id
-      emit('created', conversation.id)
-    }
-    await streamConversation(props.workspaceId, props.knowledgeBaseId, activeId.value, text, requestId, {
-      signal: request.signal,
-      onExecution(value) {
-        if (sequence === generation) reply.executionTrace = value
-      },
-      onSources(value) {
-        if (sequence === generation) reply.sources = value
-      },
-      onText(chunk) {
-        if (sequence !== generation) return
-        reply.text += chunk
-        follow()
-      },
-      onDraft(draft) {
-        if (sequence === generation) {
-          reply.draft = draft
-          follow()
-        }
-      },
-      onApproval(run) {
-        if (sequence === generation) reply.run = run
-      },
-      onApprovalError(message) {
-        if (sequence === generation && reply.draft?.id) draftErrors.value[reply.draft.id] = message
-      },
-      onExisting(turn) {
-        if (sequence === generation) Object.assign(reply, restored(turn.assistant_message))
-      },
-    })
-    if (sequence === generation) {
-      if (reply.state === 'pending') reply.state = 'done'
-      follow()
-      emit('saved')
-    }
-  } catch (cause) {
-    if (sequence !== generation) return
-    reply.text = ''
-    reply.sources = []
-    reply.draft = null
-    reply.state = 'error'
-    reply.error = cause instanceof Error ? cause.message : requestError(cause, '请求失败，请重试')
-  } finally {
-    if (sequence === generation) {
-      busy.value = false
-      controller = null
-    }
-  }
-}
-
-function retry(): void {
-  const previous = messages.value.at(-2)
-  if (previous?.role === 'user') question.value = previous.text
-}
-
 function date(value: string): string {
   return new Date(value).toLocaleString('zh-CN')
 }
-function actionable(draft: TicketDraft | HistoricalDraft): boolean {
-  return !!draft.id && !!draft.version && (draft.status === 'draft' || draft.status === 'pending')
-}
-
-// 刷新后先按原消息找回执行，再恢复审批；不直接调用旧建单接口。
-async function actOnDraft(message: Message, action: 'confirm' | 'cancel'): Promise<void> {
-  const draft = message.draft
-  if (!draft || !actionable(draft) || blocked.value || busy.value) return
-  const id = draft.id!
-  if (draftStatus(draft) === '已过期') return
-  draftAction.value = id
-  draftErrors.value[id] = ''
-  try {
-    if (!message.requestId || !activeId.value) throw new Error('缺少消息编号，请刷新对话后重试')
-    const run =
-      message.run ??
-      (await prepareApproval(
-        props.workspaceId,
-        props.knowledgeBaseId,
-        activeId.value,
-        message.requestId,
-        approvalController.signal,
-      ))
-    if (disposed) return
-    message.run = run
-    const result = await resumeApproval(
-      props.workspaceId,
-      props.knowledgeBaseId,
-      activeId.value,
-      run,
-      action,
-      approvalController.signal,
-    )
-    if (disposed) return
-    for (const item of messages.value) {
-      if (item.draft?.id === id) {
-        item.run = result.run
-        item.draft = {
-          ...item.draft,
-          status: result.run.status === 'completed' ? 'confirmed' : 'cancelled',
-          ticket_id: result.ticket?.id ?? null,
-        }
-      }
-    }
-    emit('saved')
-    follow()
-  } catch (cause) {
-    if (!disposed) draftErrors.value[id] = requestError(cause, '操作结果未确认，请刷新状态后重试')
-  } finally {
-    if (!disposed) draftAction.value = ''
-  }
-}
-
-function draftStatus(draft: TicketDraft | HistoricalDraft): string {
-  if (draft.status === 'confirmed') return '已确认'
-  if (draft.status === 'cancelled') return '已取消'
-  if (draft.expires_at && new Date(draft.expires_at).getTime() <= Date.now()) return '已过期'
-  return '待确认'
-}
-onMounted(() => {
-  if (activeId.value) void loadHistory(true)
-})
 onDeactivated(() => {
   visible = false
 })
@@ -379,11 +136,6 @@ onBeforeUnmount(() => {
     key: `${props.workspaceId}:${props.knowledgeBaseId}:${activeId.value || 'new'}`,
     state: { draft: question.value, scrollTop, atBottom },
   })
-  disposed = true
-  approvalController.abort()
-  clearTimeout(poll)
-  historyController?.abort()
-  stop()
 })
 </script>
 

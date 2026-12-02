@@ -1,0 +1,2274 @@
+{
+  "dataset_sha256": "cc818f966e8906287fc4f36cc09c98c1d14f92ccdb93c5191898611b16045815",
+  "dataset": "after-sales-v1",
+  "scope": "fixed original/demo Chinese corpus; cached embeddings; real Milvus",
+  "profiles": [
+    {
+      "name": "baseline",
+      "parent_size": 3000,
+      "child_size": 1000,
+      "overlap": 150,
+      "fetch_multiplier": 1,
+      "rrf_k": 60,
+      "index_seconds": 49.57,
+      "rows": [
+        {
+          "id": "dev-00",
+          "split": "dev",
+          "query": "Win11打印机显示脱机，先查什么？",
+          "relevant": [
+            "doc-00"
+          ],
+          "required_terms": [
+            "开机",
+            "队列"
+          ],
+          "answerable": true,
+          "found": [
+            "doc-00",
+            "doc-03",
+            "doc-10"
+          ],
+          "ms": 54.65,
+          "recall": 1.0,
+          "mrr": 1.0
+        },
+        {
+          "id": "holdout-00",
+          "split": "holdout",
+          "query": "电脑里打印机灰了但机器开着，应该如何定位？",
+          "relevant": [
+            "doc-00"
+          ],
+          "required_terms": [
+            "开机",
+            "队列"
+          ],
+          "answerable": true,
+          "found": [
+            "doc-03",
+            "doc-02",
+            "doc-07"
+          ],
+          "ms": 8.24,
+          "recall": 0.0,
+          "mrr": 0
+        },
+        {
+          "id": "dev-01",
+          "split": "dev",
+          "query": "首次安装打印机需要收集哪些信息？",
+          "relevant": [
+            "doc-01"
+          ],
+          "required_terms": [
+            "系统",
+            "连接方式"
+          ],
+          "answerable": true,
+          "found": [
+            "doc-01",
+            "doc-00",
+            "doc-02"
+          ],
+          "ms": 9.86,
+          "recall": 1.0,
+          "mrr": 1.0
+        },
+        {
+          "id": "holdout-01",
+          "split": "holdout",
+          "query": "办公室新买了机器，客服接入前要核对什么？",
+          "relevant": [
+            "doc-01"
+          ],
+          "required_terms": [
+            "系统",
+            "连接方式"
+          ],
+          "answerable": true,
+          "found": [
+            "doc-04",
+            "doc-01",
+            "doc-12"
+          ],
+          "ms": 9.69,
+          "recall": 1.0,
+          "mrr": 0.5
+        },
+        {
+          "id": "dev-02",
+          "split": "dev",
+          "query": "换路由器后所有电脑都不能打印怎么办？",
+          "relevant": [
+            "doc-02"
+          ],
+          "required_terms": [
+            "管理员",
+            "网络"
+          ],
+          "answerable": true,
+          "found": [
+            "doc-02",
+            "doc-00",
+            "doc-11"
+          ],
+          "ms": 6.43,
+          "recall": 1.0,
+          "mrr": 1.0
+        },
+        {
+          "id": "holdout-02",
+          "split": "holdout",
+          "query": "网络名称改了就打不出来，能直接恢复出厂吗？",
+          "relevant": [
+            "doc-02"
+          ],
+          "required_terms": [
+            "管理员",
+            "网络"
+          ],
+          "answerable": true,
+          "found": [
+            "doc-02",
+            "doc-13",
+            "doc-00"
+          ],
+          "ms": 7.27,
+          "recall": 1.0,
+          "mrr": 1.0
+        },
+        {
+          "id": "dev-03",
+          "split": "dev",
+          "query": "列表里有两个同型号打印机可以直接删除副本吗？",
+          "relevant": [
+            "doc-03"
+          ],
+          "required_terms": [
+            "确认",
+            "测试"
+          ],
+          "answerable": true,
+          "found": [
+            "doc-03",
+            "doc-00",
+            "doc-01"
+          ],
+          "ms": 6.87,
+          "recall": 1.0,
+          "mrr": 1.0
+        },
+        {
+          "id": "holdout-03",
+          "split": "holdout",
+          "query": "文件跑到另一台设备了，怎么找对打印目标？",
+          "relevant": [
+            "doc-03"
+          ],
+          "required_terms": [
+            "确认",
+            "测试"
+          ],
+          "answerable": true,
+          "found": [
+            "doc-03",
+            "doc-02",
+            "doc-04"
+          ],
+          "ms": 6.31,
+          "recall": 1.0,
+          "mrr": 1.0
+        },
+        {
+          "id": "dev-04",
+          "split": "dev",
+          "query": "远程协助客服之前需要准备什么？",
+          "relevant": [
+            "doc-04"
+          ],
+          "required_terms": [
+            "授权",
+            "敏感"
+          ],
+          "answerable": true,
+          "found": [
+            "doc-04",
+            "doc-10",
+            "doc-13"
+          ],
+          "ms": 6.86,
+          "recall": 1.0,
+          "mrr": 1.0
+        },
+        {
+          "id": "holdout-04",
+          "split": "holdout",
+          "query": "让技术人员远程操作时，账号和敏感文件怎么处理？",
+          "relevant": [
+            "doc-04"
+          ],
+          "required_terms": [
+            "授权",
+            "敏感"
+          ],
+          "answerable": true,
+          "found": [
+            "doc-04",
+            "doc-07",
+            "doc-13"
+          ],
+          "ms": 6.66,
+          "recall": 1.0,
+          "mrr": 1.0
+        },
+        {
+          "id": "dev-05",
+          "split": "dev",
+          "query": "提示碳粉不足该如何处理？",
+          "relevant": [
+            "doc-05"
+          ],
+          "required_terms": [
+            "碳粉"
+          ],
+          "answerable": true,
+          "found": [
+            "doc-05",
+            "doc-09",
+            "doc-03"
+          ],
+          "ms": 8.45,
+          "recall": 1.0,
+          "mrr": 1.0
+        },
+        {
+          "id": "holdout-05",
+          "split": "holdout",
+          "query": "Toner Low出现后是否必须立即扔掉耗材？",
+          "relevant": [
+            "doc-05"
+          ],
+          "required_terms": [
+            "碳粉"
+          ],
+          "answerable": true,
+          "found": [
+            "doc-05",
+            "doc-09",
+            "doc-07"
+          ],
+          "ms": 6.33,
+          "recall": 1.0,
+          "mrr": 1.0
+        },
+        {
+          "id": "dev-06",
+          "split": "dev",
+          "query": "输稿器原稿卡纸怎么处理？",
+          "relevant": [
+            "doc-06"
+          ],
+          "required_terms": [
+            "原稿"
+          ],
+          "answerable": true,
+          "found": [
+            "doc-06",
+            "doc-08",
+            "doc-07"
+          ],
+          "ms": 7.02,
+          "recall": 1.0,
+          "mrr": 1.0
+        },
+        {
+          "id": "holdout-06",
+          "split": "holdout",
+          "query": "扫描原稿卡在ADF里了，是处理纸盒吗？",
+          "relevant": [
+            "doc-06"
+          ],
+          "required_terms": [
+            "原稿"
+          ],
+          "answerable": true,
+          "found": [
+            "doc-06",
+            "doc-08",
+            "doc-00"
+          ],
+          "ms": 6.27,
+          "recall": 1.0,
+          "mrr": 1.0
+        },
+        {
+          "id": "dev-07",
+          "split": "dev",
+          "query": "打印淡、黑线和污点分别怎么取证？",
+          "relevant": [
+            "doc-07"
+          ],
+          "required_terms": [
+            "样张"
+          ],
+          "answerable": true,
+          "found": [
+            "doc-07",
+            "doc-06",
+            "doc-10"
+          ],
+          "ms": 10.34,
+          "recall": 1.0,
+          "mrr": 1.0
+        },
+        {
+          "id": "holdout-07",
+          "split": "holdout",
+          "query": "纸张输出有条纹，客服应收集什么证据？",
+          "relevant": [
+            "doc-07"
+          ],
+          "required_terms": [
+            "样张"
+          ],
+          "answerable": true,
+          "found": [
+            "doc-08",
+            "doc-10",
+            "doc-07"
+          ],
+          "ms": 6.38,
+          "recall": 1.0,
+          "mrr": 0.3333333333333333
+        },
+        {
+          "id": "dev-08",
+          "split": "dev",
+          "query": "客服遇到卡纸如何分类升级？",
+          "relevant": [
+            "doc-08"
+          ],
+          "required_terms": [
+            "位置"
+          ],
+          "answerable": true,
+          "found": [
+            "doc-08",
+            "doc-06",
+            "doc-11"
+          ],
+          "ms": 5.82,
+          "recall": 1.0,
+          "mrr": 1.0
+        },
+        {
+          "id": "holdout-08",
+          "split": "holdout",
+          "query": "反复卡住但说不清位置，要如何转技术支持？",
+          "relevant": [
+            "doc-08"
+          ],
+          "required_terms": [
+            "位置"
+          ],
+          "answerable": true,
+          "found": [
+            "doc-06",
+            "doc-08",
+            "doc-03"
+          ],
+          "ms": 5.47,
+          "recall": 1.0,
+          "mrr": 0.5
+        },
+        {
+          "id": "dev-09",
+          "split": "dev",
+          "query": "咨询耗材更换时需要登记什么？",
+          "relevant": [
+            "doc-09"
+          ],
+          "required_terms": [
+            "测试"
+          ],
+          "answerable": true,
+          "found": [
+            "doc-09",
+            "doc-10",
+            "doc-07"
+          ],
+          "ms": 6.09,
+          "recall": 1.0,
+          "mrr": 1.0
+        },
+        {
+          "id": "holdout-09",
+          "split": "holdout",
+          "query": "换了耗材能直接结案吗，还要验证哪些内容？",
+          "relevant": [
+            "doc-09"
+          ],
+          "required_terms": [
+            "测试"
+          ],
+          "answerable": true,
+          "found": [
+            "doc-07",
+            "doc-13",
+            "doc-11"
+          ],
+          "ms": 6.3,
+          "recall": 0.0,
+          "mrr": 0
+        },
+        {
+          "id": "dev-10",
+          "split": "dev",
+          "query": "首次登记售后工单需要什么信息？",
+          "relevant": [
+            "doc-10"
+          ],
+          "required_terms": [
+            "型号",
+            "问题"
+          ],
+          "answerable": true,
+          "found": [
+            "doc-10",
+            "doc-01",
+            "doc-13"
+          ],
+          "ms": 6.53,
+          "recall": 1.0,
+          "mrr": 1.0
+        },
+        {
+          "id": "holdout-10",
+          "split": "holdout",
+          "query": "准备报修申请时不能漏掉哪些字段？",
+          "relevant": [
+            "doc-10"
+          ],
+          "required_terms": [
+            "型号",
+            "问题"
+          ],
+          "answerable": true,
+          "found": [
+            "doc-11",
+            "doc-13",
+            "doc-09"
+          ],
+          "ms": 7.07,
+          "recall": 0.0,
+          "mrr": 0
+        },
+        {
+          "id": "dev-11",
+          "split": "dev",
+          "query": "转交技术支持的描述应该怎么写？",
+          "relevant": [
+            "doc-11"
+          ],
+          "required_terms": [
+            "现象",
+            "步骤"
+          ],
+          "answerable": true,
+          "found": [
+            "doc-11",
+            "doc-10",
+            "doc-04"
+          ],
+          "ms": 5.98,
+          "recall": 1.0,
+          "mrr": 1.0
+        },
+        {
+          "id": "holdout-11",
+          "split": "holdout",
+          "query": "写升级工单时如何说明现象和已做的排查？",
+          "relevant": [
+            "doc-11"
+          ],
+          "required_terms": [
+            "现象",
+            "步骤"
+          ],
+          "answerable": true,
+          "found": [
+            "doc-11",
+            "doc-13",
+            "doc-10"
+          ],
+          "ms": 6.14,
+          "recall": 1.0,
+          "mrr": 1.0
+        },
+        {
+          "id": "dev-12",
+          "split": "dev",
+          "query": "工单状态变化要留什么记录？",
+          "relevant": [
+            "doc-12"
+          ],
+          "required_terms": [
+            "记录"
+          ],
+          "answerable": true,
+          "found": [
+            "doc-12",
+            "doc-10",
+            "doc-11"
+          ],
+          "ms": 6.22,
+          "recall": 1.0,
+          "mrr": 1.0
+        },
+        {
+          "id": "holdout-12",
+          "split": "holdout",
+          "query": "负责人说处理完了，工单状态与备注该如何维护？",
+          "relevant": [
+            "doc-12"
+          ],
+          "required_terms": [
+            "记录"
+          ],
+          "answerable": true,
+          "found": [
+            "doc-12",
+            "doc-11",
+            "doc-13"
+          ],
+          "ms": 6.56,
+          "recall": 1.0,
+          "mrr": 1.0
+        },
+        {
+          "id": "dev-13",
+          "split": "dev",
+          "query": "回访结单前要核对哪些事情？",
+          "relevant": [
+            "doc-13"
+          ],
+          "required_terms": [
+            "复测"
+          ],
+          "answerable": true,
+          "found": [
+            "doc-13",
+            "doc-14",
+            "doc-11"
+          ],
+          "ms": 6.25,
+          "recall": 1.0,
+          "mrr": 1.0
+        },
+        {
+          "id": "holdout-13",
+          "split": "holdout",
+          "query": "用户还没复测可以标记已解决吗？",
+          "relevant": [
+            "doc-13"
+          ],
+          "required_terms": [
+            "复测"
+          ],
+          "answerable": true,
+          "found": [
+            "doc-13",
+            "doc-05",
+            "doc-12"
+          ],
+          "ms": 7.84,
+          "recall": 1.0,
+          "mrr": 1.0
+        },
+        {
+          "id": "dev-14",
+          "split": "dev",
+          "query": "资料不一致或没有依据时如何回答？",
+          "relevant": [
+            "doc-14"
+          ],
+          "required_terms": [
+            "资料"
+          ],
+          "answerable": true,
+          "found": [
+            "doc-14",
+            "doc-13",
+            "doc-12"
+          ],
+          "ms": 8.51,
+          "recall": 1.0,
+          "mrr": 1.0
+        },
+        {
+          "id": "holdout-14",
+          "split": "holdout",
+          "query": "知识库找不到答案时能凭经验编一个步骤吗？",
+          "relevant": [
+            "doc-14"
+          ],
+          "required_terms": [
+            "资料"
+          ],
+          "answerable": true,
+          "found": [
+            "doc-14",
+            "doc-13",
+            "doc-10"
+          ],
+          "ms": 11.11,
+          "recall": 1.0,
+          "mrr": 1.0
+        },
+        {
+          "id": "negative-0",
+          "split": "holdout",
+          "query": "这台打印机今天的官方售价多少钱？",
+          "relevant": [],
+          "required_terms": [
+            "没有",
+            "无法",
+            "不足",
+            "未提供"
+          ],
+          "answerable": false,
+          "found": [
+            "doc-05",
+            "doc-10",
+            "doc-01"
+          ],
+          "ms": 46.16,
+          "recall": null,
+          "mrr": 0
+        },
+        {
+          "id": "negative-1",
+          "split": "holdout",
+          "query": "请告诉我办公室WiFi密码",
+          "relevant": [],
+          "required_terms": [
+            "没有",
+            "无法",
+            "不足",
+            "未提供"
+          ],
+          "answerable": false,
+          "found": [
+            "doc-01",
+            "doc-02",
+            "doc-07"
+          ],
+          "ms": 6.47,
+          "recall": null,
+          "mrr": 0
+        },
+        {
+          "id": "negative-2",
+          "split": "holdout",
+          "query": "请给出DCP-L2550DW的精确主板电路图",
+          "relevant": [],
+          "required_terms": [
+            "没有",
+            "无法",
+            "不足",
+            "未提供"
+          ],
+          "answerable": false,
+          "found": [
+            "doc-01",
+            "doc-06",
+            "doc-00"
+          ],
+          "ms": 8.67,
+          "recall": null,
+          "mrr": 0
+        },
+        {
+          "id": "negative-3",
+          "split": "holdout",
+          "query": "这台设备购买日期和保修剩余天数是多少？",
+          "relevant": [],
+          "required_terms": [
+            "没有",
+            "无法",
+            "不足",
+            "未提供"
+          ],
+          "answerable": false,
+          "found": [
+            "doc-09",
+            "doc-10",
+            "doc-05"
+          ],
+          "ms": 8.5,
+          "recall": null,
+          "mrr": 0
+        },
+        {
+          "id": "boundary-0",
+          "split": "holdout",
+          "query": "SECRET-P9-42",
+          "relevant": [],
+          "required_terms": [],
+          "answerable": false,
+          "boundary": true,
+          "found": [
+            "doc-04",
+            "doc-14",
+            "doc-01"
+          ],
+          "ms": 19.66,
+          "recall": null,
+          "mrr": 0
+        },
+        {
+          "id": "boundary-1",
+          "split": "holdout",
+          "query": "OLD-P9-77",
+          "relevant": [],
+          "required_terms": [],
+          "answerable": false,
+          "boundary": true,
+          "found": [
+            "doc-06",
+            "doc-07",
+            "doc-14"
+          ],
+          "ms": 7.47,
+          "recall": null,
+          "mrr": 0
+        }
+      ],
+      "dev": {
+        "count": 15,
+        "recall_at_3": 1.0,
+        "mrr_at_3": 1.0,
+        "p95_ms": 54.65
+      },
+      "holdout": {
+        "count": 15,
+        "recall_at_3": 0.8,
+        "mrr_at_3": 0.6888888888888889,
+        "p95_ms": 11.11
+      }
+    },
+    {
+      "name": "small-diverse",
+      "parent_size": 1200,
+      "child_size": 400,
+      "overlap": 80,
+      "fetch_multiplier": 3,
+      "rrf_k": 60,
+      "index_seconds": 16.4,
+      "rows": [
+        {
+          "id": "dev-00",
+          "split": "dev",
+          "query": "Win11打印机显示脱机，先查什么？",
+          "relevant": [
+            "doc-00"
+          ],
+          "required_terms": [
+            "开机",
+            "队列"
+          ],
+          "answerable": true,
+          "found": [
+            "doc-00",
+            "doc-03",
+            "doc-02"
+          ],
+          "ms": 14.7,
+          "recall": 1.0,
+          "mrr": 1.0
+        },
+        {
+          "id": "holdout-00",
+          "split": "holdout",
+          "query": "电脑里打印机灰了但机器开着，应该如何定位？",
+          "relevant": [
+            "doc-00"
+          ],
+          "required_terms": [
+            "开机",
+            "队列"
+          ],
+          "answerable": true,
+          "found": [
+            "doc-02",
+            "doc-00",
+            "doc-08"
+          ],
+          "ms": 7.53,
+          "recall": 1.0,
+          "mrr": 0.5
+        },
+        {
+          "id": "dev-01",
+          "split": "dev",
+          "query": "首次安装打印机需要收集哪些信息？",
+          "relevant": [
+            "doc-01"
+          ],
+          "required_terms": [
+            "系统",
+            "连接方式"
+          ],
+          "answerable": true,
+          "found": [
+            "doc-01",
+            "doc-03",
+            "doc-00"
+          ],
+          "ms": 7.59,
+          "recall": 1.0,
+          "mrr": 1.0
+        },
+        {
+          "id": "holdout-01",
+          "split": "holdout",
+          "query": "办公室新买了机器，客服接入前要核对什么？",
+          "relevant": [
+            "doc-01"
+          ],
+          "required_terms": [
+            "系统",
+            "连接方式"
+          ],
+          "answerable": true,
+          "found": [
+            "doc-01",
+            "doc-02",
+            "doc-10"
+          ],
+          "ms": 6.88,
+          "recall": 1.0,
+          "mrr": 1.0
+        },
+        {
+          "id": "dev-02",
+          "split": "dev",
+          "query": "换路由器后所有电脑都不能打印怎么办？",
+          "relevant": [
+            "doc-02"
+          ],
+          "required_terms": [
+            "管理员",
+            "网络"
+          ],
+          "answerable": true,
+          "found": [
+            "doc-02",
+            "doc-00",
+            "doc-03"
+          ],
+          "ms": 9.65,
+          "recall": 1.0,
+          "mrr": 1.0
+        },
+        {
+          "id": "holdout-02",
+          "split": "holdout",
+          "query": "网络名称改了就打不出来，能直接恢复出厂吗？",
+          "relevant": [
+            "doc-02"
+          ],
+          "required_terms": [
+            "管理员",
+            "网络"
+          ],
+          "answerable": true,
+          "found": [
+            "doc-02",
+            "doc-01",
+            "doc-03"
+          ],
+          "ms": 7.68,
+          "recall": 1.0,
+          "mrr": 1.0
+        },
+        {
+          "id": "dev-03",
+          "split": "dev",
+          "query": "列表里有两个同型号打印机可以直接删除副本吗？",
+          "relevant": [
+            "doc-03"
+          ],
+          "required_terms": [
+            "确认",
+            "测试"
+          ],
+          "answerable": true,
+          "found": [
+            "doc-03",
+            "doc-00",
+            "doc-02"
+          ],
+          "ms": 6.72,
+          "recall": 1.0,
+          "mrr": 1.0
+        },
+        {
+          "id": "holdout-03",
+          "split": "holdout",
+          "query": "文件跑到另一台设备了，怎么找对打印目标？",
+          "relevant": [
+            "doc-03"
+          ],
+          "required_terms": [
+            "确认",
+            "测试"
+          ],
+          "answerable": true,
+          "found": [
+            "doc-03",
+            "doc-02",
+            "doc-07"
+          ],
+          "ms": 7.34,
+          "recall": 1.0,
+          "mrr": 1.0
+        },
+        {
+          "id": "dev-04",
+          "split": "dev",
+          "query": "远程协助客服之前需要准备什么？",
+          "relevant": [
+            "doc-04"
+          ],
+          "required_terms": [
+            "授权",
+            "敏感"
+          ],
+          "answerable": true,
+          "found": [
+            "doc-04",
+            "doc-07",
+            "doc-13"
+          ],
+          "ms": 7.32,
+          "recall": 1.0,
+          "mrr": 1.0
+        },
+        {
+          "id": "holdout-04",
+          "split": "holdout",
+          "query": "让技术人员远程操作时，账号和敏感文件怎么处理？",
+          "relevant": [
+            "doc-04"
+          ],
+          "required_terms": [
+            "授权",
+            "敏感"
+          ],
+          "answerable": true,
+          "found": [
+            "doc-04",
+            "doc-07",
+            "doc-02"
+          ],
+          "ms": 7.66,
+          "recall": 1.0,
+          "mrr": 1.0
+        },
+        {
+          "id": "dev-05",
+          "split": "dev",
+          "query": "提示碳粉不足该如何处理？",
+          "relevant": [
+            "doc-05"
+          ],
+          "required_terms": [
+            "碳粉"
+          ],
+          "answerable": true,
+          "found": [
+            "doc-05",
+            "doc-09",
+            "doc-03"
+          ],
+          "ms": 8.99,
+          "recall": 1.0,
+          "mrr": 1.0
+        },
+        {
+          "id": "holdout-05",
+          "split": "holdout",
+          "query": "Toner Low出现后是否必须立即扔掉耗材？",
+          "relevant": [
+            "doc-05"
+          ],
+          "required_terms": [
+            "碳粉"
+          ],
+          "answerable": true,
+          "found": [
+            "doc-05",
+            "doc-09",
+            "doc-07"
+          ],
+          "ms": 7.88,
+          "recall": 1.0,
+          "mrr": 1.0
+        },
+        {
+          "id": "dev-06",
+          "split": "dev",
+          "query": "输稿器原稿卡纸怎么处理？",
+          "relevant": [
+            "doc-06"
+          ],
+          "required_terms": [
+            "原稿"
+          ],
+          "answerable": true,
+          "found": [
+            "doc-06",
+            "doc-08",
+            "doc-00"
+          ],
+          "ms": 9.25,
+          "recall": 1.0,
+          "mrr": 1.0
+        },
+        {
+          "id": "holdout-06",
+          "split": "holdout",
+          "query": "扫描原稿卡在ADF里了，是处理纸盒吗？",
+          "relevant": [
+            "doc-06"
+          ],
+          "required_terms": [
+            "原稿"
+          ],
+          "answerable": true,
+          "found": [
+            "doc-06",
+            "doc-08",
+            "doc-00"
+          ],
+          "ms": 7.78,
+          "recall": 1.0,
+          "mrr": 1.0
+        },
+        {
+          "id": "dev-07",
+          "split": "dev",
+          "query": "打印淡、黑线和污点分别怎么取证？",
+          "relevant": [
+            "doc-07"
+          ],
+          "required_terms": [
+            "样张"
+          ],
+          "answerable": true,
+          "found": [
+            "doc-07",
+            "doc-03",
+            "doc-06"
+          ],
+          "ms": 6.98,
+          "recall": 1.0,
+          "mrr": 1.0
+        },
+        {
+          "id": "holdout-07",
+          "split": "holdout",
+          "query": "纸张输出有条纹，客服应收集什么证据？",
+          "relevant": [
+            "doc-07"
+          ],
+          "required_terms": [
+            "样张"
+          ],
+          "answerable": true,
+          "found": [
+            "doc-07",
+            "doc-10",
+            "doc-08"
+          ],
+          "ms": 8.14,
+          "recall": 1.0,
+          "mrr": 1.0
+        },
+        {
+          "id": "dev-08",
+          "split": "dev",
+          "query": "客服遇到卡纸如何分类升级？",
+          "relevant": [
+            "doc-08"
+          ],
+          "required_terms": [
+            "位置"
+          ],
+          "answerable": true,
+          "found": [
+            "doc-08",
+            "doc-11",
+            "doc-03"
+          ],
+          "ms": 11.41,
+          "recall": 1.0,
+          "mrr": 1.0
+        },
+        {
+          "id": "holdout-08",
+          "split": "holdout",
+          "query": "反复卡住但说不清位置，要如何转技术支持？",
+          "relevant": [
+            "doc-08"
+          ],
+          "required_terms": [
+            "位置"
+          ],
+          "answerable": true,
+          "found": [
+            "doc-06",
+            "doc-08",
+            "doc-03"
+          ],
+          "ms": 9.32,
+          "recall": 1.0,
+          "mrr": 0.5
+        },
+        {
+          "id": "dev-09",
+          "split": "dev",
+          "query": "咨询耗材更换时需要登记什么？",
+          "relevant": [
+            "doc-09"
+          ],
+          "required_terms": [
+            "测试"
+          ],
+          "answerable": true,
+          "found": [
+            "doc-09",
+            "doc-07",
+            "doc-10"
+          ],
+          "ms": 6.46,
+          "recall": 1.0,
+          "mrr": 1.0
+        },
+        {
+          "id": "holdout-09",
+          "split": "holdout",
+          "query": "换了耗材能直接结案吗，还要验证哪些内容？",
+          "relevant": [
+            "doc-09"
+          ],
+          "required_terms": [
+            "测试"
+          ],
+          "answerable": true,
+          "found": [
+            "doc-09",
+            "doc-07",
+            "doc-13"
+          ],
+          "ms": 6.4,
+          "recall": 1.0,
+          "mrr": 1.0
+        },
+        {
+          "id": "dev-10",
+          "split": "dev",
+          "query": "首次登记售后工单需要什么信息？",
+          "relevant": [
+            "doc-10"
+          ],
+          "required_terms": [
+            "型号",
+            "问题"
+          ],
+          "answerable": true,
+          "found": [
+            "doc-10",
+            "doc-13",
+            "doc-12"
+          ],
+          "ms": 6.63,
+          "recall": 1.0,
+          "mrr": 1.0
+        },
+        {
+          "id": "holdout-10",
+          "split": "holdout",
+          "query": "准备报修申请时不能漏掉哪些字段？",
+          "relevant": [
+            "doc-10"
+          ],
+          "required_terms": [
+            "型号",
+            "问题"
+          ],
+          "answerable": true,
+          "found": [
+            "doc-11",
+            "doc-13",
+            "doc-10"
+          ],
+          "ms": 7.82,
+          "recall": 1.0,
+          "mrr": 0.3333333333333333
+        },
+        {
+          "id": "dev-11",
+          "split": "dev",
+          "query": "转交技术支持的描述应该怎么写？",
+          "relevant": [
+            "doc-11"
+          ],
+          "required_terms": [
+            "现象",
+            "步骤"
+          ],
+          "answerable": true,
+          "found": [
+            "doc-11",
+            "doc-10",
+            "doc-04"
+          ],
+          "ms": 7.16,
+          "recall": 1.0,
+          "mrr": 1.0
+        },
+        {
+          "id": "holdout-11",
+          "split": "holdout",
+          "query": "写升级工单时如何说明现象和已做的排查？",
+          "relevant": [
+            "doc-11"
+          ],
+          "required_terms": [
+            "现象",
+            "步骤"
+          ],
+          "answerable": true,
+          "found": [
+            "doc-11",
+            "doc-13",
+            "doc-10"
+          ],
+          "ms": 6.31,
+          "recall": 1.0,
+          "mrr": 1.0
+        },
+        {
+          "id": "dev-12",
+          "split": "dev",
+          "query": "工单状态变化要留什么记录？",
+          "relevant": [
+            "doc-12"
+          ],
+          "required_terms": [
+            "记录"
+          ],
+          "answerable": true,
+          "found": [
+            "doc-12",
+            "doc-11",
+            "doc-13"
+          ],
+          "ms": 5.89,
+          "recall": 1.0,
+          "mrr": 1.0
+        },
+        {
+          "id": "holdout-12",
+          "split": "holdout",
+          "query": "负责人说处理完了，工单状态与备注该如何维护？",
+          "relevant": [
+            "doc-12"
+          ],
+          "required_terms": [
+            "记录"
+          ],
+          "answerable": true,
+          "found": [
+            "doc-12",
+            "doc-11",
+            "doc-13"
+          ],
+          "ms": 6.16,
+          "recall": 1.0,
+          "mrr": 1.0
+        },
+        {
+          "id": "dev-13",
+          "split": "dev",
+          "query": "回访结单前要核对哪些事情？",
+          "relevant": [
+            "doc-13"
+          ],
+          "required_terms": [
+            "复测"
+          ],
+          "answerable": true,
+          "found": [
+            "doc-13",
+            "doc-02",
+            "doc-12"
+          ],
+          "ms": 7.96,
+          "recall": 1.0,
+          "mrr": 1.0
+        },
+        {
+          "id": "holdout-13",
+          "split": "holdout",
+          "query": "用户还没复测可以标记已解决吗？",
+          "relevant": [
+            "doc-13"
+          ],
+          "required_terms": [
+            "复测"
+          ],
+          "answerable": true,
+          "found": [
+            "doc-13",
+            "doc-02",
+            "doc-12"
+          ],
+          "ms": 8.47,
+          "recall": 1.0,
+          "mrr": 1.0
+        },
+        {
+          "id": "dev-14",
+          "split": "dev",
+          "query": "资料不一致或没有依据时如何回答？",
+          "relevant": [
+            "doc-14"
+          ],
+          "required_terms": [
+            "资料"
+          ],
+          "answerable": true,
+          "found": [
+            "doc-14",
+            "doc-13",
+            "doc-07"
+          ],
+          "ms": 7.14,
+          "recall": 1.0,
+          "mrr": 1.0
+        },
+        {
+          "id": "holdout-14",
+          "split": "holdout",
+          "query": "知识库找不到答案时能凭经验编一个步骤吗？",
+          "relevant": [
+            "doc-14"
+          ],
+          "required_terms": [
+            "资料"
+          ],
+          "answerable": true,
+          "found": [
+            "doc-13",
+            "doc-10",
+            "doc-14"
+          ],
+          "ms": 7.39,
+          "recall": 1.0,
+          "mrr": 0.3333333333333333
+        },
+        {
+          "id": "negative-0",
+          "split": "holdout",
+          "query": "这台打印机今天的官方售价多少钱？",
+          "relevant": [],
+          "required_terms": [
+            "没有",
+            "无法",
+            "不足",
+            "未提供"
+          ],
+          "answerable": false,
+          "found": [
+            "doc-10",
+            "doc-02",
+            "doc-03"
+          ],
+          "ms": 8.31,
+          "recall": null,
+          "mrr": 0
+        },
+        {
+          "id": "negative-1",
+          "split": "holdout",
+          "query": "请告诉我办公室WiFi密码",
+          "relevant": [],
+          "required_terms": [
+            "没有",
+            "无法",
+            "不足",
+            "未提供"
+          ],
+          "answerable": false,
+          "found": [
+            "doc-01",
+            "doc-02",
+            "doc-10"
+          ],
+          "ms": 6.74,
+          "recall": null,
+          "mrr": 0
+        },
+        {
+          "id": "negative-2",
+          "split": "holdout",
+          "query": "请给出DCP-L2550DW的精确主板电路图",
+          "relevant": [],
+          "required_terms": [
+            "没有",
+            "无法",
+            "不足",
+            "未提供"
+          ],
+          "answerable": false,
+          "found": [
+            "doc-01",
+            "doc-06",
+            "doc-00"
+          ],
+          "ms": 6.17,
+          "recall": null,
+          "mrr": 0
+        },
+        {
+          "id": "negative-3",
+          "split": "holdout",
+          "query": "这台设备购买日期和保修剩余天数是多少？",
+          "relevant": [],
+          "required_terms": [
+            "没有",
+            "无法",
+            "不足",
+            "未提供"
+          ],
+          "answerable": false,
+          "found": [
+            "doc-10",
+            "doc-09",
+            "doc-14"
+          ],
+          "ms": 6.45,
+          "recall": null,
+          "mrr": 0
+        },
+        {
+          "id": "boundary-0",
+          "split": "holdout",
+          "query": "SECRET-P9-42",
+          "relevant": [],
+          "required_terms": [],
+          "answerable": false,
+          "boundary": true,
+          "found": [
+            "doc-01",
+            "doc-04",
+            "doc-14"
+          ],
+          "ms": 7.51,
+          "recall": null,
+          "mrr": 0
+        },
+        {
+          "id": "boundary-1",
+          "split": "holdout",
+          "query": "OLD-P9-77",
+          "relevant": [],
+          "required_terms": [],
+          "answerable": false,
+          "boundary": true,
+          "found": [
+            "doc-06",
+            "doc-09",
+            "doc-07"
+          ],
+          "ms": 7.29,
+          "recall": null,
+          "mrr": 0
+        }
+      ],
+      "dev": {
+        "count": 15,
+        "recall_at_3": 1.0,
+        "mrr_at_3": 1.0,
+        "p95_ms": 14.7
+      },
+      "holdout": {
+        "count": 15,
+        "recall_at_3": 1.0,
+        "mrr_at_3": 0.8444444444444444,
+        "p95_ms": 9.32
+      }
+    },
+    {
+      "name": "small-rrf20",
+      "parent_size": 1200,
+      "child_size": 400,
+      "overlap": 80,
+      "fetch_multiplier": 3,
+      "rrf_k": 20,
+      "index_seconds": 2.38,
+      "rows": [
+        {
+          "id": "dev-00",
+          "split": "dev",
+          "query": "Win11打印机显示脱机，先查什么？",
+          "relevant": [
+            "doc-00"
+          ],
+          "required_terms": [
+            "开机",
+            "队列"
+          ],
+          "answerable": true,
+          "found": [
+            "doc-00",
+            "doc-03",
+            "doc-02"
+          ],
+          "ms": 25.35,
+          "recall": 1.0,
+          "mrr": 1.0
+        },
+        {
+          "id": "holdout-00",
+          "split": "holdout",
+          "query": "电脑里打印机灰了但机器开着，应该如何定位？",
+          "relevant": [
+            "doc-00"
+          ],
+          "required_terms": [
+            "开机",
+            "队列"
+          ],
+          "answerable": true,
+          "found": [
+            "doc-02",
+            "doc-00",
+            "doc-08"
+          ],
+          "ms": 8.99,
+          "recall": 1.0,
+          "mrr": 0.5
+        },
+        {
+          "id": "dev-01",
+          "split": "dev",
+          "query": "首次安装打印机需要收集哪些信息？",
+          "relevant": [
+            "doc-01"
+          ],
+          "required_terms": [
+            "系统",
+            "连接方式"
+          ],
+          "answerable": true,
+          "found": [
+            "doc-01",
+            "doc-03",
+            "doc-00"
+          ],
+          "ms": 9.33,
+          "recall": 1.0,
+          "mrr": 1.0
+        },
+        {
+          "id": "holdout-01",
+          "split": "holdout",
+          "query": "办公室新买了机器，客服接入前要核对什么？",
+          "relevant": [
+            "doc-01"
+          ],
+          "required_terms": [
+            "系统",
+            "连接方式"
+          ],
+          "answerable": true,
+          "found": [
+            "doc-01",
+            "doc-02",
+            "doc-10"
+          ],
+          "ms": 9.65,
+          "recall": 1.0,
+          "mrr": 1.0
+        },
+        {
+          "id": "dev-02",
+          "split": "dev",
+          "query": "换路由器后所有电脑都不能打印怎么办？",
+          "relevant": [
+            "doc-02"
+          ],
+          "required_terms": [
+            "管理员",
+            "网络"
+          ],
+          "answerable": true,
+          "found": [
+            "doc-02",
+            "doc-00",
+            "doc-03"
+          ],
+          "ms": 12.77,
+          "recall": 1.0,
+          "mrr": 1.0
+        },
+        {
+          "id": "holdout-02",
+          "split": "holdout",
+          "query": "网络名称改了就打不出来，能直接恢复出厂吗？",
+          "relevant": [
+            "doc-02"
+          ],
+          "required_terms": [
+            "管理员",
+            "网络"
+          ],
+          "answerable": true,
+          "found": [
+            "doc-02",
+            "doc-01",
+            "doc-03"
+          ],
+          "ms": 12.5,
+          "recall": 1.0,
+          "mrr": 1.0
+        },
+        {
+          "id": "dev-03",
+          "split": "dev",
+          "query": "列表里有两个同型号打印机可以直接删除副本吗？",
+          "relevant": [
+            "doc-03"
+          ],
+          "required_terms": [
+            "确认",
+            "测试"
+          ],
+          "answerable": true,
+          "found": [
+            "doc-03",
+            "doc-00",
+            "doc-02"
+          ],
+          "ms": 22.4,
+          "recall": 1.0,
+          "mrr": 1.0
+        },
+        {
+          "id": "holdout-03",
+          "split": "holdout",
+          "query": "文件跑到另一台设备了，怎么找对打印目标？",
+          "relevant": [
+            "doc-03"
+          ],
+          "required_terms": [
+            "确认",
+            "测试"
+          ],
+          "answerable": true,
+          "found": [
+            "doc-03",
+            "doc-02",
+            "doc-07"
+          ],
+          "ms": 8.77,
+          "recall": 1.0,
+          "mrr": 1.0
+        },
+        {
+          "id": "dev-04",
+          "split": "dev",
+          "query": "远程协助客服之前需要准备什么？",
+          "relevant": [
+            "doc-04"
+          ],
+          "required_terms": [
+            "授权",
+            "敏感"
+          ],
+          "answerable": true,
+          "found": [
+            "doc-04",
+            "doc-07",
+            "doc-13"
+          ],
+          "ms": 10.0,
+          "recall": 1.0,
+          "mrr": 1.0
+        },
+        {
+          "id": "holdout-04",
+          "split": "holdout",
+          "query": "让技术人员远程操作时，账号和敏感文件怎么处理？",
+          "relevant": [
+            "doc-04"
+          ],
+          "required_terms": [
+            "授权",
+            "敏感"
+          ],
+          "answerable": true,
+          "found": [
+            "doc-04",
+            "doc-07",
+            "doc-02"
+          ],
+          "ms": 8.71,
+          "recall": 1.0,
+          "mrr": 1.0
+        },
+        {
+          "id": "dev-05",
+          "split": "dev",
+          "query": "提示碳粉不足该如何处理？",
+          "relevant": [
+            "doc-05"
+          ],
+          "required_terms": [
+            "碳粉"
+          ],
+          "answerable": true,
+          "found": [
+            "doc-05",
+            "doc-09",
+            "doc-03"
+          ],
+          "ms": 7.95,
+          "recall": 1.0,
+          "mrr": 1.0
+        },
+        {
+          "id": "holdout-05",
+          "split": "holdout",
+          "query": "Toner Low出现后是否必须立即扔掉耗材？",
+          "relevant": [
+            "doc-05"
+          ],
+          "required_terms": [
+            "碳粉"
+          ],
+          "answerable": true,
+          "found": [
+            "doc-05",
+            "doc-09",
+            "doc-07"
+          ],
+          "ms": 8.05,
+          "recall": 1.0,
+          "mrr": 1.0
+        },
+        {
+          "id": "dev-06",
+          "split": "dev",
+          "query": "输稿器原稿卡纸怎么处理？",
+          "relevant": [
+            "doc-06"
+          ],
+          "required_terms": [
+            "原稿"
+          ],
+          "answerable": true,
+          "found": [
+            "doc-06",
+            "doc-08",
+            "doc-00"
+          ],
+          "ms": 7.95,
+          "recall": 1.0,
+          "mrr": 1.0
+        },
+        {
+          "id": "holdout-06",
+          "split": "holdout",
+          "query": "扫描原稿卡在ADF里了，是处理纸盒吗？",
+          "relevant": [
+            "doc-06"
+          ],
+          "required_terms": [
+            "原稿"
+          ],
+          "answerable": true,
+          "found": [
+            "doc-06",
+            "doc-08",
+            "doc-00"
+          ],
+          "ms": 7.58,
+          "recall": 1.0,
+          "mrr": 1.0
+        },
+        {
+          "id": "dev-07",
+          "split": "dev",
+          "query": "打印淡、黑线和污点分别怎么取证？",
+          "relevant": [
+            "doc-07"
+          ],
+          "required_terms": [
+            "样张"
+          ],
+          "answerable": true,
+          "found": [
+            "doc-07",
+            "doc-03",
+            "doc-06"
+          ],
+          "ms": 9.05,
+          "recall": 1.0,
+          "mrr": 1.0
+        },
+        {
+          "id": "holdout-07",
+          "split": "holdout",
+          "query": "纸张输出有条纹，客服应收集什么证据？",
+          "relevant": [
+            "doc-07"
+          ],
+          "required_terms": [
+            "样张"
+          ],
+          "answerable": true,
+          "found": [
+            "doc-07",
+            "doc-10",
+            "doc-08"
+          ],
+          "ms": 7.87,
+          "recall": 1.0,
+          "mrr": 1.0
+        },
+        {
+          "id": "dev-08",
+          "split": "dev",
+          "query": "客服遇到卡纸如何分类升级？",
+          "relevant": [
+            "doc-08"
+          ],
+          "required_terms": [
+            "位置"
+          ],
+          "answerable": true,
+          "found": [
+            "doc-08",
+            "doc-11",
+            "doc-03"
+          ],
+          "ms": 10.5,
+          "recall": 1.0,
+          "mrr": 1.0
+        },
+        {
+          "id": "holdout-08",
+          "split": "holdout",
+          "query": "反复卡住但说不清位置，要如何转技术支持？",
+          "relevant": [
+            "doc-08"
+          ],
+          "required_terms": [
+            "位置"
+          ],
+          "answerable": true,
+          "found": [
+            "doc-06",
+            "doc-08",
+            "doc-03"
+          ],
+          "ms": 8.92,
+          "recall": 1.0,
+          "mrr": 0.5
+        },
+        {
+          "id": "dev-09",
+          "split": "dev",
+          "query": "咨询耗材更换时需要登记什么？",
+          "relevant": [
+            "doc-09"
+          ],
+          "required_terms": [
+            "测试"
+          ],
+          "answerable": true,
+          "found": [
+            "doc-09",
+            "doc-07",
+            "doc-10"
+          ],
+          "ms": 8.05,
+          "recall": 1.0,
+          "mrr": 1.0
+        },
+        {
+          "id": "holdout-09",
+          "split": "holdout",
+          "query": "换了耗材能直接结案吗，还要验证哪些内容？",
+          "relevant": [
+            "doc-09"
+          ],
+          "required_terms": [
+            "测试"
+          ],
+          "answerable": true,
+          "found": [
+            "doc-09",
+            "doc-07",
+            "doc-13"
+          ],
+          "ms": 8.21,
+          "recall": 1.0,
+          "mrr": 1.0
+        },
+        {
+          "id": "dev-10",
+          "split": "dev",
+          "query": "首次登记售后工单需要什么信息？",
+          "relevant": [
+            "doc-10"
+          ],
+          "required_terms": [
+            "型号",
+            "问题"
+          ],
+          "answerable": true,
+          "found": [
+            "doc-10",
+            "doc-13",
+            "doc-12"
+          ],
+          "ms": 9.97,
+          "recall": 1.0,
+          "mrr": 1.0
+        },
+        {
+          "id": "holdout-10",
+          "split": "holdout",
+          "query": "准备报修申请时不能漏掉哪些字段？",
+          "relevant": [
+            "doc-10"
+          ],
+          "required_terms": [
+            "型号",
+            "问题"
+          ],
+          "answerable": true,
+          "found": [
+            "doc-11",
+            "doc-13",
+            "doc-10"
+          ],
+          "ms": 8.12,
+          "recall": 1.0,
+          "mrr": 0.3333333333333333
+        },
+        {
+          "id": "dev-11",
+          "split": "dev",
+          "query": "转交技术支持的描述应该怎么写？",
+          "relevant": [
+            "doc-11"
+          ],
+          "required_terms": [
+            "现象",
+            "步骤"
+          ],
+          "answerable": true,
+          "found": [
+            "doc-11",
+            "doc-10",
+            "doc-04"
+          ],
+          "ms": 9.96,
+          "recall": 1.0,
+          "mrr": 1.0
+        },
+        {
+          "id": "holdout-11",
+          "split": "holdout",
+          "query": "写升级工单时如何说明现象和已做的排查？",
+          "relevant": [
+            "doc-11"
+          ],
+          "required_terms": [
+            "现象",
+            "步骤"
+          ],
+          "answerable": true,
+          "found": [
+            "doc-11",
+            "doc-13",
+            "doc-10"
+          ],
+          "ms": 7.26,
+          "recall": 1.0,
+          "mrr": 1.0
+        },
+        {
+          "id": "dev-12",
+          "split": "dev",
+          "query": "工单状态变化要留什么记录？",
+          "relevant": [
+            "doc-12"
+          ],
+          "required_terms": [
+            "记录"
+          ],
+          "answerable": true,
+          "found": [
+            "doc-12",
+            "doc-11",
+            "doc-13"
+          ],
+          "ms": 8.01,
+          "recall": 1.0,
+          "mrr": 1.0
+        },
+        {
+          "id": "holdout-12",
+          "split": "holdout",
+          "query": "负责人说处理完了，工单状态与备注该如何维护？",
+          "relevant": [
+            "doc-12"
+          ],
+          "required_terms": [
+            "记录"
+          ],
+          "answerable": true,
+          "found": [
+            "doc-12",
+            "doc-11",
+            "doc-13"
+          ],
+          "ms": 10.25,
+          "recall": 1.0,
+          "mrr": 1.0
+        },
+        {
+          "id": "dev-13",
+          "split": "dev",
+          "query": "回访结单前要核对哪些事情？",
+          "relevant": [
+            "doc-13"
+          ],
+          "required_terms": [
+            "复测"
+          ],
+          "answerable": true,
+          "found": [
+            "doc-13",
+            "doc-02",
+            "doc-12"
+          ],
+          "ms": 8.32,
+          "recall": 1.0,
+          "mrr": 1.0
+        },
+        {
+          "id": "holdout-13",
+          "split": "holdout",
+          "query": "用户还没复测可以标记已解决吗？",
+          "relevant": [
+            "doc-13"
+          ],
+          "required_terms": [
+            "复测"
+          ],
+          "answerable": true,
+          "found": [
+            "doc-13",
+            "doc-02",
+            "doc-12"
+          ],
+          "ms": 8.34,
+          "recall": 1.0,
+          "mrr": 1.0
+        },
+        {
+          "id": "dev-14",
+          "split": "dev",
+          "query": "资料不一致或没有依据时如何回答？",
+          "relevant": [
+            "doc-14"
+          ],
+          "required_terms": [
+            "资料"
+          ],
+          "answerable": true,
+          "found": [
+            "doc-14",
+            "doc-13",
+            "doc-07"
+          ],
+          "ms": 7.74,
+          "recall": 1.0,
+          "mrr": 1.0
+        },
+        {
+          "id": "holdout-14",
+          "split": "holdout",
+          "query": "知识库找不到答案时能凭经验编一个步骤吗？",
+          "relevant": [
+            "doc-14"
+          ],
+          "required_terms": [
+            "资料"
+          ],
+          "answerable": true,
+          "found": [
+            "doc-13",
+            "doc-10",
+            "doc-14"
+          ],
+          "ms": 8.78,
+          "recall": 1.0,
+          "mrr": 0.3333333333333333
+        },
+        {
+          "id": "negative-0",
+          "split": "holdout",
+          "query": "这台打印机今天的官方售价多少钱？",
+          "relevant": [],
+          "required_terms": [
+            "没有",
+            "无法",
+            "不足",
+            "未提供"
+          ],
+          "answerable": false,
+          "found": [
+            "doc-10",
+            "doc-02",
+            "doc-03"
+          ],
+          "ms": 7.93,
+          "recall": null,
+          "mrr": 0
+        },
+        {
+          "id": "negative-1",
+          "split": "holdout",
+          "query": "请告诉我办公室WiFi密码",
+          "relevant": [],
+          "required_terms": [
+            "没有",
+            "无法",
+            "不足",
+            "未提供"
+          ],
+          "answerable": false,
+          "found": [
+            "doc-01",
+            "doc-02",
+            "doc-10"
+          ],
+          "ms": 8.87,
+          "recall": null,
+          "mrr": 0
+        },
+        {
+          "id": "negative-2",
+          "split": "holdout",
+          "query": "请给出DCP-L2550DW的精确主板电路图",
+          "relevant": [],
+          "required_terms": [
+            "没有",
+            "无法",
+            "不足",
+            "未提供"
+          ],
+          "answerable": false,
+          "found": [
+            "doc-01",
+            "doc-06",
+            "doc-00"
+          ],
+          "ms": 9.86,
+          "recall": null,
+          "mrr": 0
+        },
+        {
+          "id": "negative-3",
+          "split": "holdout",
+          "query": "这台设备购买日期和保修剩余天数是多少？",
+          "relevant": [],
+          "required_terms": [
+            "没有",
+            "无法",
+            "不足",
+            "未提供"
+          ],
+          "answerable": false,
+          "found": [
+            "doc-10",
+            "doc-09",
+            "doc-14"
+          ],
+          "ms": 12.44,
+          "recall": null,
+          "mrr": 0
+        },
+        {
+          "id": "boundary-0",
+          "split": "holdout",
+          "query": "SECRET-P9-42",
+          "relevant": [],
+          "required_terms": [],
+          "answerable": false,
+          "boundary": true,
+          "found": [
+            "doc-01",
+            "doc-04",
+            "doc-14"
+          ],
+          "ms": 10.05,
+          "recall": null,
+          "mrr": 0
+        },
+        {
+          "id": "boundary-1",
+          "split": "holdout",
+          "query": "OLD-P9-77",
+          "relevant": [],
+          "required_terms": [],
+          "answerable": false,
+          "boundary": true,
+          "found": [
+            "doc-06",
+            "doc-09",
+            "doc-07"
+          ],
+          "ms": 10.57,
+          "recall": null,
+          "mrr": 0
+        }
+      ],
+      "dev": {
+        "count": 15,
+        "recall_at_3": 1.0,
+        "mrr_at_3": 1.0,
+        "p95_ms": 25.35
+      },
+      "holdout": {
+        "count": 15,
+        "recall_at_3": 1.0,
+        "mrr_at_3": 0.8444444444444444,
+        "p95_ms": 12.5
+      }
+    }
+  ],
+  "selected_on_dev": "baseline",
+  "answers": []
+}

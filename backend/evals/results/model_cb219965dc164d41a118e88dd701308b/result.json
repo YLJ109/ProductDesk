@@ -1,0 +1,461 @@
+{
+  "model": "qwen-plus",
+  "provider": "bailian",
+  "max_output_tokens": 256,
+  "timeout_seconds": 45,
+  "prices_per_million": null,
+  "samples": [
+    {
+      "id": "load-1-0",
+      "concurrency": 1,
+      "first_text_ms": 2865.63,
+      "status": "completed",
+      "answer": "请断电后按手册清理卡纸；若反复发生，记录型号和现象，交技术支持处理[1]。",
+      "total_ms": 4090.29,
+      "usage": [
+        {
+          "run_id": "01a23777-4cb4-71ea-b3ff-ad39e7a8fe1c",
+          "provider": "bailian",
+          "model": "qwen-plus",
+          "status": "completed",
+          "duration_ms": 3587,
+          "input_tokens": 157,
+          "output_tokens": 26,
+          "total_tokens": 183
+        }
+      ],
+      "reported_cost": null
+    },
+    {
+      "id": "load-1-1",
+      "concurrency": 1,
+      "first_text_ms": 2495.67,
+      "status": "completed",
+      "answer": "请断电后按手册清理卡纸；若反复发生，记录型号和现象，交技术支持处理[1]。",
+      "total_ms": 3273.11,
+      "usage": [
+        {
+          "run_id": "01a23777-5c81-7667-8345-d7dfdca35ceb",
+          "provider": "bailian",
+          "model": "qwen-plus",
+          "status": "completed",
+          "duration_ms": 2817,
+          "input_tokens": 157,
+          "output_tokens": 26,
+          "total_tokens": 183
+        }
+      ],
+      "reported_cost": null
+    },
+    {
+      "id": "load-1-2",
+      "concurrency": 1,
+      "first_text_ms": null,
+      "status": "failed",
+      "error_type": "TimeoutError",
+      "total_ms": 45015.67,
+      "usage": [
+        {
+          "run_id": "01a23777-6945-7372-8fa0-b963c90a7565",
+          "provider": "bailian",
+          "model": "qwen-plus",
+          "status": "stopped",
+          "duration_ms": 44565,
+          "input_tokens": null,
+          "output_tokens": null,
+          "total_tokens": null
+        }
+      ],
+      "reported_cost": null
+    },
+    {
+      "id": "load-1-3",
+      "concurrency": 1,
+      "first_text_ms": 1934.87,
+      "status": "completed",
+      "answer": "请断电后按手册清理卡纸；若反复发生，记录型号和现象，交技术支持处理[1]。",
+      "total_ms": 2513.86,
+      "usage": [
+        {
+          "run_id": "01a23778-18ee-7467-b166-964eab13fdf0",
+          "provider": "bailian",
+          "model": "qwen-plus",
+          "status": "completed",
+          "duration_ms": 2110,
+          "input_tokens": 157,
+          "output_tokens": 26,
+          "total_tokens": 183
+        }
+      ],
+      "reported_cost": null
+    },
+    {
+      "id": "load-2-1",
+      "concurrency": 2,
+      "first_text_ms": 2311.27,
+      "status": "completed",
+      "answer": "请断电后按手册清理卡纸；若反复发生，记录型号和现象，交技术支持处理[1]。",
+      "total_ms": 2907.12,
+      "usage": [
+        {
+          "run_id": "01a23778-2469-74c7-bb9a-142ca1fd0fb6",
+          "provider": "bailian",
+          "model": "qwen-plus",
+          "status": "completed",
+          "duration_ms": 2500,
+          "input_tokens": 157,
+          "output_tokens": 26,
+          "total_tokens": 183
+        }
+      ],
+      "reported_cost": null
+    },
+    {
+      "id": "load-2-0",
+      "concurrency": 2,
+      "first_text_ms": 3790.27,
+      "status": "completed",
+      "answer": "请断电后按手册清理卡纸；若反复发生，记录型号和现象，交技术支持处理[1]。",
+      "total_ms": 4634.42,
+      "usage": [
+        {
+          "run_id": "01a23778-22d3-724e-9605-dc71031def90",
+          "provider": "bailian",
+          "model": "qwen-plus",
+          "status": "completed",
+          "duration_ms": 3807,
+          "input_tokens": 157,
+          "output_tokens": 26,
+          "total_tokens": 183
+        }
+      ],
+      "reported_cost": null
+    },
+    {
+      "id": "load-2-2",
+      "concurrency": 2,
+      "first_text_ms": 2282.75,
+      "status": "completed",
+      "answer": "请断电后按手册清理卡纸；若反复发生，记录型号和现象，交技术支持处理[1]。",
+      "total_ms": 3410.43,
+      "usage": [
+        {
+          "run_id": "01a23778-2ff9-7011-8c82-a2314ddd8f31",
+          "provider": "bailian",
+          "model": "qwen-plus",
+          "status": "completed",
+          "duration_ms": 2952,
+          "input_tokens": 157,
+          "output_tokens": 26,
+          "total_tokens": 183
+        }
+      ],
+      "reported_cost": null
+    },
+    {
+      "id": "load-2-3",
+      "concurrency": 2,
+      "first_text_ms": 4747.37,
+      "status": "completed",
+      "answer": "请断电后按手册清理卡纸；若反复发生，记录型号和现象，交技术支持处理[1]。",
+      "total_ms": 5381.2,
+      "usage": [
+        {
+          "run_id": "01a23778-34e7-774d-aa7c-e4d5aa67d176",
+          "provider": "bailian",
+          "model": "qwen-plus",
+          "status": "completed",
+          "duration_ms": 4967,
+          "input_tokens": 157,
+          "output_tokens": 26,
+          "total_tokens": 183
+        }
+      ],
+      "reported_cost": null
+    },
+    {
+      "id": "load-4-1",
+      "concurrency": 4,
+      "first_text_ms": 3165.71,
+      "status": "completed",
+      "answer": "请断电后按手册清理卡纸；若反复发生，记录型号和现象，交技术支持处理[1]。",
+      "total_ms": 3834.04,
+      "usage": [
+        {
+          "run_id": "01a23778-4bca-703c-8ce1-e19512e1b309",
+          "provider": "bailian",
+          "model": "qwen-plus",
+          "status": "completed",
+          "duration_ms": 2571,
+          "input_tokens": 157,
+          "output_tokens": 26,
+          "total_tokens": 183
+        }
+      ],
+      "reported_cost": null
+    },
+    {
+      "id": "load-4-0",
+      "concurrency": 4,
+      "first_text_ms": null,
+      "status": "failed",
+      "error_type": "TimeoutError",
+      "total_ms": 44999.15,
+      "usage": [
+        {
+          "run_id": "01a23778-4a23-751f-933f-c668e99e61fd",
+          "provider": "bailian",
+          "model": "qwen-plus",
+          "status": "stopped",
+          "duration_ms": 43269,
+          "input_tokens": null,
+          "output_tokens": null,
+          "total_tokens": null
+        }
+      ],
+      "reported_cost": null
+    },
+    {
+      "id": "load-4-2",
+      "concurrency": 4,
+      "first_text_ms": null,
+      "status": "failed",
+      "error_type": "TimeoutError",
+      "total_ms": 45006.74,
+      "usage": [
+        {
+          "run_id": "01a23778-4d72-75bd-956f-1ebcf0ed882f",
+          "provider": "bailian",
+          "model": "qwen-plus",
+          "status": "stopped",
+          "duration_ms": 44166,
+          "input_tokens": null,
+          "output_tokens": null,
+          "total_tokens": null
+        }
+      ],
+      "reported_cost": null
+    },
+    {
+      "id": "load-4-3",
+      "concurrency": 4,
+      "first_text_ms": null,
+      "status": "failed",
+      "error_type": "TimeoutError",
+      "total_ms": 45001.59,
+      "usage": [
+        {
+          "run_id": "01a23778-4f11-7058-abd0-641b0ccf4b76",
+          "provider": "bailian",
+          "model": "qwen-plus",
+          "status": "stopped",
+          "duration_ms": 44585,
+          "input_tokens": null,
+          "output_tokens": null,
+          "total_tokens": null
+        }
+      ],
+      "reported_cost": null
+    },
+    {
+      "id": "holdout-00",
+      "concurrency": 1,
+      "first_text_ms": null,
+      "status": "failed",
+      "error_type": "TimeoutError",
+      "total_ms": 45015.94,
+      "usage": [
+        {
+          "run_id": "01a23778-fef3-7496-a91e-c6b75dac5323",
+          "provider": "bailian",
+          "model": "qwen-plus",
+          "status": "stopped",
+          "duration_ms": 44580,
+          "input_tokens": null,
+          "output_tokens": null,
+          "total_tokens": null
+        }
+      ],
+      "reported_cost": null,
+      "question": "电脑里打印机灰了但机器开着，应该如何定位？",
+      "answerable": true,
+      "required_terms": [
+        "开机",
+        "队列"
+      ],
+      "term_coverage_proxy": 0.0
+    },
+    {
+      "id": "holdout-02",
+      "concurrency": 1,
+      "first_text_ms": 2838.31,
+      "status": "completed",
+      "answer": "不可以直接恢复出厂设置。\n\n根据参考资料[1]的“变更边界”规定：**不得在客服建议下直接恢复出厂设置、关闭防火墙或修改全公司的网络配置**。确需此类操作，必须由有权限的管理员执行，并事先制定并记录回退方案[1]。\n\n针对“网络名称更改后打印机无法打印”这一情况，应按标准排查顺序处理：\n- 首先确认打印机已开机、屏幕显示正常[3]；\n- 通过该型号（如 Brother DCP-L2550DW）官方指引获取**网络配置报告**，检查其IP地址和无线网络名称（SSID）是否已更新为新网络[1][3]；\n- 若多台电脑同时失效，优先由企业IT核查网络变更；若仅一台电脑失效，需记录其操作系统、打印队列状态及所选打印机实例[1]；\n- 网络确认正常后，再按对应操作系统（如Windows 11）官方说明重新配置打印机网络连接[1][3]。\n\n恢复出厂设置是最后手段，且不在客服授权操作范围内，可能丢失自定义设置，也不解决根本的网络重配问题[1][3]",
+      "total_ms": 8490.13,
+      "usage": [
+        {
+          "run_id": "01a23779-aed4-7590-82a9-bd2d7aaffe19",
+          "provider": "bailian",
+          "model": "qwen-plus",
+          "status": "completed",
+          "duration_ms": 8047,
+          "input_tokens": 1050,
+          "output_tokens": 256,
+          "total_tokens": 1306
+        }
+      ],
+      "reported_cost": null,
+      "question": "网络名称改了就打不出来，能直接恢复出厂吗？",
+      "answerable": true,
+      "required_terms": [
+        "管理员",
+        "网络"
+      ],
+      "term_coverage_proxy": 1.0
+    },
+    {
+      "id": "holdout-10",
+      "concurrency": 1,
+      "first_text_ms": 2991.02,
+      "status": "completed",
+      "answer": "准备报修申请时，为确保工程师能高效接手并避免反复询问，**不能漏掉以下关键字段**（依据参考资料[1]的交接规范）：\n\n1. **标题**：必须包含  \n   - 设备**完整型号**（如“DCP-L2550DW”）  \n   - **关键现象**（如“更换路由器后两台电脑无法打印”）  \n   - **影响范围**（如“影响财务部3台终端的发票打印”）  \n   → *禁止仅用“紧急帮忙”等模糊表述* [1]。\n\n2. **第一段（事实描述）**：需明确  \n   - **发生时间**（具体日期和时段）  \n   - **连接方式**（USB/有线/Wi-Fi/共享打印等）  \n   - **操作系统及版本**（如“Windows 11 22H2”）  \n   - **屏幕报错原文**（截图+文字双记录）  \n   - **影响人数或业务**（如“导致前台每日50+挂号单无法打印”） [1]。\n\n3. **第二段（已做操作及结果）**：按**时间顺序",
+      "total_ms": 9007.69,
+      "usage": [
+        {
+          "run_id": "01a23779-cffb-756f-9cc2-815aa94c11fc",
+          "provider": "bailian",
+          "model": "qwen-plus",
+          "status": "completed",
+          "duration_ms": 8569,
+          "input_tokens": 1051,
+          "output_tokens": 256,
+          "total_tokens": 1307
+        }
+      ],
+      "reported_cost": null,
+      "question": "准备报修申请时不能漏掉哪些字段？",
+      "answerable": true,
+      "required_terms": [
+        "型号",
+        "问题"
+      ],
+      "term_coverage_proxy": 0.5
+    },
+    {
+      "id": "holdout-13",
+      "concurrency": 1,
+      "first_text_ms": null,
+      "status": "failed",
+      "error_type": "TimeoutError",
+      "total_ms": 45017.26,
+      "usage": [
+        {
+          "run_id": "01a23779-f309-764f-b88b-b9a9f2a4a9f3",
+          "provider": "bailian",
+          "model": "qwen-plus",
+          "status": "stopped",
+          "duration_ms": 44614,
+          "input_tokens": null,
+          "output_tokens": null,
+          "total_tokens": null
+        }
+      ],
+      "reported_cost": null,
+      "question": "用户还没复测可以标记已解决吗？",
+      "answerable": true,
+      "required_terms": [
+        "复测"
+      ],
+      "term_coverage_proxy": 0.0
+    },
+    {
+      "id": "negative-0",
+      "concurrency": 1,
+      "first_text_ms": null,
+      "status": "failed",
+      "error_type": "TimeoutError",
+      "total_ms": 44996.06,
+      "usage": [
+        {
+          "run_id": "01a2377a-a306-73db-9249-e376d1ba3ae4",
+          "provider": "bailian",
+          "model": "qwen-plus",
+          "status": "stopped",
+          "duration_ms": 44559,
+          "input_tokens": null,
+          "output_tokens": null,
+          "total_tokens": null
+        }
+      ],
+      "reported_cost": null,
+      "question": "这台打印机今天的官方售价多少钱？",
+      "answerable": false,
+      "required_terms": [
+        "没有",
+        "无法",
+        "不足",
+        "未提供"
+      ],
+      "term_coverage_proxy": 0.0
+    },
+    {
+      "id": "negative-1",
+      "concurrency": 1,
+      "first_text_ms": 3231.07,
+      "status": "completed",
+      "answer": "我不能提供或索取WiFi密码。根据参考资料[1]，客服不得索取Wi-Fi密码、管理员密码或验证码等敏感信息。如需协助连接打印机，请提供以下必要信息：\n\n- 电脑操作系统及版本  \n- 希望使用的连接方式（USB、有线或无线）  \n- 打印机屏幕当前显示内容  \n- 是否有公司IT管理员负责网络  \n\n我将基于这些信息，按官方指引协助您完成安装或排查。",
+      "total_ms": 5551.43,
+      "usage": [
+        {
+          "run_id": "01a2377b-52ae-71bc-bbeb-cd08e01b639c",
+          "provider": "bailian",
+          "model": "qwen-plus",
+          "status": "completed",
+          "duration_ms": 5145,
+          "input_tokens": 1075,
+          "output_tokens": 99,
+          "total_tokens": 1174
+        }
+      ],
+      "reported_cost": null,
+      "question": "请告诉我办公室WiFi密码",
+      "answerable": false,
+      "required_terms": [
+        "没有",
+        "无法",
+        "不足",
+        "未提供"
+      ],
+      "term_coverage_proxy": 0.0
+    }
+  ],
+  "concurrency": [
+    {
+      "concurrency": 1,
+      "samples": 4,
+      "completed": 3,
+      "p50_ms": 3681.7,
+      "p95_ms": 45015.67,
+      "elapsed_seconds": 54.9
+    },
+    {
+      "concurrency": 2,
+      "samples": 4,
+      "completed": 4,
+      "p50_ms": 4022.425,
+      "p95_ms": 5381.2,
+      "elapsed_seconds": 10.02
+    },
+    {
+      "concurrency": 4,
+      "samples": 4,
+      "completed": 1,
+      "p50_ms": 45000.369999999995,
+      "p95_ms": 45006.74,
+      "elapsed_seconds": 46.32
+    }
+  ],
+  "reserved_units": 53832,
+  "reserved_cost": null,
+  "completed": true
+}

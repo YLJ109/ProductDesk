@@ -1,0 +1,16 @@
+{
+  "status": "passed",
+  "probe": "impact-analysis",
+  "findings": [
+    {
+      "id": "impact-analysis-1",
+      "status": "reconciled",
+      "severity": "medium",
+      "probe": "impact-analysis",
+      "summary": "回答实验以整篇文档替代实际召回父片段。\n传入检索报告时根据 found 文档编号读取原始全文，可能补回检索没有命中的事实，使词覆盖代理指标无法代表所选检索配置端到端表现。应保存并传递实际召回上下文，或把实验明确标成全文上下文的独立模型测试。",
+      "evidence": "evaluate_after_sales.py 以 parent_map[p][1] 构造实际父片段上下文，但报告 rows 只保存 found 文档编号；benchmark_models.py 从 documents[d][text] 构建回答上下文。新调用路径 benchmark(...report_path) -> request 完全绕过截取的父片段内容；静态确认，无额外模型调用。 修复复核：新报告实际父片段进入同一 request 调用，历史报告代理边界在结果及文档显式保留；未补造历史模型测试。",
+      "location": "backend/scripts/benchmark_models.py:116",
+      "reconciled_by": "evaluate_after_sales.py:174 保存实际 retrieved_context；benchmark_models.py:113-118 优先使用并标记 retrieved_parent_chunks，旧报告回退显式标记 document_fulltext_proxy；evals/README.md 与 P9 证据明确历史结果不代表端到端准确率。已对最新工作树静态复核。"
+    }
+  ]
+}

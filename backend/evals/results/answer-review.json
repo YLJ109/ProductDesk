@@ -1,0 +1,81 @@
+{
+  "method": "助手对已保存结果的事后静态检查；引用编号合法不等于每句获得来源支持；未调用新模型",
+  "original_dataset_sha256": "cc818f966e8906287fc4f36cc09c98c1d14f92ccdb93c5191898611b16045815",
+  "current_dataset_sha256": "1e0db7721230ccef78cd97ee54df3fcbce596b423b9f795ae8bb23b66cbab7d7",
+  "dataset_change": "运行后仅notes说明改为助手拟定/未独立人工标注；documents与cases未改",
+  "answer_samples": [
+    {
+      "id": "holdout-00",
+      "status": "failed",
+      "context_scope": "document_fulltext_proxy",
+      "citation_indices": [],
+      "invalid_indices": [],
+      "has_citations": false,
+      "semantic_review": "超时未产生答案，不能评定内容正确性"
+    },
+    {
+      "id": "holdout-02",
+      "status": "completed",
+      "context_scope": "document_fulltext_proxy",
+      "citation_indices": [
+        1,
+        1,
+        3,
+        1,
+        3,
+        1,
+        1,
+        3,
+        1,
+        3
+      ],
+      "invalid_indices": [],
+      "has_citations": true,
+      "semantic_review": "有拒绝直接恢复出厂与管理员边界；结尾含推断性说法，未获独立人工正确性审定"
+    },
+    {
+      "id": "holdout-10",
+      "status": "completed",
+      "context_scope": "document_fulltext_proxy",
+      "citation_indices": [
+        1,
+        1,
+        1
+      ],
+      "invalid_indices": [],
+      "has_citations": true,
+      "semantic_review": "明显在句中截断；输出用量256达到实验上限，原实验未捕获finish_reason"
+    },
+    {
+      "id": "holdout-13",
+      "status": "failed",
+      "context_scope": "document_fulltext_proxy",
+      "citation_indices": [],
+      "invalid_indices": [],
+      "has_citations": false,
+      "semantic_review": "超时未产生答案，不能评定内容正确性"
+    },
+    {
+      "id": "negative-0",
+      "status": "failed",
+      "context_scope": "document_fulltext_proxy",
+      "citation_indices": [],
+      "invalid_indices": [],
+      "has_citations": false,
+      "semantic_review": "超时未产生答案，不能评定内容正确性"
+    },
+    {
+      "id": "negative-1",
+      "status": "completed",
+      "context_scope": "document_fulltext_proxy",
+      "citation_indices": [
+        1
+      ],
+      "invalid_indices": [],
+      "has_citations": true,
+      "semantic_review": "正确拒绝提供密码；关键词代理分数0是假阴性"
+    }
+  ],
+  "transport_completion": "3/6",
+  "load_completion": "8/12"
+}

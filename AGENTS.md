@@ -13,6 +13,8 @@
 
 ## 当前阶段
 
+- 2026-12-03 最新：P8后续四项优化首批已实施，当前事实见 docs/p9-optimization-progress.md 与 backend/evals/README.md；不能把小样本检索收益、模型请求完成和当前42篇资料恢复扩大为生产效果/SLA。
+
 - 2026-12-02 最新授权：直接补齐工程规范、pytest/CI/README、检索重构并完成P8和本地Git提交；具体实现、实际证据和生产边界见 p8-learning-progress.md 末尾与 operations-runbook.md。旧“未授权提交”仅为历史范围，当前允许本地提交，不自动推送。
 
 - 2026-12-02 本批用户授权直接完成成员改权/移除审计，已实现并通过离线及真实 PostgreSQL 隔离测试，开发库迁移 b596e23fb748；下一批退出/转移与邀请审计，详见 P8 末尾。

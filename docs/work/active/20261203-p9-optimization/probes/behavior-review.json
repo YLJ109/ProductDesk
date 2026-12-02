@@ -1,0 +1,26 @@
+{
+  "probe": "behavior-review",
+  "status": "passed",
+  "findings": [
+    {
+      "id": "behavior-review-1",
+      "probe": "behavior-review",
+      "severity": "medium",
+      "status": "reconciled",
+      "location": "backend/app/modules/conversations/usage.py:92",
+      "summary": "预算预留忽略单次调用绑定的输出上限\n静态推演：运行时模型配置 max_tokens=8、改写上限为256时，改写请求仍仅预留8个输出token；生成上限与费用预留不一致。应使用 invocation_params 中实际生效的 max_tokens/max_completion_tokens，覆盖低默认上限、高改写上限的测试。",
+      "evidence": "streaming.py 创建 ModelUsageRecorder 时只传 runtime.connection.max_tokens；usage.py:83-92 回调将 invocation_params 计入输入大小，却仍以 self.max_output_tokens 预留输出。answer.py:188 明确 bind(max_tokens=settings.rag_rewrite_max_tokens)；config.py:150 改写默认256且允许32～1024，platform/schemas.py:113 模型配置允许8。已安装 langchain_core/language_models/chat_models.py:964-986 显示 on_chat_model_start 先于 _astream 调用，并接收 invocation_params；langchain_openai/chat_models/base.py:3915-3931 处理 max_tokens 与 max_completion_tokens。尚未执行本探针动态复现，风险是预留边界错误，实际账单超额未测。",
+      "reconciled_by": "快照971bb3f定向静态复核：usage.py:92-95按实际 invocation_params 的 max_tokens/max_completion_tokens 与默认值最大者预留；answer.py 对 ModelBudgetExceeded 独立重抛，避免降级吞掉。test_bound_output_limit_is_reserved 覆盖默认8/绑定1024且预算900的拒绝边界。本探针未执行测试。"
+    },
+    {
+      "id": "behavior-review-2",
+      "probe": "behavior-review",
+      "severity": "medium",
+      "status": "reconciled",
+      "location": "backend/scripts/benchmark_models.py:108",
+      "summary": "回答实验用整篇文档替换实际检索父片段\n静态推演：文档分为多个父片段且只命中其中一个时，实验仍将全文交给模型，使未检索到的信息进入回答，不能据此归因当前RAG检索后的事实覆盖。应保存并复用实际命中父正文，或明确标为文档全文上下文实验。",
+      "evidence": "evaluate_after_sales.py 从 children 去重父编号后截取3项，以 parent_map[p][1] 拼接检索上下文；结果 rows 只存 found 文档ID。benchmark_models.py:108-110 根据该ID取 documents[d]['text'] 全文，改变实际提供模型的上下文。docs/p9-optimization-progress.md 要求真实回答测关键事实覆盖与引用合法性，评测应保持被测检索链输入一致。",
+      "reconciled_by": "快照971bb3f定向静态复核：evaluate_after_sales.py:173-174保存每例实际retrieved_context，benchmark_models.py:113-118优先复用且记录context_scope；旧报告兼容路径标为document_fulltext_proxy，evals/README.md与docs/p9-optimization-progress.md:44明确本次全文代理实验不是生产父片段端到端准确率。保留历史实验范围而未虚称重跑。"
+    }
+  ]
+}

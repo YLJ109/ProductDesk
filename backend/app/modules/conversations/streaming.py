@@ -15,6 +15,7 @@ from app.modules.agent.approval import prepare_message_approval
 from app.modules.agent.exceptions import AgentLimitError, AgentUnavailableError
 from app.modules.agent.service import stream_agent
 from app.modules.conversations import service as conversation_service
+from app.modules.conversations.budget import CallBudget, ModelBudgetExceeded
 from app.modules.conversations.exceptions import ConversationConflictError
 from app.modules.conversations.execution import ExecutionRecorder
 from app.modules.conversations.schemas import MessageCreate
@@ -113,7 +114,15 @@ async def stream_turn(
 
         runtime = await run_in_threadpool(load_model)
         model_token = current_model.set(runtime)
-        usage = ModelUsageRecorder(runtime.provider, runtime.connection.model)
+        settings = get_settings()
+        budget = CallBudget(
+            settings.model_turn_budget_units,
+            prices=settings.model_token_prices.get(f"{runtime.provider}/{runtime.connection.model}"),
+            max_cost=settings.model_turn_max_cost,
+        )
+        usage = ModelUsageRecorder(
+            runtime.provider, runtime.connection.model, budget=budget, max_output_tokens=runtime.connection.max_tokens
+        )
         yield sse_event("started", turn.model_dump(mode="json"))
         product_scope = {"product_id": turn.product_id} if turn.product_id else {}
         history = await run_in_threadpool(load_history, turn.user_message.position)
@@ -180,7 +189,7 @@ async def stream_turn(
 
         final_status = "completed"
 
-    except (AgentLimitError, AgentUnavailableError) as exc:
+    except (AgentLimitError, AgentUnavailableError, ModelBudgetExceeded) as exc:
         final_status = "failed"
         error_message = str(exc)
         logger.warning(

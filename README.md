@@ -82,7 +82,7 @@ uv run python -X utf8 -m scripts.check_backup_restore
 - P1～P6 业务主链路、P7 持久审批已有分层验收记录；本轮真实模型产品查询→检索→草稿→确认与幂等再次通过。单次通过不等于供应商及网络长期稳定。
 - 备份演练包含实际迁移后的 PostgreSQL、检查点及文件；Milvus 采用恢复片段后重建索引，必须另外验收检索才能开放问答。
 - P8 各项实际结果及剩余外部验收以进度表为准；单机 Compose 不承诺高可用、SLA 或生产容量。
-- P9 效果评测尚未完成：没有可引用的 Recall@K、准确率提升或消融收益；不虚构指标、Demo 视频或公开访问地址。
+- P9首批四项优化已落地：固定中文评测、检索组合对照、聊天状态拆分、调用预算与真实资料规模恢复。[结果与限制](docs/p9-optimization-progress.md)包含超时与截断；尚不能宣称生产准确率或稳定容量。
 - `.env`、上传数据、测试输出和本机交接快照不纳入 Git。备份含业务数据与加密配置，密钥须另行安全保管。
 
 ## 实际页面
@@ -93,4 +93,8 @@ uv run python -X utf8 -m scripts.check_backup_restore
 
 [查看手机页面](docs/assets/delivery/chat-390.png)
 
-本轮本地最终验证：352项pytest＋79个子测试、7项真实集成、九组浏览器状态回归、HTTPS真实业务及向量恢复通过；详细口径和生产边界见P8记录。
+P8交付验证包含HTTPS真实业务及小样本向量恢复。P9本轮验证：364项pytest＋79个子测试、7项真实集成、九组状态及审批浏览器模拟回归；真实模型与当前资料恢复结果见P9记录，不能将不同范围的证据合并为生产验收。
+
+## Agent 与评测
+
+[Agent详细介绍图](docs/assets/project-guide/04-agent-detail.png)说明工作流、工具循环、RAG及人工审批。[评测运行与预算说明](backend/evals/README.md)给出复现命令和指标边界。

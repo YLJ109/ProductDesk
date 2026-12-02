@@ -279,6 +279,12 @@ def main():
 
             page.goto(BASE + "/support?workspaceId=w1&knowledgeBaseId=kb1")
             expect(page.locator(".assistant article")).to_contain_text("当前会话回答")
+            for width in (1440, 390):
+                page.set_viewport_size({"width": width, "height": 900})
+                expect(page.locator(".assistant article")).to_contain_text("当前会话回答")
+                assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+                page.screenshot(path=str(output / f"chat-session-{width}.png"))
+            page.set_viewport_size({"width": 1440, "height": 900})
             state["hold_history"] = True
             page.get_by_role("button", name="较早会话", exact=True).click()
             expect(page.get_by_role("status")).to_contain_text("正在读取消息")

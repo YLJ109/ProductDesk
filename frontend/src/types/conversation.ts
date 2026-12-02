@@ -1,4 +1,4 @@
-import type { TicketDraft } from './agent'
+import type { AgentRun, TicketDraft } from './agent'
 import type { KnowledgeBaseAnswerSource } from './knowledgeBase'
 
 export interface HistoricalDraft extends Omit<TicketDraft, 'status' | 'evidence_ids'> {
@@ -47,4 +47,23 @@ export interface ExecutionTrace {
     duration_ms: number
   }[]
   total_duration_ms: number | null
+}
+
+export interface ChatViewState {
+  draft: string
+  scrollTop: number
+  atBottom: boolean
+}
+export interface ChatMessage {
+  executionTrace?: ExecutionTrace
+  createdAt?: string
+  requestId?: string
+  run?: AgentRun
+  role: 'user' | 'assistant'
+  text: string
+  state?: 'pending' | 'done' | 'stopped' | 'error'
+  error?: string
+  sources?: KnowledgeBaseAnswerSource[]
+  unavailableSources?: number
+  draft?: TicketDraft | HistoricalDraft | null
 }

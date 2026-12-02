@@ -104,6 +104,13 @@ class Settings(BaseSettings):
     chunk_size: int = Field(default=1000, ge=1, le=10000)  # 每个检索片段的字符上限，非 Token 数
     chunk_overlap: int = Field(default=150, ge=0)  # 相邻片段的目标重叠字符数，必须小于片段长度
     parent_chunk_size: int = Field(default=3000, ge=1, le=20000)  # 父片段最大字符数
+    rag_fetch_multiplier: int = Field(default=1, ge=1, le=5)  # 子候选扩展倍数，保留基线，实验后配置
+    rag_rrf_k: int = Field(default=60, ge=1, le=100)  # 混合排名融合参数
+    model_turn_budget_units: int = Field(default=64000, ge=1024, le=1000000)  # 输入字节+输出token的保守预留单位
+    model_turn_max_cost: float | None = Field(default=None, gt=0, allow_inf_nan=False)
+    model_token_prices: dict[str, tuple[float, float]] = Field(
+        default_factory=dict
+    )  # provider/model: 每百万输入/输出价格
 
     embedding_provider: Literal["bailian", "ollama"] = "bailian"  # 向量服务来源，客户端接入时使用
     embedding_api_base: AnyHttpUrl | None = None  # 百炼向量接口地址
@@ -182,6 +189,11 @@ class Settings(BaseSettings):
             "prelogin_ttl_seconds",
             "invitation_ttl_seconds",
             "chat_input_max_chars",
+            "rag_fetch_multiplier",
+            "rag_rrf_k",
+            "model_turn_budget_units",
+            "model_turn_max_cost",
+            "model_token_prices",
             "frontend_base_url",
             "db_host",
             "db_port",

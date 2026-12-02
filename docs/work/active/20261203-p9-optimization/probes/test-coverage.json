@@ -1,0 +1,16 @@
+{
+  "probe": "test-coverage",
+  "status": "passed",
+  "findings": [
+    {
+      "id": "test-coverage-1",
+      "probe": "test-coverage",
+      "severity": "medium",
+      "status": "reconciled",
+      "location": "backend/scripts/benchmark_models.py:113",
+      "summary": "回答评测缺少引用合法性验证\n计划要求测量引用合法性，但当前回答结果仅计算关键词覆盖，没有检查回答引用编号是否属于本次上下文。因此包含正确关键词却虚构[99]来源的回答不会被自动识别。建议提取引用编号并对照实际提供来源，区分无引用、越界引用与合法引用，并补离线边界用例；该指标仍不能证明引用内容支持结论。",
+      "evidence": "docs/p9-optimization-progress.md 实施顺序第1项明确“真实回答测关键事实覆盖与引用合法性”。backend/scripts/benchmark_models.py:108–118 构造编号上下文后仅计算 term_coverage_proxy；backend/scripts/evaluate_after_sales.py:201–211 同样只计算关键词覆盖并标 needs_human_review。backend/tests/unit/test_evaluation_budget.py 已检查的指标/标签测试未覆盖回答引用。静态推演错误行为为答案含所有 required_terms 但引用[99]，关键词评分仍满分且无引用异常字段。",
+      "reconciled_by": "静态复核：evaluate_after_sales.py:49–58 新增引用编号指标；benchmark_models.py:119 和 evaluate_after_sales.py:222–224 均按实际上下文来源数记录 citation_check。test_evaluation_budget.py:132–137 验证99越界、无引用、合法编号，能区分原发现中的错误行为。同步核对绑定输出上限1024对配置8的预算拒绝及过采样去重回归。测试运行由主执行器提供，本探针未执行；覆盖率未测量。"
+    }
+  ]
+}

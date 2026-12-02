@@ -89,8 +89,19 @@ def search_document_chunks(
         if not parent_ids:
             return []
         scope += " and parent_id in " + json.dumps([str(parent_id) for parent_id in parent_ids])
+    settings = get_settings()
+    ranker = (
+        RRF_RANKER
+        if settings.rag_rrf_k == 60
+        else Function(
+            name="rrf",
+            input_field_names=[],
+            function_type=FunctionType.RERANK,
+            params={"reranker": "rrf", "k": settings.rag_rrf_k},
+        )
+    )
     return store.similarity_search(
-        query, k=top_k, fetch_k=top_k, expr=scope, reranker=RRF_RANKER, timeout=get_settings().milvus_timeout_seconds
+        query, k=top_k, fetch_k=top_k, expr=scope, reranker=ranker, timeout=settings.milvus_timeout_seconds
     )
 
 
@@ -137,7 +148,7 @@ def search_parent_ids(
             version_ids=version_ids,
             parent_ids=parent_ids,
             query=query,
-            top_k=top_k,
+            top_k=min(500, top_k * get_settings().rag_fetch_multiplier),
         )
         allowed = set(parent_ids)
         selected = {}
@@ -148,7 +159,7 @@ def search_parent_ids(
                 continue
             if parent_id in allowed:
                 selected[parent_id] = None
-        return list(selected)
+        return list(selected)[:top_k]
     finally:
         if owns_store:
             store.client.close()
