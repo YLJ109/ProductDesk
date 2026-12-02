@@ -2,7 +2,8 @@ import re  # 标准库正则表达式，用于校验邀请凭证格式
 from datetime import UTC, datetime, timedelta  # UTC 时间、当前时间、时间间隔
 from uuid import UUID  # 空间和用户编号
 
-from sqlalchemy.orm import Session  # 数据库会话
+from sqlalchemy import func, select, update
+from sqlalchemy.orm import Session
 
 from app.common.utils.security import generate_invitation_token, invitation_token_digest
 from app.core.config import get_settings  # 读取邀请有效期
@@ -13,13 +14,17 @@ from app.modules.workspaces.exceptions import (
     InvitationEmailMismatchError,
     InvitationInvalidError,
     WorkspaceMemberAlreadyExistsError,
-    WorkspaceNotFoundError,
     WorkspacePermissionError,
 )
+from app.modules.workspaces.models.invitation import Invitation
 from app.modules.workspaces.repositories import invitation as invitation_repository  # 邀请数据库操作
 from app.modules.workspaces.repositories import workspace as workspace_repository  # 查询有效成员关系
-from app.modules.workspaces.schemas.invitation import InvitationCreate, InvitationRead
-from app.modules.workspaces.services.workspace import require_workspace_manager  # 检查空间管理权限
+from app.modules.workspaces.schemas.invitation import (
+    InvitationCreate,
+    InvitationManagementRead,  # 数据库会话
+    InvitationRead,
+)
+from app.modules.workspaces.services.workspace import lock_active_workspace, require_workspace_manager
 
 
 def create_invitation(
@@ -29,10 +34,7 @@ def create_invitation(
 
     with session.begin():
         # 同一个空间的成员管理操作，先取得同一把空间锁。
-        workspace = workspace_repository.get_workspace_for_update(session, workspace_id=workspace_id)
-
-        if workspace is None or workspace.status != "active":
-            raise WorkspaceNotFoundError("工作空间不存在或不可访问")
+        lock_active_workspace(session, workspace_id=workspace_id)
 
         # 等待锁结束后再检查权限，避免使用等待前的旧权限。
         manager = require_workspace_manager(session, workspace_id=workspace_id, user_id=user_id)
@@ -53,6 +55,27 @@ def create_invitation(
             if membership is not None:
                 raise WorkspaceMemberAlreadyExistsError("该用户已经是空间成员")
 
+        # 同邮箱重新邀请时，旧凭证在同一事务中撤销。
+        replaced_ids = session.scalars(
+            update(Invitation)
+            .where(
+                Invitation.workspace_id == workspace_id,
+                Invitation.email == email,
+                Invitation.accepted_at.is_(None),
+                Invitation.revoked_at.is_(None),
+            )
+            .values(revoked_at=datetime.now(UTC))
+            .returning(Invitation.id)
+        ).all()
+        for replaced_id in replaced_ids:
+            workspace_repository.append_workspace_audit(
+                session,
+                workspace_id=workspace_id,
+                actor_id=user_id,
+                target_id=replaced_id,
+                action="invitation.revoked",
+                changes={"reason": "replaced"},
+            )
         token = generate_invitation_token()
         digest = invitation_token_digest(token)
 
@@ -66,6 +89,15 @@ def create_invitation(
             token_digest=digest,
             invited_by=user_id,
             expires_at=expires_at,
+        )
+
+        workspace_repository.append_workspace_audit(
+            session,
+            workspace_id=workspace_id,
+            actor_id=user_id,
+            target_id=invitation.id,
+            action="invitation.created",
+            changes={"role": invitation.role},
         )
 
         result = InvitationRead.model_validate(invitation)
@@ -104,7 +136,12 @@ def accept_invitation(session: Session, token: str, *, user_id: UUID) -> Invitat
         # 在取得锁之后读取时间，避免等待锁期间邀请已过期。
         now = datetime.now(UTC)
 
-        if invitation is None or invitation.accepted_at is not None or invitation.expires_at <= now:
+        if (
+            invitation is None
+            or invitation.accepted_at is not None
+            or getattr(invitation, "revoked_at", None) is not None
+            or invitation.expires_at <= now
+        ):
             raise InvitationInvalidError("邀请已失效")
 
         # 用户编号来自登录身份，邮箱从数据库读取，不使用前端提交的邮箱。
@@ -140,7 +177,14 @@ def accept_invitation(session: Session, token: str, *, user_id: UUID) -> Invitat
             raise WorkspaceMemberAlreadyExistsError("该用户已经是空间成员")
 
         invitation.accepted_at = now  # 标记邀请已使用
-        session.flush()  # 写入接受时间，尚未提交事务
+        workspace_repository.append_workspace_audit(
+            session,
+            workspace_id=workspace_id,
+            actor_id=user_id,
+            target_id=invitation.id,
+            action="invitation.accepted",
+            changes={"role": invitation.role},
+        )
 
         result = InvitationRead.model_validate(invitation)
 
@@ -163,3 +207,63 @@ def send_invitation(session: Session, data: InvitationCreate, *, workspace_id: U
     )
 
     return invitation  # 原始凭证只进入邮件，不放进接口响应
+
+
+def list_invitations(session: Session, *, workspace_id: UUID, user_id: UUID, page: int = 1, page_size: int = 20):
+    """管理员读取邀请元数据，不返回明文凭证。"""
+    require_workspace_manager(session, workspace_id=workspace_id, user_id=user_id)
+    query = select(Invitation).where(Invitation.workspace_id == workspace_id)
+    total = session.scalar(select(func.count()).select_from(query.subquery()))
+    records = session.scalars(
+        query.order_by(Invitation.created_at.desc(), Invitation.id.desc())
+        .offset((page - 1) * page_size)
+        .limit(page_size)
+    ).all()
+    return {
+        "items": [InvitationManagementRead.model_validate(record) for record in records],
+        "total": total,
+        "page": page,
+        "page_size": page_size,
+    }
+
+
+def revoke_invitation(session: Session, *, workspace_id: UUID, user_id: UUID, invitation_id: UUID):
+    """与接受邀请共用空间锁，已接受的邀请不能撤销成员关系。"""
+    with session.begin():
+        lock_active_workspace(session, workspace_id=workspace_id)
+        manager = require_workspace_manager(session, workspace_id=workspace_id, user_id=user_id)
+        record = session.scalar(
+            select(Invitation)
+            .where(Invitation.id == invitation_id, Invitation.workspace_id == workspace_id)
+            .with_for_update()
+        )
+        if record is None or record.accepted_at is not None:
+            raise InvitationInvalidError("邀请不存在或已经接受")
+        if record.role == "admin" and manager.role != "owner":
+            raise WorkspacePermissionError("只有所有者可以撤销管理员邀请")
+        if record.revoked_at is None:
+            record.revoked_at = datetime.now(UTC)
+            workspace_repository.append_workspace_audit(
+                session,
+                workspace_id=workspace_id,
+                actor_id=user_id,
+                target_id=record.id,
+                action="invitation.revoked",
+                changes={"reason": "manual"},
+            )
+        session.flush()
+        result = InvitationManagementRead.model_validate(record)
+    return result
+
+
+def resend_invitation(session: Session, *, workspace_id: UUID, user_id: UUID, invitation_id: UUID):
+    """创建新凭证并发送邮件；原始凭证不再次暴露。"""
+    with session.begin():
+        require_workspace_manager(session, workspace_id=workspace_id, user_id=user_id)
+        record = session.scalar(
+            select(Invitation).where(Invitation.id == invitation_id, Invitation.workspace_id == workspace_id)
+        )
+        if record is None or record.accepted_at is not None:
+            raise InvitationInvalidError("邀请不存在或已经接受")
+        data = InvitationCreate(email=record.email, role=record.role)
+    return send_invitation(session, data, workspace_id=workspace_id, user_id=user_id)

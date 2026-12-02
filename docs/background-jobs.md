@@ -24,10 +24,10 @@ uv run python -m app.jobs.beat
 
 | 环境变量 | 默认值 | 作用 |
 | --- | --- | --- |
-| PRODUCTDESK_PARSE_EXPIRY_ENABLED | true | 启用定时扫描；关闭后旧扫描消息也跳过 |
-| PRODUCTDESK_PARSE_EXPIRY_INTERVAL_SECONDS | 60 | 每隔多少秒投递扫描 |
-| PRODUCTDESK_PARSE_HEARTBEAT_TIMEOUT_SECONDS | 1800 | 无心跳达到多少秒后成为候选，最小 600 |
-| PRODUCTDESK_PARSE_EXPIRY_BATCH_SIZE | 100 | 单次最多处理条数，最大 500 |
+| PARSE_EXPIRY_ENABLED | true | 启用定时扫描；关闭后旧扫描消息也跳过 |
+| PARSE_EXPIRY_INTERVAL_SECONDS | 60 | 每隔多少秒投递扫描 |
+| PARSE_HEARTBEAT_TIMEOUT_SECONDS | 1800 | 无心跳达到多少秒后成为候选，最小 600 |
+| PARSE_EXPIRY_BATCH_SIZE | 100 | 单次最多处理条数，最大 500 |
 
 SDK 上传和下载期间会阻塞心跳；阈值是保守的开发配置，不是严格任务总时限。扫描会再次核对 running、attempt 和心跳截止时间，成功后在同一事务将任务和版本标为失败，保留进度。不自动重跑解析。扫描异常会在 Worker 日志中报告，下一轮再检查。
 

@@ -49,3 +49,5 @@ class KnowledgeBase(Base):
         server_default=func.now(),
         onupdate=func.now(),  # SQLAlchemy 执行更新时设置更新时间
     )
+
+    deleted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))  # 逻辑删除时间。

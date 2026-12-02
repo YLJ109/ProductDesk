@@ -5,6 +5,7 @@ from sqlalchemy.orm import Session  # 数据库会话
 from app.modules.knowledge.exceptions import KnowledgeBaseNotFoundError
 from app.modules.knowledge.repositories import knowledge_base as knowledge_base_repository
 from app.modules.knowledge.schemas.knowledge_base import KnowledgeBaseCreate, KnowledgeBaseRead
+from app.modules.workspaces.repositories.workspace import append_workspace_audit
 from app.modules.workspaces.services.workspace import require_workspace_manager, require_workspace_member
 
 
@@ -32,6 +33,14 @@ def create_knowledge_base(
             session, workspace_id=workspace_id, name=data.name, visibility=data.visibility
         )
 
+        append_workspace_audit(
+            session,
+            workspace_id=workspace_id,
+            actor_id=user_id,
+            target_id=knowledge_base.id,
+            action="knowledge_base.created",
+            changes={"visibility": data.visibility},
+        )
         result = KnowledgeBaseRead.model_validate(knowledge_base)
 
     return result

@@ -1,6 +1,8 @@
 """创建 Milvus 向量库。"""
 
-from uuid import UUID, uuid4
+import json
+from hashlib import sha256
+from uuid import UUID, uuid5
 
 from langchain_core.documents import Document
 from langchain_core.embeddings import Embeddings
@@ -8,10 +10,7 @@ from langchain_milvus import BM25BuiltInFunction, Milvus
 from pymilvus import Function, FunctionType
 
 from app.core.config import get_settings
-from hashlib import sha256
-
 from app.modules.rag.embeddings import create_bailian_embeddings, create_ollama_embeddings
-import json
 
 RRF_RANKER = Function(
     name="rrf", input_field_names=[], function_type=FunctionType.RERANK, params={"reranker": "rrf", "k": 60}
@@ -57,12 +56,25 @@ def add_document_chunks(
             version_id=str(version_id),  # 版本编号
         )
 
-    ids = [uuid4().hex for _ in chunks]
-    return store.add_documents(documents=chunks, ids=ids, timeout=settings.milvus_timeout_seconds)
+    ids = [
+        uuid5(version_id, json.dumps(chunk.model_dump(), sort_keys=True, ensure_ascii=False)).hex for chunk in chunks
+    ]
+    if store.col is None:
+        store.add_documents(documents=chunks, ids=ids, timeout=settings.milvus_timeout_seconds)
+    else:
+        store.upsert(documents=chunks, ids=ids, timeout=settings.milvus_timeout_seconds)
+    return ids
 
 
 def search_document_chunks(
-    store: Milvus, *, workspace_id: UUID, knowledge_base_id: UUID, version_ids:list[UUID],query: str, top_k: int
+    store: Milvus,
+    *,
+    workspace_id: UUID,
+    knowledge_base_id: UUID,
+    version_ids: list[UUID],
+    query: str,
+    top_k: int,
+    parent_ids: list[UUID] | None = None,
 ) -> list[Document]:
     """在指定空间和知识库内混合检索，返回子片段。"""
     if not version_ids:
@@ -70,12 +82,19 @@ def search_document_chunks(
 
     version = json.dumps([str(version_id) for version_id in version_ids])
 
-    scope = f'workspace_id == "{workspace_id}" and knowledge_base_id == "{knowledge_base_id}" and version_id in {version}'
+    scope = (
+        f'workspace_id == "{workspace_id}" and knowledge_base_id == "{knowledge_base_id}" and version_id in {version}'
+    )
+    if parent_ids is not None:
+        if not parent_ids:
+            return []
+        scope += " and parent_id in " + json.dumps([str(parent_id) for parent_id in parent_ids])
     return store.similarity_search(
         query, k=top_k, fetch_k=top_k, expr=scope, reranker=RRF_RANKER, timeout=get_settings().milvus_timeout_seconds
     )
 
-def create_index_store()->Milvus:
+
+def create_index_store() -> Milvus:
     settings = get_settings()
     if settings.embedding_provider == "bailian":
         embeddings = create_bailian_embeddings()
@@ -91,4 +110,45 @@ def create_index_store()->Milvus:
     profile = f"{settings.embedding_provider}:{base_url}:{model}:{dimensions}"
     suffix = sha256(profile.encode()).hexdigest()[:16]
     collection_name = f"{settings.milvus_collection_prefix}_{suffix}"
-    return create_vector_store(embeddings,collection_name)
+    return create_vector_store(embeddings, collection_name)
+
+
+def search_parent_ids(
+    *,
+    workspace_id: UUID,
+    knowledge_base_id: UUID,
+    version_ids: list[UUID],
+    parent_ids: list[UUID],
+    query: str,
+    top_k: int,
+    store: Milvus | None = None,
+) -> list[UUID]:
+    """封装客户端生命周期与候选解析，只返回允许范围内的有序父编号。"""
+    if not version_ids or not parent_ids:
+        return []
+    owns_store = store is None
+    if owns_store:
+        store = create_index_store()
+    try:
+        children = search_document_chunks(
+            store,
+            workspace_id=workspace_id,
+            knowledge_base_id=knowledge_base_id,
+            version_ids=version_ids,
+            parent_ids=parent_ids,
+            query=query,
+            top_k=top_k,
+        )
+        allowed = set(parent_ids)
+        selected = {}
+        for child in children:
+            try:
+                parent_id = UUID(str(child.metadata.get("parent_id", "")))
+            except (ValueError, TypeError, AttributeError):
+                continue
+            if parent_id in allowed:
+                selected[parent_id] = None
+        return list(selected)
+    finally:
+        if owns_store:
+            store.client.close()

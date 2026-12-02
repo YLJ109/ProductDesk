@@ -1,6 +1,9 @@
 <script setup lang="ts">
+import { useRoute } from 'vue-router'
 import TablePagination from '../common/TablePagination.vue'
 import type { Product } from '../../types/product'
+import AppIcon from '../common/AppIcon.vue'
+const route = useRoute()
 defineProps<{
   products: Product[]
   total: number
@@ -49,19 +52,28 @@ const emit = defineEmits<{
               <th scope="col">描述</th>
               <th scope="col">状态</th>
               <th scope="col">版本</th>
-              <th scope="col">操作</th>
+              <th scope="col" class="table-actions-heading">操作</th>
             </tr>
           </thead>
           <tbody>
             <tr v-for="product in products" :key="product.id">
-              <td>{{ product.sku }}</td>
-              <td>{{ product.name }}</td>
-              <td>{{ product.description || '—' }}</td>
-              <td>
+              <td data-label="产品编号">{{ product.sku }}</td>
+              <td data-label="产品名称">
+                <RouterLink
+                  class="table-name"
+                  :to="{
+                    name: 'product-detail',
+                    params: { workspaceId: route.params.workspaceId, productId: product.id },
+                  }"
+                  ><AppIcon name="box" />{{ product.name }}</RouterLink
+                >
+              </td>
+              <td class="table-meta" data-label="描述">{{ product.description || '—' }}</td>
+              <td data-label="状态">
                 <span class="badge" :class="product.status">{{ product.status === 'active' ? '启用' : '已归档' }}</span>
               </td>
-              <td>{{ product.version }}</td>
-              <td>
+              <td data-label="版本">{{ product.version }}</td>
+              <td data-label="操作">
                 <div class="row-actions">
                   <button
                     class="edit-button"
@@ -70,7 +82,7 @@ const emit = defineEmits<{
                     :aria-label="`编辑产品：${product.name}`"
                     @click="emit('edit', product)"
                   >
-                    编辑
+                    <AppIcon name="edit" />编辑
                   </button>
                   <button
                     v-if="product.status === 'active'"
@@ -81,7 +93,7 @@ const emit = defineEmits<{
                     :aria-label="`归档产品：${product.name}`"
                     @click="emit('archive', product)"
                   >
-                    归档
+                    <AppIcon name="layers" />归档
                   </button>
                   <span v-else class="archived-note">已归档</span>
                 </div>
@@ -108,24 +120,8 @@ const emit = defineEmits<{
   gap: 8px;
   white-space: nowrap;
 }
-.archive-button {
-  padding: 6px 12px;
-  color: #92400e;
-  border-color: #fcd34d;
-}
-.archive-button:hover:not(:disabled) {
-  background: #fffbeb;
-}
 .archived-note {
-  color: #64748b;
+  color: var(--muted);
   font-size: 13px;
-}
-.edit-button {
-  padding: 6px 12px;
-  color: #2459c4;
-  white-space: nowrap;
-}
-.edit-button:hover:not(:disabled) {
-  background: #eff6ff;
 }
 </style>

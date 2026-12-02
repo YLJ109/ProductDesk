@@ -20,6 +20,14 @@
 
 ## 检查
 
-后端在 backend 目录运行 `uv run ruff check app tests migrations` 和 `uv run ruff format --check app tests migrations`。
-前端在 frontend 目录运行 `npm run format:check` 和 `npm run build`。
+后端在 backend 目录运行 `uv run ruff check app scripts tests migrations` 和 `uv run ruff format --check app scripts tests migrations`。
+前端在 frontend 目录运行 `pnpm format:check` 和 `pnpm build`，统一使用 pnpm 及其锁文件。
 格式工具只能保证排版；字段含义、命名和事务约束仍需代码审查。
+
+## 统一入口与契约边界（2026-12-01）
+
+在 backend 运行 `uv run python -X utf8 -m scripts.check_code_quality`：检查全部后端应用/脚本/测试/迁移、全部前端源码格式、类型与构建，以及八组 P7/管理/权限模拟回归；不会启动服务或调用真实模型。
+
+本轮采用共享库 code-review、backend-architecture 技能。重复导入、无用导入和格式可直接整理；现有 API 的 detail 错误结构、列表数组与历史游标属于兼容契约，不能仅为规范统一静默改成另一结构。需要统一时单独制定兼容迁移，并同步客户端与测试。格式通过不等于所有业务缺陷都已排除。
+
+**必掌握**：格式化负责排版，静态检查负责明显代码错误，行为测试负责权限和状态转换；三者不能互相替代。

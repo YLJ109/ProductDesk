@@ -1,103 +1,96 @@
 # ProductDesk
 
-产品知识与售后 Agent 平台，用于逐步实践全栈开发、RAG 和 Agent。
+企业产品知识问答与售后工单协同平台，面向客服、售后、技术支持与资料管理员。
 
-## 技术方向
+在有权限的空间内维护产品与资料，完成上传、解析、索引和带引用问答；智能助手查询产品和知识，保存售后草稿，由用户明确确认后生成工单。审批可持久恢复，重复确认不重复建单。
 
-- 前端：Vue 3、TypeScript、Vite
-- 后端：FastAPI
-- 数据：PostgreSQL、Redis
-- AI：LangChain、LangGraph
+## 架构与核心能力
 
-## 当前进度
-
-已完成本机产品管理：新增、详情、分页列表、状态筛选、编辑、归档，以及 Vue 页面联调。
-
-编辑和归档使用版本号防止旧数据覆盖。邮箱验证码登录、自动注册、首次设置密码、Cookie 会话和当前用户查询已接通；前端路由守卫已接入。认证按验证码、登录、密码、会话、人机验证拆分在 `services/auth/`；自定义业务异常集中在 `app/exceptions.py`，HTTP 映射集中在 `web/exception_handlers.py`。
-
-密码登录、验证码重置密码、退出登录、产品 API 服务端鉴权以及登录前后的 CSRF 已接通。密码错误三次后要求滑块拼图，由后端验证并签发绑定邮箱和预登录会话的一次性票据。
-
-前端名称为“产品工作台”，使用 AI 生成的 Logo。认证页去除常驻说明，密码格式错误时再提示。
-
-P3 工作空间、团队隔离、邀请与成员管理已完成本机功能验收（用户反馈）。文档上传、RAG 和 Agent 尚未实现；当前仅用于本机学习，不作为对外服务。自建滑块是登录的补充防护，不代表专业反机器人服务的识别能力。
-
-代码位置、重构前后对应关系和学习顺序见 [认证结构阅读说明](docs/auth-structure.md)。
-
-当前阶段进度、与原方案的差异及 P3 数据关系见 [开发计划](docs/development-plan.md)。P3 已完成本机功能验收，下一阶段为 P4 文档处理。
-
-## 本地启动
-
-前置：Python 3.12+、uv、兼容 Vite 的 Node.js、pnpm、已创建账号的 PostgreSQL，以及本机 6380 端口的 Redis。真实发信需可用的 SMTP 邮箱和授权码。
-
-在 PowerShell 中执行；数据库账号需要能够执行迁移。前端统一使用 pnpm。
-
-```powershell
-# 安装后端依赖
-cd G:\PracticalProject\productdesk\backend
-uv sync --locked
-
-# 仅首次创建本地配置，已有配置不要覆盖
-if (!(Test-Path .env)) { Copy-Item .env.example .env }
-# 编辑 .env，填写数据库密码、验证码摘要密钥和 SMTP 配置；不要提交密码。
-# AUTH_CODE_SECRET 至少 32 字符，独立于 SMTP 授权码，不要留空。
-
-# 应用数据库迁移，然后启动后端
-uv run alembic upgrade head
-uv run uvicorn app.main:app --reload
+```mermaid
+flowchart LR
+    UI[Vue 工作台] --> Proxy[Caddy 同源代理 / SSE]
+    Proxy --> API[FastAPI 模块化单体]
+    API --> SQL[(PostgreSQL / 业务与检查点)]
+    API --> Redis[(Redis / 会话与队列)]
+    Redis --> Worker[Celery 解析与索引 Worker]
+    Beat[单实例 Beat] --> Maintenance[维护 Worker]
+    Worker --> Files[原始与解析文件]
+    Worker --> Search[Milvus dense + BM25 / RRF]
+    API --> Graph[LangGraph 路由与工具循环]
+    Graph --> Search
+    Graph --> Model[云端模型 / Ollama]
 ```
 
-另开一个 PowerShell：
+- **多租户与权限**：空间角色、邀请、成员管理；平台身份与空间身份独立，查询、引用和审批均由服务端校验。
+- **资料与 RAG**：版本化上传、任务心跳与失败恢复、MinerU PDF 解析、父子切分、中文混合检索；生成后复核引用权限与生效版本。
+- **对话与助手**：知识问答、产品/知识/售后路由、SSE 增量输出、停止与历史；调用次数和总时长预算，供应商未知 token 不估算为零。
+- **人工审批**：LangGraph interrupt/resume、PostgreSQL 检查点；固定草稿参数、乐观版本、幂等确认及同事务审计。
+- **管理与运维**：账号启停、平台元数据、模型配置加密、空间用量与审计、健康检查、Linux Compose、停写备份与空目标恢复。
+
+目录与边界见 [架构说明](docs/architecture.md)，当前阶段见 [P8 进度](docs/p8-learning-progress.md)，整改清单见 [工程交付计划](docs/engineering-delivery-plan.md)。历史学习文档保留当时证据，当前入口不再沿用 P3 状态。
+
+## 启动
+
+需要 Python 3.12+、uv、Node.js 24、pnpm 10.11.0、PostgreSQL 16、Redis。完整问答另需 Milvus、向量模型和对话模型；PDF 解析需 MinerU，验证码与邀请投递需 SMTP。缺少外部依赖不代表完整链路可用。
+
+以下路径从仓库根目录开始：
 
 ```powershell
-# 安装前端依赖并启动开发服务
-cd G:\PracticalProject\productdesk\frontend
+cd backend
+uv sync --locked
+if (!(Test-Path .env)) { Copy-Item .env.example .env }
+# 按模板填写数据库、认证密钥、SMTP 和外部服务；已有 .env 不覆盖。
+uv run alembic upgrade head
+uv run python -m scripts.setup_agent_checkpoints
+uv run python -m app.main
+```
+
+分别在新终端启动：
+
+```powershell
+# backend 目录：普通 Worker、维护 Worker、唯一 Beat 各占一个终端
+uv run python -m app.jobs.worker
+uv run python -m app.jobs.worker --maintenance
+uv run celery -A app.jobs.celery_app:celery_app beat --loglevel=INFO
+
+# frontend 目录
 pnpm install --frozen-lockfile
 pnpm dev
 ```
 
-使用前端终端打印的地址访问 `/login`，通常为 `http://localhost:5173/login`。
-新邮箱验证后设置 8～20 位密码，且至少包含一个英文字母或英文符号；已有账号可选择验证码或密码登录。忘记密码进入 `/forgot-password`，重置后旧会话失效，再使用新密码登录。
-接口文档为 `http://127.0.0.1:8000/docs`。Vite 将 `/api` 请求转发到本机后端 8000 端口。
+浏览器访问前端终端打印的地址（通常为 http://localhost:5173），API 文档为 http://127.0.0.1:8000/docs。Windows Worker 使用项目开发入口；部署采用 Linux prefork。平台管理员初始化见 [平台模块说明](docs/platform-module-layout.md)。
 
-CORS 中间件在 `backend/app/main.py`；可信来源通过 `.env` 的 `PRODUCTDESK_TRUSTED_ORIGINS` 配置，与 `api/dependencies.py` 的请求来源检查共用。会话有效期、预登录有效期、密码失败阈值及滑块有效期/限流同样见 `.env.example`。重启后端以加载新增配置；图片拼图依赖 Pillow，执行 `uv sync --locked` 安装。
+容器部署采用 8 个 Compose 服务定义（包含单次 migrate，常驻 7 个），Milvus 为外部服务。配置与操作见 [部署指南](deploy/app/README.md)，备份、发布及恢复见 [恢复手册](docs/operations-runbook.md)。这不是一个无需配置即可上线的公共演示站。
 
 ## 验证
 
 ```powershell
-# 后端：比较模型与数据库结构
-cd G:\PracticalProject\productdesk\backend
-uv run alembic check
-
-# 接口验收：实际连接 PostgreSQL，测试事务最终回滚
-# --with 临时提供测试客户端依赖，不写入项目生产依赖清单
-uv run --with httpx python -X utf8 -m tests.check_product_acceptance
-
-# 认证回归：实际数据库/Redis，替换邮件出口，不实际发信。
-uv run --with httpx python -X utf8 -m tests.check_auth_refactor
-
-# 前端：类型检查及生产构建
-cd G:\PracticalProject\productdesk\frontend
-pnpm build
+# backend 目录：默认离线，不读取本机 .env 或调用真实模型
+uv run pytest -q
+# Ruff、格式、前端类型/构建及 pytest
+uv run python -X utf8 -m scripts.check_code_quality
+# 显式连接本机 PostgreSQL/Redis；写入只在随机 schema，最终清理
+uv run pytest tests/integration --integration -q
+# Docker：新建两套临时环境执行备份恢复演练
+uv run python -X utf8 -m scripts.check_backup_restore
 ```
 
-接口验收期间不要运行其他修改产品数据的操作，以免影响总数断言。
-详细范围和限制见 [产品管理阶段验收](docs/P1-acceptance-2026-11-26.md)。
-其他专项检查命令见 [tests 说明](backend/tests/README.md)。
+[GitHub Actions](.github/workflows/ci.yml) 分开执行离线质量检查与 PostgreSQL/Redis 集成测试，不向 PR 提供供应商密钥。配置已入库不代表远程 CI 已执行通过；本地结果以 P8 本轮记录为准。其他真实模型与浏览器专项见 [测试指南](backend/tests/README.md)。
 
-## 代码维护
+## 证据与边界
 
-后端用 Ruff 统一导入与格式，前端用 Prettier；依赖版本由锁文件固定。
+- P1～P6 业务主链路、P7 持久审批已有分层验收记录；本轮真实模型产品查询→检索→草稿→确认与幂等再次通过。单次通过不等于供应商及网络长期稳定。
+- 备份演练包含实际迁移后的 PostgreSQL、检查点及文件；Milvus 采用恢复片段后重建索引，必须另外验收检索才能开放问答。
+- P8 各项实际结果及剩余外部验收以进度表为准；单机 Compose 不承诺高可用、SLA 或生产容量。
+- P9 效果评测尚未完成：没有可引用的 Recall@K、准确率提升或消融收益；不虚构指标、Demo 视频或公开访问地址。
+- `.env`、上传数据、测试输出和本机交接快照不纳入 Git。备份含业务数据与加密配置，密钥须另行安全保管。
 
-```powershell
-# 后端静态检查与格式检查
-cd G:\PracticalProject\productdesk\backend
-uv run ruff check app tests
-uv run ruff format --check app tests
+## 实际页面
 
-# 前端格式检查与构建
-cd G:\PracticalProject\productdesk\frontend
-pnpm format:check
-pnpm build
-```
+以下为本轮隔离环境、演练资料、真实模型执行后的截图（非真实客户资料）：
 
-目录职责、旧新路径、注释约定见 [结构说明](docs/auth-structure.md)。HTTPS 部署时配置 `PRODUCTDESK_COOKIE_SECURE=true`；本机 HTTP 保持默认 false。
+![桌面售后助手](docs/assets/delivery/chat-1440.png)
+
+[查看手机页面](docs/assets/delivery/chat-390.png)
+
+本轮本地最终验证：352项pytest＋79个子测试、7项真实集成、九组浏览器状态回归、HTTPS真实业务及向量恢复通过；详细口径和生产边界见P8记录。

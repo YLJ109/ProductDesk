@@ -41,7 +41,9 @@ class RedispatchTests(unittest.TestCase):
             patch.object(script, "SessionLocal"),
             patch.object(script, "list_queued_parse_jobs", return_value=self.jobs),
             patch.object(script, "logger"),
-            patch("app.modules.knowledge.dispatch.enqueue_parse_job", side_effect=[ConnectionError("模拟队列故障"), None]),
+            patch(
+                "app.modules.knowledge.dispatch.enqueue_parse_job", side_effect=[ConnectionError("模拟队列故障"), None]
+            ),
         ):
             self.assertEqual(script.redispatch_parse_jobs(), (2, 1, 1))
 

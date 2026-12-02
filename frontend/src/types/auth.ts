@@ -10,6 +10,8 @@ export interface LoginResponse {
 }
 
 export interface CurrentUserResponse {
+  is_platform_admin?: boolean
+  avatar_url?: string | null
   id: string
   email: string
 }

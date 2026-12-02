@@ -30,7 +30,7 @@ const emit = defineEmits<{ submit: []; cancel: [] }>()
         :disabled="submitting"
       />
     </div>
-    <button class="login-submit" type="submit" :disabled="submitting">
+    <button class="login-submit primary" type="submit" :disabled="submitting">
       {{ submitting ? '保存中…' : '设置密码并登录' }}
     </button>
     <button type="button" :disabled="submitting" @click="emit('cancel')">返回邮箱验证</button>

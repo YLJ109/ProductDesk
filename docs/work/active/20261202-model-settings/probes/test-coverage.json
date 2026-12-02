@@ -1,0 +1,17 @@
+{
+  "unverified_items": [],
+  "status": "passed",
+  "probe": "test-coverage",
+  "findings": [
+    {
+      "status": "reconciled",
+      "severity": "medium",
+      "location": "backend/scripts/check_model_config_live_ui.py:60",
+      "id": "test-coverage-1",
+      "probe": "test-coverage",
+      "evidence": "本轮检查 check_model_configuration.py 全部四个用例、check_model_config_database.py 全流程、check_model_config_live_ui.py 全流程、check_settings_boundary.py 及 check_prompt_catalog.py。live_ui 只在云端卡执行一次成功探测；其余脚本均不调用 test_connection 或 /model-config/test。生产 model_config.test_connection 明确约束 timeout(12)、follow_redirects=False、max_retries=0、max_tokens=8 及通用错误消息；router.test_model_configuration 明确 nx=True, ex=5 和 429/503 失败响应。静态核对，未执行变异测试。",
+      "summary": "连接探测失败与请求预算缺少回归断言\n当前已检查测试只断言成功提示；未验证探测超时、供应商错误正文不回显、禁止重定向、固定八 token 请求预算及五秒限流。这些是新管理员网络探测入口的重要边界，建议使用受控 HTTP 夹具或 MockTransport 补充失败分支和请求参数断言。",
+      "reconciled_by": "只读复核补充后的 ConnectionProbeTests：实际 SDK 与 MockTransport 检查 302 不跟随、401/ReadTimeout 原文脱敏、固定短提示和 8 token、8 秒传输时限、单次请求；数据库脚本补真实 Redis 200 后 429、AsyncMock assert_awaited_once 及缓存故障 503。原测试缺口已补齐。另核对 check_model_runtime_scope.py 真实本地 HTTP、连续两个 asyncio.run、轮次快照与所有客户端关闭断言。执行通过证据由主执行器提供，本探针复核源码未重跑。"
+    }
+  ]
+}

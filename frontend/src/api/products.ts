@@ -24,3 +24,19 @@ export async function archiveProduct(workspaceId: string, productId: string, ver
   const response = await http.post<Product>(`/workspaces/${workspaceId}/products/${productId}/archive`, { version })
   return response.data
 }
+
+// 详情复用产品查询与按权限过滤的关联信息。
+export async function readProduct(workspaceId: string, productId: string): Promise<Product> {
+  return (await http.get<Product>(`/workspaces/${workspaceId}/products/${productId}`)).data
+}
+export async function productSupportInfo(workspaceId: string, productId: string, page = 1) {
+  return (
+    await http.get<{
+      bases: import('../types/knowledgeBase').KnowledgeBase[]
+      documents: import('../types/document').DocumentItem[]
+      document_total: number
+      tickets: import('./tickets').ManagedTicket[]
+      ticket_total: number
+    }>(`/workspaces/${workspaceId}/products/${productId}/support-info`, { params: { page } })
+  ).data
+}

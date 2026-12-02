@@ -29,5 +29,5 @@ router.beforeEach(async (to) => {
 })
 
 router.afterEach((to, _from, failure) => {
-  if (!failure) document.title = `${String(to.meta.title ?? '首页')} · 产品工作台`
+  if (!failure) document.title = `${String(to.meta.title ?? '首页')} · 产品服务工作台`
 })

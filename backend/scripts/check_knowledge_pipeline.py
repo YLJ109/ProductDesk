@@ -25,8 +25,8 @@ from app.modules.knowledge.models.document_version import DocumentVersion
 from app.modules.knowledge.models.job import Job
 from app.modules.knowledge.models.knowledge_base import KnowledgeBase
 from app.modules.knowledge.repositories.job import get_queued_index_job_id
-from app.modules.knowledge.services.document import search_parent_chunks
 from app.modules.knowledge.services.processing import run_index_job, run_parse_job
+from app.modules.knowledge.services.retrieval import search_parent_chunks
 from app.modules.rag.vector_store import add_document_chunks
 from app.modules.workspaces.models.membership import Membership
 from app.modules.workspaces.models.workspace import Workspace
@@ -128,6 +128,7 @@ def main() -> None:
             else:
                 indexed = []
                 store = MagicMock()
+                store.col = None
 
                 def add(documents, ids, **kwargs):
                     indexed.extend(doc.model_copy(deep=True) for doc in documents)
@@ -136,7 +137,7 @@ def main() -> None:
                 def search(query, **kwargs):
                     expr = kwargs["expr"]
                     assert f'workspace_id == "{wid}"' in expr and f'knowledge_base_id == "{bid}"' in expr
-                    allowed = json.loads(expr.split("version_id in ", 1)[1])
+                    allowed = json.JSONDecoder().raw_decode(expr.split("version_id in ", 1)[1])[0]
                     assert allowed == [str(vid)], "检索范围只能包含新生效版本"
                     return [doc for doc in reversed(indexed) if doc.metadata["version_id"] in allowed][: kwargs["k"]]
 

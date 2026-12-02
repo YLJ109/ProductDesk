@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { ref } from 'vue'
-import { useRouter } from 'vue-router'
+import { computed, ref } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
 import { isAxiosError } from 'axios'
 import { logout } from '../../api/auth'
 import UserMenu from '../common/UserMenu.vue'
@@ -9,9 +9,20 @@ import AppDialog from '../common/AppDialog.vue'
 defineProps<{ busy: boolean }>()
 const emit = defineEmits<{ loggingOut: [value: boolean] }>()
 const router = useRouter()
+const route = useRoute()
+const section = computed(() => {
+  const name = String(route.name)
+  if (name.includes('chat')) return '智能助手'
+  if (name.includes('ticket')) return '售后工单'
+  if (name === 'workspace-manage') return route.params.tab === 'members' ? '成员管理' : '邀请成员'
+  if (name === 'workspace-usage') return '模型用量'
+  if (name === 'profile') return '个人信息'
+  if (name.includes('knowledge')) return '知识库'
+  if (name.startsWith('platform-')) return String(route.meta.title ?? '平台管理')
+  return '产品资料'
+})
 const loggingOut = ref(false)
 const error = ref('')
-
 async function handleLogout(): Promise<void> {
   if (loggingOut.value) return
   loggingOut.value = true
@@ -34,8 +45,12 @@ async function handleLogout(): Promise<void> {
 
 <template>
   <header class="topbar">
-    <div class="brand-logo"><img src="/brand-logo.png" alt="" width="38" height="38" /><span>产品工作台</span></div>
-    <UserMenu :busy="busy" :logging-out="loggingOut" @logout="!busy && handleLogout()" />
+    <div class="brand-logo">
+      <span class="brand-description">{{ section }}</span>
+    </div>
+    <div class="header-account">
+      <UserMenu :busy="busy" :logging-out="loggingOut" @logout="!busy && handleLogout()" />
+    </div>
     <AppDialog :open="!!error" title="退出登录" @close="error = ''">
       <p role="alert">{{ error }}</p>
     </AppDialog>
@@ -44,41 +59,40 @@ async function handleLogout(): Promise<void> {
 
 <style scoped>
 .topbar {
+  height: 54px;
   flex-shrink: 0;
-  height: 72px;
   display: flex;
   align-items: center;
-  justify-content: space-between;
   gap: 16px;
-  padding: 0 28px;
+  padding: 0 20px;
+  border-bottom: 1px solid var(--border);
   background: white;
-  border-bottom: 1px solid #e5eaf2;
 }
 .brand-logo {
   display: flex;
   align-items: center;
   gap: 10px;
-  font-size: 20px;
-  font-weight: 700;
-  letter-spacing: -0.5px;
   white-space: nowrap;
+  font-size: 17px;
+  font-weight: 650;
+  letter-spacing: -0.4px;
 }
-.brand-logo img {
-  object-fit: contain;
+.brand-description {
+  color: #687180;
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: 0;
+}
+.header-account {
+  margin-left: auto;
 }
 @media (max-width: 640px) {
   .topbar {
-    flex-shrink: 0;
-    height: 64px;
+    height: 48px;
     padding: 0 16px;
   }
-  .brand-logo {
-    font-size: 17px;
-    gap: 6px;
-  }
-  .brand-logo img {
-    width: 30px;
-    height: 30px;
+  .header-account {
+    display: none;
   }
 }
 </style>

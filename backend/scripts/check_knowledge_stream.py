@@ -2,6 +2,7 @@
 
 import asyncio
 import unittest
+from types import SimpleNamespace
 from unittest.mock import MagicMock, patch
 from uuid import uuid4
 
@@ -12,11 +13,21 @@ from app.common.web.dependencies import require_current_user
 from app.db.session import get_db
 from app.modules.auth.schemas.auth import CurrentUserResponse
 from app.modules.knowledge.api import knowledge_bases as api
-from app.modules.knowledge.services import document as service
+from app.modules.knowledge.services import retrieval as service
 from app.modules.rag import answer
 
 
 class StreamTests(unittest.TestCase):
+    def setUp(self):
+        # 单元测试固定配置来源；不让模型替身之前的配置读取连接真实数据库。
+        runtime = patch.object(
+            answer,
+            "load_runtime_model",
+            side_effect=lambda: SimpleNamespace(source="environment", provider=answer.settings.llm_provider),
+        )
+        runtime.start()
+        self.addCleanup(runtime.stop)
+
     def test_model_chunks_are_incremental(self):
         async def check():
             closed = []

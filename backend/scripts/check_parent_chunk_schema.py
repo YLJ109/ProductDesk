@@ -16,8 +16,10 @@ def main() -> None:
     assert inspector.get_pk_constraint(table)["constrained_columns"] == ["id"], "主键不匹配"
     foreign_keys = inspector.get_foreign_keys(table)
     assert any(
-        key["constrained_columns"] == ["version_id"] and key["referred_table"] == "document_versions"
-        and key["referred_columns"] == ["id"] and key["options"].get("ondelete") == "RESTRICT"
+        key["constrained_columns"] == ["version_id"]
+        and key["referred_table"] == "document_versions"
+        and key["referred_columns"] == ["id"]
+        and key["options"].get("ondelete") == "RESTRICT"
         for key in foreign_keys
     ), "缺少版本外键或删除限制"
     unique_keys = inspector.get_unique_constraints(table)

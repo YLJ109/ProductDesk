@@ -1,10 +1,12 @@
-from fastapi import APIRouter, Depends, Request, Response, status
+from fastapi import APIRouter, Depends, HTTPException, Request, Response, UploadFile, status
 
 from app.common.web.cookies import clear_login_cookie, set_prelogin_cookie
-from app.common.web.dependencies import RedisDep, SessionDep, check_auth_origin, require_current_user
+from app.common.web.dependencies import CurrentUserDep, RedisDep, SessionDep, check_auth_origin, require_current_user
 from app.core.config import get_settings
+from app.modules.auth.models.user import User
 from app.modules.auth.schemas.auth import CsrfTokenResponse, CurrentUserResponse
 from app.modules.auth.services import session as session_service
+from app.modules.auth.services.avatar import MAX_AVATAR_BYTES, normalize_avatar
 
 router = APIRouter()
 
@@ -42,3 +44,35 @@ def logout(client: RedisDep, request: Request, response: Response) -> None:
     token = request.cookies.get(get_settings().session_cookie_name, "")
     session_service.revoke_session(client, token)
     clear_login_cookie(response)
+
+
+@router.put("/me/avatar", response_model=CurrentUserResponse, summary="更换自己的头像")
+def update_avatar(session: SessionDep, current_user: CurrentUserDep, file: UploadFile, response: Response):
+
+    try:
+        avatar = normalize_avatar(file.file.read(MAX_AVATAR_BYTES + 1))
+    finally:
+        file.file.close()
+    with session.begin():
+        user = session.get(User, current_user.id)
+        if user is None:
+            raise HTTPException(401, "请重新登录")
+        user.avatar_url = avatar
+        session.flush()
+        result = CurrentUserResponse.model_validate(user)
+    response.headers["Cache-Control"] = "no-store"
+    return result
+
+
+@router.delete("/me/avatar", response_model=CurrentUserResponse, summary="移除自己的头像")
+def remove_avatar(session: SessionDep, current_user: CurrentUserDep, response: Response):
+
+    with session.begin():
+        user = session.get(User, current_user.id)
+        if user is None:
+            raise HTTPException(401, "请重新登录")
+        user.avatar_url = None
+        session.flush()
+        result = CurrentUserResponse.model_validate(user)
+    response.headers["Cache-Control"] = "no-store"
+    return result

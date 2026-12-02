@@ -2,7 +2,7 @@ from datetime import datetime  # 日期时间类型
 from typing import Literal  # 限定允许的状态值
 from uuid import UUID  # 文档、空间等编号的类型
 
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, Field
 
 from app.modules.knowledge.schemas.job import JobRead  # 任务响应结构
 from app.modules.rag.schemas import ParsedDocument  # 统一的文档解析结果
@@ -27,6 +27,7 @@ class DocumentRead(BaseModel):
     workspace_id: UUID  # 所属工作空间编号
     knowledge_base_id: UUID  # 所属知识库编号
     product_id: UUID | None  # 关联产品编号，没有关联时为空
+    display_name: str | None = None  # 自定义展示名称，原始名称保留。
     filename: str  # 原文件名，用于页面展示
     size_bytes: int  # 文件大小，单位：字节
     active_version_id: UUID | None  # 已发布的生效版本，尚未发布时为空
@@ -68,5 +69,13 @@ class DocumentPreviewResponse(BaseModel):
 
     document_id: UUID  # 文档编号
     version_id: UUID  # 本次预览的版本编号
+    display_name: str | None = None  # 自定义展示名称，原始名称保留。
     filename: str  # 原文件名，用于弹窗展示
     content: ParsedDocument  # 解析器版本、文本块和原文页码
+
+
+class DocumentRename(BaseModel):
+    """显示名不参与文件类型判断。"""
+
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
+    name: str = Field(min_length=1, max_length=255)

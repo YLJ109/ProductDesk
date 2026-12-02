@@ -1,0 +1,17 @@
+{
+  "probe": "impact-analysis",
+  "status": "passed",
+  "unverified_items": [],
+  "findings": [
+    {
+      "probe": "impact-analysis",
+      "summary": "部署验收曾固定旧迁移版本，导致当前新建环境提前失败。\n当前已改为比较随镜像发布的 Alembic head，恢复后续 Worker、共享卷及故障验收可达性。",
+      "reconciled_by": "主执行器在 check_deployment_live.py 内导入 Alembic Config/ScriptDirectory，使用当前 migration head 替代硬编码旧版本；本探针重新读取确认。",
+      "evidence": "deploy/app/compose.yaml 的 migrate 执行 alembic upgrade head；b596e23fb748_workspace_audit.py:7-8 指向后续迁移。原检查断言 c04e73b98a12；当前 check_deployment_live.py:62-65 使用 ScriptDirectory.from_config(Config(alembic.ini)).get_current_head()。静态复核，未执行容器测试。 最终工作树复核仍为动态 head。rebuild_vectors.py 已改为父编号 keyset 每批100条，Session 退出后才执行向量调用；原容量待确认项已由实现变化消解。",
+      "severity": "medium",
+      "id": "impact-analysis-1",
+      "status": "reconciled",
+      "location": "backend/scripts/check_deployment_live.py:65"
+    }
+  ]
+}

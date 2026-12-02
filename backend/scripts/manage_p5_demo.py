@@ -24,27 +24,34 @@ from app.modules.workspaces.models.membership import Membership
 
 WORKSPACE = UUID("c94e6a97-9ada-4d9c-bf11-d5f42b9df5e3")
 BASE = UUID("8fda349f-ffe5-4116-ae0f-8a3b0a613fe9")
-OLD_IDS = [UUID(value) for value in (
-    "695db6fe-60f2-4414-a8fd-0da7c63732f8", "2f960371-56bb-40a7-968b-c113bf103fd8",
-    "76de9812-dfd0-4730-ba3b-ae13ee3099a4", "1b21086f-f21f-463c-a906-d42fb1be463c",
-)]
+OLD_IDS = [
+    UUID(value)
+    for value in (
+        "695db6fe-60f2-4414-a8fd-0da7c63732f8",
+        "2f960371-56bb-40a7-968b-c113bf103fd8",
+        "76de9812-dfd0-4730-ba3b-ae13ee3099a4",
+        "1b21086f-f21f-463c-a906-d42fb1be463c",
+    )
+]
 DIRECTORY = Path(__file__).resolve().parents[1] / "test-artifacts" / "p5-demo"
 PREFIX = f"/api/v1/workspaces/{WORKSPACE}/knowledge-bases/{BASE}"
 
 
 @contextmanager
-def api_client():
+def api_client(workspace_id=WORKSPACE, *, base_url="http://127.0.0.1:8000"):
     # 本地管理操作使用已有空间所有者，临时会话用后立即撤销，不读取浏览器凭证。
     with SessionLocal() as session:
-        user_id = session.scalar(select(Membership.user_id).where(
-            Membership.workspace_id == WORKSPACE, Membership.role == "owner", Membership.status == "active",
-        ))
+        user_id = session.scalar(
+            select(Membership.user_id).where(
+                Membership.workspace_id == workspace_id, Membership.role == "owner", Membership.status == "active"
+            )
+        )
     if user_id is None:
         raise RuntimeError("目标空间没有有效所有者")
     with SessionLocal() as session:
         token = auth.issue_login_session(session, redis_client, user_id)
     try:
-        with httpx.Client(base_url="http://127.0.0.1:8000", timeout=180, trust_env=False) as client:
+        with httpx.Client(base_url=base_url, timeout=180, trust_env=False) as client:
             client.cookies.set(get_settings().session_cookie_name, token)
             response = client.get("/api/v1/auth/csrf")
             response.raise_for_status()
@@ -60,10 +67,14 @@ def cases():
 
 def demo_documents(session):
     names = [case["file"] for case in cases()]
-    return session.scalars(select(Document).where(
-        Document.workspace_id == WORKSPACE, Document.knowledge_base_id == BASE,
-        Document.deleted_at.is_(None), Document.filename.in_(names),
-    )).all()
+    return session.scalars(
+        select(Document).where(
+            Document.workspace_id == WORKSPACE,
+            Document.knowledge_base_id == BASE,
+            Document.deleted_at.is_(None),
+            Document.filename.in_(names),
+        )
+    ).all()
 
 
 def upload():
@@ -103,23 +114,38 @@ def status(require_ready=False):
 def retire():
     status(require_ready=True)
     with SessionLocal() as session, session.begin():
-        documents = session.scalars(select(Document).where(
-            Document.id.in_(OLD_IDS), Document.workspace_id == WORKSPACE, Document.knowledge_base_id == BASE,
-        ).with_for_update()).all()
+        documents = session.scalars(
+            select(Document)
+            .where(Document.id.in_(OLD_IDS), Document.workspace_id == WORKSPACE, Document.knowledge_base_id == BASE)
+            .with_for_update()
+        ).all()
         if len(documents) != 4:
             raise RuntimeError("旧文档范围与预期不一致，中止")
         version_ids = session.scalars(select(DocumentVersion.id).where(DocumentVersion.document_id.in_(OLD_IDS))).all()
-        running = session.scalar(select(func.count()).select_from(Job).where(
-            Job.document_version_id.in_(version_ids), Job.status == "running",
-        ))
+        running = session.scalar(
+            select(func.count())
+            .select_from(Job)
+            .where(Job.document_version_id.in_(version_ids), Job.status == "running")
+        )
         if running:
             raise RuntimeError("旧文档还有运行任务，中止移除")
         backup = DIRECTORY / "retired-documents.json"
         if not backup.exists():
-            backup.write_text(json.dumps([{
-                "id": str(doc.id), "filename": doc.filename,
-                "active_version_id": str(doc.active_version_id) if doc.active_version_id else None,
-            } for doc in documents], ensure_ascii=False, indent=2), encoding="utf-8")
+            backup.write_text(
+                json.dumps(
+                    [
+                        {
+                            "id": str(doc.id),
+                            "filename": doc.filename,
+                            "active_version_id": str(doc.active_version_id) if doc.active_version_id else None,
+                        }
+                        for doc in documents
+                    ],
+                    ensure_ascii=False,
+                    indent=2,
+                ),
+                encoding="utf-8",
+            )
         for document in documents:
             document.deleted_at = func.now()
             document.active_version_id = None
@@ -150,7 +176,9 @@ def verify():
         for case in cases():
             started, first = monotonic(), None
             event, answer, sources, chunks, done = "", "", [], 0, False
-            with client.stream("POST", f"{PREFIX}/ask/stream", json={"query": case["question"], "top_k": 5}) as response:
+            with client.stream(
+                "POST", f"{PREFIX}/ask/stream", json={"query": case["question"], "top_k": 5}
+            ) as response:
                 response.raise_for_status()
                 for line in response.iter_lines():
                     if line.startswith("event:"):
@@ -170,8 +198,14 @@ def verify():
             elapsed = monotonic() - started
             assert done and chunks > 1 and answer.strip(), "流式回答未正常完成"
             assert expected[case["file"]] in [source["version_id"] for source in sources], "未召回目标文件"
-            result = {**case, "answer": answer, "sources": sources, "chunks": chunks,
-                      "first_text_seconds": round(first, 2), "total_seconds": round(elapsed, 2)}
+            result = {
+                **case,
+                "answer": answer,
+                "sources": sources,
+                "chunks": chunks,
+                "first_text_seconds": round(first, 2),
+                "total_seconds": round(elapsed, 2),
+            }
             results.append(result)
             print(f"通过：{case['file']} | {chunks} 段 | 首段 {first:.2f}s / 总计 {elapsed:.2f}s\n{answer}", flush=True)
     (DIRECTORY / "live-results.json").write_text(json.dumps(results, ensure_ascii=False, indent=2), encoding="utf-8")

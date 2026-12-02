@@ -29,3 +29,9 @@ class InvitationRead(BaseModel):
     expires_at: datetime  # 邀请失效时间
     accepted_at: datetime | None  # 接受时间；尚未接受时为空
     created_at: datetime  # 邀请创建时间
+
+
+class InvitationManagementRead(InvitationRead):
+    """不返回凭证或摘要，只提供可管理状态。"""
+
+    revoked_at: datetime | None = None

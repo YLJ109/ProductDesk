@@ -1,0 +1,94 @@
+/* 弹窗表单统一入口；业务组件只负责字段和校验。 */
+.dialog-content form,
+.dialog-content fieldset,
+.stacked-form {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+.dialog-content fieldset {
+  border: 0;
+  margin: 0;
+  padding: 0;
+}
+.dialog-content .field,
+.dialog-content form label,
+.stacked-form label {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+.dialog-content label,
+.stacked-form label {
+  font-size: 14px;
+  font-weight: 500;
+}
+.dialog-content label > svg {
+  display: none;
+}
+.dialog-content input,
+.dialog-content textarea,
+.stacked-form input,
+.stacked-form textarea {
+  display: block;
+  min-width: 0;
+}
+.dialog-content textarea,
+.stacked-form textarea {
+  min-height: 96px;
+  resize: vertical;
+}
+.dialog-content p {
+  line-height: 1.7;
+  overflow-wrap: anywhere;
+}
+.dialog-content form > p {
+  margin: 0;
+}
+.dialog-content .error,
+.dialog-content .form-error,
+.dialog-content [role='alert'] {
+  color: var(--danger);
+}
+.dialog-content .space-name {
+  color: var(--muted);
+  font-size: 13px;
+}
+.dialog-content .sent-state {
+  display: grid;
+  gap: 12px;
+}
+.dialog-content .dialog-actions,
+.dialog-content footer,
+.dialog-content .dialog-actions:last-child {
+  display: flex;
+  flex-direction: row;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 8px;
+  margin-top: 8px;
+}
+.dialog-content .dialog-actions button,
+.dialog-content footer button {
+  min-width: 76px;
+}
+.dialog-content select {
+  font: inherit;
+}
+@media (max-width: 640px) {
+  .dialog-content input,
+  .dialog-content textarea,
+  .dialog-content select {
+    font-size: 16px;
+  }
+}
+
+/* 页面设置表单与弹窗共享字段标签节奏，单选和复选行保留横排。 */
+.settings-form label:not(.check-row):not(.connection-title) {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}

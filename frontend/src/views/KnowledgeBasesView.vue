@@ -1,11 +1,12 @@
 <script setup lang="ts">
+import ResourceActions from '../components/common/ResourceActions.vue'
 import TablePagination from '../components/common/TablePagination.vue'
 import AppSelect from '../components/common/AppSelect.vue'
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { onBeforeRouteLeave, onBeforeRouteUpdate, useRoute, useRouter } from 'vue-router'
 import { isAxiosError } from 'axios'
 import { getCurrentUser } from '../api/auth'
-import { listKnowledgeBases } from '../api/knowledgeBases'
+import { listKnowledgeBases, renameKnowledgeBase, deleteKnowledgeBase } from '../api/knowledgeBases'
 import { listWorkspaces, listWorkspaceMembers } from '../api/workspaces'
 import type { KnowledgeBase } from '../types/knowledgeBase'
 import type { Workspace } from '../types/workspace'
@@ -155,26 +156,38 @@ onBeforeUnmount(() => {
               <th scope="col">知识库名称</th>
               <th scope="col">可见范围</th>
               <th scope="col">更新时间</th>
+              <th scope="col" class="table-actions-heading">操作</th>
             </tr>
           </thead>
           <tbody>
             <tr v-if="!rows.length">
-              <td colspan="3" class="table-empty">暂无可见知识库</td>
+              <td colspan="4" class="table-empty">暂无可见知识库</td>
             </tr>
             <tr v-for="row in visibleRows" :key="row.id">
-              <td>
+              <td data-label="知识库名称">
                 <RouterLink
-                  class="name"
+                  class="table-name"
                   :to="{ name: 'knowledge-documents', params: { workspaceId, knowledgeBaseId: row.id } }"
                   ><AppIcon name="book" />{{ row.name }}</RouterLink
                 >
               </td>
-              <td>
+              <td data-label="可见范围">
                 <span class="badge" :class="row.visibility">{{
                   row.visibility === 'managers' ? '仅管理员' : '空间成员'
                 }}</span>
               </td>
-              <td class="date">{{ formatDate(row.updated_at) }}</td>
+              <td class="table-meta" data-label="更新时间">{{ formatDate(row.updated_at) }}</td>
+              <td data-label="操作">
+                <ResourceActions
+                  inline
+                  v-if="canCreate"
+                  :label="row.name"
+                  :rename="(name) => renameKnowledgeBase(workspaceId, row.id, name)"
+                  :remove="() => deleteKnowledgeBase(workspaceId, row.id)"
+                  warning="下属文档、对话及待确认执行将不可访问，正式售后单保留。"
+                  @changed="load"
+                />
+              </td>
             </tr>
           </tbody>
         </table>
@@ -200,12 +213,6 @@ onBeforeUnmount(() => {
 </template>
 
 <style scoped>
-.knowledge-page {
-  display: flex;
-  flex-direction: column;
-  gap: 20px;
-  min-width: 0;
-}
 .toolbar,
 .actions {
   display: flex;
@@ -223,84 +230,6 @@ onBeforeUnmount(() => {
 :deep(.app-select) {
   width: 240px;
   max-width: 100%;
-  min-height: 40px;
-  padding: 8px 12px;
-  border: 1px solid #d5dce8;
-  border-radius: 8px;
-  background: white;
-  color: #172033;
-  font: inherit;
-}
-button {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-}
-.primary {
-  background: #2459c4;
-  color: white;
-  border-color: #2459c4;
-}
-.name {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  overflow-wrap: anywhere;
-  min-width: 140px;
-  width: fit-content;
-  font-weight: 600;
-  color: #334155;
-  text-decoration: none;
-}
-.name:visited {
-  color: #334155;
-}
-.name:hover {
-  color: var(--primary);
-}
-.name .auth-icon {
-  color: var(--primary);
-  padding: 5px;
-  width: 30px;
-  height: 30px;
-  border-radius: 8px;
-  background: var(--primary-soft);
-  flex-shrink: 0;
-}
-.badge {
-  display: inline-block;
-  white-space: nowrap;
-  padding: 4px 8px;
-  background: #edf3ff;
-  color: #2459c4;
-  border-radius: 6px;
-  font-size: 13px;
-}
-.managers {
-  background: #f1f5f9;
-  color: #526480;
-}
-.date {
-  white-space: nowrap;
-  color: #64748b;
-  font-size: 14px;
-}
-.state {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 16px;
-  margin: 0;
-  padding: 40px 20px;
-  color: #64748b;
-  text-align: center;
-}
-.state p {
-  margin: 0;
-}
-.error {
-  color: #b91c1c;
 }
 @media (max-width: 640px) {
   :deep(.app-select) {

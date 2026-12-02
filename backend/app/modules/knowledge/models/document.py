@@ -61,3 +61,5 @@ class Document(Base):
     updated_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), nullable=False, server_default=func.now(), onupdate=func.now()
     )  # 文档信息最后更新时间
+
+    display_name: Mapped[str | None] = mapped_column(String(255))  # 展示名称，不改变原始文件类型。

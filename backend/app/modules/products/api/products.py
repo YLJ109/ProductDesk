@@ -1,10 +1,9 @@
 from typing import Annotated, Literal
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, Query, status
+from fastapi import APIRouter, Query, Response, status
 
-from app.common.web.dependencies import SessionDep, require_current_user
-from app.modules.auth.schemas.auth import CurrentUserResponse
+from app.common.web.dependencies import CurrentUserDep, SessionDep
 from app.modules.products.schemas.product import (
     ProductArchive,
     ProductCreate,
@@ -15,7 +14,6 @@ from app.modules.products.schemas.product import (
 from app.modules.products.services import product as product_service
 
 # 取得已验证的当前用户，不能由客户端指定操作者。
-CurrentUserDep = Annotated[CurrentUserResponse, Depends(require_current_user)]
 
 router = APIRouter(prefix="/workspaces/{workspace_id}/products", tags=["产品"])
 
@@ -68,4 +66,20 @@ def archive_product(
 ) -> ProductRead:
     return product_service.archive_product(
         session, product_id, data, workspace_id=workspace_id, user_id=current_user.id
+    )
+
+
+@router.get("/{product_id}/support-info", summary="产品关联资料与售后单")
+def product_support_info(
+    workspace_id: UUID,
+    product_id: UUID,
+    session: SessionDep,
+    current_user: CurrentUserDep,
+    response: Response,
+    page: int = Query(1, ge=1),
+):
+    """只返回当前成员可访问的资料和工单。"""
+    response.headers["Cache-Control"] = "no-store"
+    return product_service.product_support_info(
+        session, workspace_id=workspace_id, user_id=current_user.id, product_id=product_id, page=page
     )

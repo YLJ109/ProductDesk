@@ -4,6 +4,8 @@ from uuid import UUID  # 知识库编号、空间编号的类型
 
 from pydantic import BaseModel, ConfigDict, Field
 
+from app.core.config import get_settings
+
 # 可见范围：空间成员可见，或者仅管理员可见。
 KnowledgeBaseVisibility = Literal["workspace", "managers"]
 
@@ -38,12 +40,14 @@ class KnowledgeBaseRead(BaseModel):
     created_at: datetime  # 创建时间
     updated_at: datetime  # 更新时间
 
+
 class KnowledgeBaseSearchRequest(BaseModel):
     """知识库检索参数。"""
 
     model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
 
-    query: str = Field(min_length=1, max_length=2000)  # 用户的问题
+    product_id: UUID | None = None  # 指定产品时包含该产品和通用资料。
+    query: str = Field(min_length=1, max_length=get_settings().chat_input_max_chars)  # 用户的问题
     top_k: int = Field(default=5, ge=1, le=100)  # 召回的子片段数量
 
 

@@ -1,3 +1,4 @@
+import { responseError } from '../utils/requestError'
 import { http } from './http' // 统一请求工具，已处理 Cookie 和 CSRF
 import type {
   KnowledgeBase,
@@ -83,7 +84,7 @@ export async function streamKnowledgeBaseAnswer(
     async onopen(response) {
       if (!response.ok) {
         const body = await response.json().catch(() => null)
-        throw new Error(body?.detail ?? `问答请求失败：${response.status}`)
+        throw new Error(responseError(body?.detail, `问答请求失败：${response.status}`))
       }
       if (!response.headers.get('content-type')?.includes('text/event-stream')) {
         throw new Error('服务未返回流式响应')
@@ -108,4 +109,43 @@ export async function streamKnowledgeBaseAnswer(
   })
 
   signal.throwIfAborted()
+}
+export async function renameKnowledgeBase(workspaceId: string, id: string, name: string) {
+  return (
+    await http.patch(`/workspaces/${encodeURIComponent(workspaceId)}/knowledge-bases/${encodeURIComponent(id)}`, {
+      name,
+    })
+  ).data
+}
+export async function deleteKnowledgeBase(workspaceId: string, id: string) {
+  await http.delete(`/workspaces/${encodeURIComponent(workspaceId)}/knowledge-bases/${encodeURIComponent(id)}`)
+}
+
+export async function searchProductSources(workspaceId: string, baseId: string, productId: string, query: string) {
+  return (
+    await http.post<import('../types/knowledgeBase').KnowledgeBaseSearchHit[]>(
+      `/workspaces/${workspaceId}/knowledge-bases/${baseId}/search`,
+      { query, product_id: productId, top_k: 5 },
+    )
+  ).data
+}
+export async function readSourceContext(
+  workspaceId: string,
+  baseId: string,
+  parentId: string,
+  versionId: string,
+  signal: AbortSignal,
+) {
+  return (
+    await http.get<{
+      filename: string
+      document_id: string
+      version_id: string
+      parent_id: string
+      sections: { id: string; title: string; content: string }[]
+    }>(`/workspaces/${workspaceId}/knowledge-bases/${baseId}/sources/${parentId}`, {
+      params: { version_id: versionId },
+      signal,
+    })
+  ).data
 }

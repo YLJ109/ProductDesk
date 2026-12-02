@@ -1,12 +1,11 @@
 <script setup lang="ts">
+import ResourceActions from '../components/common/ResourceActions.vue'
 import AppSelect from '../components/common/AppSelect.vue'
-import WorkspaceMembersDialog from '../components/workspaces/WorkspaceMembersDialog.vue'
-import InviteMemberDialog from '../components/workspaces/InviteMemberDialog.vue'
 import AppDialog from '../components/common/AppDialog.vue'
 import AppIcon from '../components/common/AppIcon.vue'
 import WorkspacePicker from '../components/workspaces/WorkspacePicker.vue'
 import WorkspaceCreateForm from '../components/workspaces/WorkspaceCreateForm.vue'
-import { listWorkspaces, createWorkspace } from '../api/workspaces'
+import { listWorkspaces, createWorkspace, renameWorkspace, deleteWorkspace } from '../api/workspaces'
 import type { Workspace } from '../types/workspace'
 import { requestError } from '../utils/requestError'
 import ProductForm from '../components/products/ProductForm.vue'
@@ -14,7 +13,7 @@ import ProductTable from '../components/products/ProductTable.vue'
 import { computed, onMounted, onBeforeUnmount, ref, watch } from 'vue'
 import { useProducts } from '../composables/useProducts'
 
-import { useRouter, useRoute, onBeforeRouteUpdate, onBeforeRouteLeave } from 'vue-router'
+import { useRouter, useRoute, onBeforeRouteUpdate } from 'vue-router'
 
 const workspaces = ref<Workspace[]>([])
 const workspaceId = ref('')
@@ -27,10 +26,6 @@ let disposed = false
 let spacesReady = false
 let allowCreatedNavigation = false
 const routeError = ref('')
-const showMembers = ref(false)
-const membersSaving = ref(false)
-const showInvite = ref(false)
-const inviteSending = ref(false)
 const currentSpace = computed(() => workspaces.value.find((space) => space.id === workspaceId.value))
 
 const {
@@ -65,8 +60,6 @@ const {
 )
 
 function resetProducts(): void {
-  showMembers.value = false
-  showInvite.value = false
   resetProductState()
 }
 
@@ -114,6 +107,9 @@ async function loadWorkspaces(): Promise<void> {
     const result = await listWorkspaces()
     if (disposed) return
     workspaces.value = result
+    if (route.params.workspaceId && !result.some((space) => space.id === route.params.workspaceId) && result[0])
+      await router.replace({ name: 'workspace-products', params: { workspaceId: result[0].id } })
+    if (!result.length && route.params.workspaceId) await router.replace({ name: 'products' })
     spacesReady = true
     await syncWorkspaceRoute()
   } catch (error: unknown) {
@@ -166,24 +162,14 @@ watch(
     void syncWorkspaceRoute()
   },
 )
-onBeforeRouteLeave(() => {
-  if (inviteSending.value || membersSaving.value) return false
-})
 onBeforeRouteUpdate(() => {
-  if (inviteSending.value || membersSaving.value) return false
   // 保存进行中不切换空间，避免将提交结果显示到另一个空间。
   if (saving.value || (spaceSaving.value && !allowCreatedNavigation)) return false
 })
 const emit = defineEmits<{ busyChange: [busy: boolean] }>()
 // 将页面忙碌状态交给公共布局，避免保存过程中退出登录。
 watch(
-  () =>
-    saving.value ||
-    spaceSaving.value ||
-    spacesLoading.value ||
-    showCreate.value ||
-    inviteSending.value ||
-    membersSaving.value,
+  () => saving.value || spaceSaving.value || spacesLoading.value || showCreate.value,
   (busy) => emit('busyChange', busy),
   { immediate: true },
 )
@@ -195,40 +181,29 @@ onMounted(loadWorkspaces)
 <template>
   <section class="products-page">
     <h1 class="sr-only">工作空间产品管理</h1>
-    <WorkspaceMembersDialog
-      v-if="showMembers && currentSpace"
-      :key="currentSpace.id"
-      :workspace-id="currentSpace.id"
-      :owner-id="currentSpace.owner_id"
-      @close="showMembers = false"
-      @busy-change="membersSaving = $event"
-    />
-    <InviteMemberDialog
-      v-if="showInvite && currentSpace"
-      :workspace-id="currentSpace.id"
-      :workspace-name="currentSpace.name"
-      :owner-id="currentSpace.owner_id"
-      @close="showInvite = false"
-      @busy-change="inviteSending = $event"
-    />
     <div class="toolbar">
-      <WorkspacePicker
-        :workspaces="workspaces"
-        :selected-id="workspaceId"
-        :loading="spacesLoading"
-        :busy="saving || spaceSaving"
-        :error="spacesError"
-        @select="selectWorkspace"
-        @create="openSpaceForm"
-        @retry="loadWorkspaces"
-      />
+      <div class="workspace-actions">
+        <WorkspacePicker
+          :workspaces="workspaces"
+          :selected-id="workspaceId"
+          :loading="spacesLoading"
+          :busy="saving || spaceSaving"
+          :error="spacesError"
+          @select="selectWorkspace"
+          @create="openSpaceForm"
+          @retry="loadWorkspaces"
+        />
+        <ResourceActions
+          inline
+          v-if="currentSpace && ['owner', 'admin'].includes(currentSpace.current_role || '')"
+          :label="currentSpace.name"
+          :rename="(name) => renameWorkspace(currentSpace!.id, name)"
+          :remove="currentSpace.current_role === 'owner' ? () => deleteWorkspace(currentSpace!.id) : undefined"
+          warning="空间及下属资料将不可访问，正式业务记录保留。"
+          @changed="loadWorkspaces"
+        />
+      </div>
       <div v-if="workspaceId" class="product-actions">
-        <button type="button" :disabled="saving || spaceSaving || inviteSending" @click="showMembers = true">
-          <AppIcon name="user" />成员管理
-        </button>
-        <button type="button" :disabled="saving || spaceSaving || inviteSending" @click="showInvite = true">
-          <AppIcon name="mail" />邀请成员
-        </button>
         <label class="sr-only" for="product-status">产品状态</label>
         <AppSelect
           id="product-status"
@@ -277,8 +252,8 @@ onMounted(loadWorkspaces)
         @cancel="showSpaceForm = false"
       />
     </AppDialog>
-    <p v-if="successMessage" class="success-message" role="status">{{ successMessage }}</p>
-    <div v-if="actionError && !archiveTarget" class="action-error" role="alert">
+    <p v-if="successMessage" class="feedback success" role="status">{{ successMessage }}</p>
+    <div v-if="actionError && !archiveTarget" class="feedback error" role="alert">
       <span>{{ actionError }}</span>
       <button type="button" :disabled="loading || saving" @click="loadProducts">刷新列表核对</button>
     </div>
@@ -338,21 +313,16 @@ onMounted(loadWorkspaces)
 </template>
 
 <style scoped>
+.workspace-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  min-width: 0;
+}
 .archive-question {
   margin: 0 0 20px;
   overflow-wrap: anywhere;
-}
-.dialog-actions {
-  display: flex;
-  justify-content: flex-end;
-  gap: 12px;
-  margin-top: 20px;
-}
-.products-page {
-  display: flex;
-  flex-direction: column;
-  gap: 20px;
-  min-width: 0;
 }
 .toolbar {
   display: flex;
@@ -367,65 +337,17 @@ onMounted(loadWorkspaces)
   gap: 10px;
   flex-wrap: wrap;
 }
-button {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 7px;
-  min-height: 40px;
-}
-.primary-button {
-  color: white;
-  background: #2459c4;
-  border-color: #2459c4;
-}
-.primary-button:hover:not(:disabled) {
-  background: #1d49a4;
-}
 .refresh-button {
-  padding: 9px;
+  padding: 6px;
 }
 :deep(.app-select) {
   width: 140px;
-  min-height: 40px;
-  padding: 8px 12px;
-  border: 1px solid #d5dce8;
-  border-radius: 8px;
-  color: #334155;
-  background: white;
-  font: inherit;
-  font-size: 14px;
-}
-:deep(.app-select:focus-visible) {
-  outline: 3px solid #93c5fd;
-  outline-offset: 2px;
 }
 .form-error {
   margin: 0;
-  color: #b91c1c;
-}
-.success-message {
-  margin: 0;
-  padding: 12px 16px;
-  color: #166534;
-  background: #ecfdf3;
-  border-radius: 8px;
-}
-.action-error {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  flex-wrap: wrap;
-  padding: 12px 16px;
-  color: #991b1b;
-  background: #fef2f2;
-  border-radius: 8px;
+  color: var(--danger);
 }
 @media (max-width: 640px) {
-  .products-page {
-    gap: 16px;
-  }
   .product-actions {
     width: 100%;
     justify-content: flex-end;

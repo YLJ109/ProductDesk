@@ -1,9 +1,17 @@
 from uuid import UUID
 
-from sqlalchemy import func, select, update
+from sqlalchemy import func, or_, select, update
 from sqlalchemy.orm import Session
 
 from app.modules.products.models.product import Product
+
+
+def _product_filters(workspace_id: UUID, product_status: str | None = None) -> list:
+    """列表与总数共用同一组空间、状态条件。"""
+    conditions = [Product.workspace_id == workspace_id]
+    if product_status is not None:
+        conditions.append(Product.status == product_status)
+    return conditions
 
 
 def create_product(session: Session, *, workspace_id: UUID, sku: str, name: str, description: str | None) -> Product:
@@ -27,10 +35,7 @@ def list_products(
     session: Session, *, workspace_id: UUID, offset: int, limit: int, product_status: str | None = None
 ) -> list[Product]:
     # 列表只包含指定空间的产品。
-    statement = select(Product).where(Product.workspace_id == workspace_id)
-
-    if product_status is not None:
-        statement = statement.where(Product.status == product_status)
+    statement = select(Product).where(*_product_filters(workspace_id, product_status))
 
     # 最新创建的排前面；offset 跳过记录，limit 限制返回数量。
     statement = statement.order_by(Product.created_at.desc(), Product.id.desc()).offset(offset).limit(limit)
@@ -40,10 +45,7 @@ def list_products(
 
 def count_products(session: Session, *, workspace_id: UUID, product_status: str | None = None) -> int:
     # 分页总数必须与列表使用相同的空间和状态条件。
-    statement = select(func.count(Product.id)).select_from(Product).where(Product.workspace_id == workspace_id)
-
-    if product_status is not None:
-        statement = statement.where(Product.status == product_status)
+    statement = select(func.count(Product.id)).where(*_product_filters(workspace_id, product_status))
 
     return session.execute(statement).scalar_one()
 
@@ -86,3 +88,13 @@ def archive_product(session: Session, *, workspace_id: UUID, product_id: UUID, e
 
     result = session.execute(statement, execution_options={"populate_existing": True})
     return result.scalar_one_or_none()
+
+
+def search_products(session: Session, *, workspace_id: UUID, keyword: str, limit: int) -> list[Product]:
+    """按名称或 SKU 搜索当前空间的产品，包含已归档产品。"""
+    statement = select(Product).where(
+        Product.workspace_id == workspace_id,
+        or_(Product.name.icontains(keyword, autoescape=True), Product.sku.icontains(keyword, autoescape=True)),
+    )
+    statement = statement.order_by(Product.name.asc(), Product.id.asc()).limit(limit)
+    return list(session.scalars(statement).all())

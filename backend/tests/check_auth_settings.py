@@ -26,11 +26,11 @@ def main() -> None:
         challenges.human_rate_key("browser", browser),
     ]
     overrides = {
-        "PRODUCTDESK_AUTH_CODE_TTL_SECONDS": "137",
-        "PRODUCTDESK_AUTH_CODE_COOLDOWN_SECONDS": "23",
-        "PRODUCTDESK_AUTH_CODE_MAX_ATTEMPTS": "2",
-        "PRODUCTDESK_PASSWORD_SETUP_TTL_SECONDS": "89",
-        "PRODUCTDESK_HUMAN_RATE_WINDOW_SECONDS": "31",
+        "AUTH_CODE_TTL_SECONDS": "137",
+        "AUTH_CODE_COOLDOWN_SECONDS": "23",
+        "AUTH_CODE_MAX_ATTEMPTS": "2",
+        "PASSWORD_SETUP_TTL_SECONDS": "89",
+        "HUMAN_RATE_WINDOW_SECONDS": "31",
     }
     try:
         with patch.dict("os.environ", overrides):

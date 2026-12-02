@@ -73,3 +73,12 @@ export async function verifyHumanChallenge(
   const response = await http.post<HumanVerifyResponse>('/auth/human/verify', data, { signal })
   return response.data
 }
+
+export async function updateAvatar(file: File): Promise<CurrentUserResponse> {
+  const data = new FormData()
+  data.append('file', file)
+  return (await http.put<CurrentUserResponse>('/auth/me/avatar', data)).data
+}
+export async function removeAvatar(): Promise<CurrentUserResponse> {
+  return (await http.delete<CurrentUserResponse>('/auth/me/avatar')).data
+}

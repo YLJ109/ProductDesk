@@ -35,18 +35,27 @@ def main():
             print(f"\n文档：{document.filename}")
             print(f"空间：{document.workspace_id} | 知识库：{document.knowledge_base_id}")
             print(f"生效版本：{document.active_version_id or '无（该文档不会参与检索）'}")
-            versions = session.scalars(select(DocumentVersion).where(
-                DocumentVersion.document_id == document.id,
-            ).order_by(DocumentVersion.created_at.desc()).limit(3)).all()
+            versions = session.scalars(
+                select(DocumentVersion)
+                .where(DocumentVersion.document_id == document.id)
+                .order_by(DocumentVersion.created_at.desc())
+                .limit(3)
+            ).all()
             for version in versions:
-                count = session.scalar(select(func.count()).select_from(DocumentParentChunk).where(
-                    DocumentParentChunk.version_id == version.id,
-                ))
+                count = session.scalar(
+                    select(func.count())
+                    .select_from(DocumentParentChunk)
+                    .where(DocumentParentChunk.version_id == version.id)
+                )
                 jobs = session.scalars(select(Job).where(Job.document_version_id == version.id)).all()
-                print(f"  版本：{version.id} | 状态：{version.status} | 已有解析正文：{bool(version.parsed_object_key)}")
+                print(
+                    f"  版本：{version.id} | 状态：{version.status} | 已有解析正文：{bool(version.parsed_object_key)}"
+                )
                 print(f"  父片段：{count} | 当前生效：{version.id == document.active_version_id}")
                 for job in jobs:
-                    print(f"  {job.type}: {job.status} | 执行 {job.attempt} 次 | 错误：{job.error_code or '无'} | 任务：{job.id}")
+                    print(
+                        f"  {job.type}: {job.status} | 执行 {job.attempt} 次 | 错误：{job.error_code or '无'} | 任务：{job.id}"
+                    )
                 index = next((job for job in jobs if job.type == "index_document"), None)
                 if version.parsed_object_key and index is None:
                     print("  定位：有解析正文，但没有索引任务；旧解析数据不会因新增代码自动补建任务。")

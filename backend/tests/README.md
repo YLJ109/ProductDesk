@@ -1,3 +1,22 @@
+# 测试入口与分层
+
+当前推荐入口（backend 目录）：
+
+```powershell
+uv sync --locked --dev
+uv run pytest -q
+uv run pytest tests/integration --integration -q
+uv run python -X utf8 -m scripts.check_code_quality
+```
+
+默认 pytest 禁用本地 .env、使用离线占位配置，覆盖 tests/unit 与明确收集的原 unittest 回归；没有数据库和供应商也可运行。集成检查必须显式 --integration，连接配置从环境读取，在随机 PostgreSQL schema 中验证，结束只清理自己的夹具。不要将两种检查合并到同一 pytest 进程。
+
+浏览器：先启动项目开发/预览服务，设置 TEST_BASE_URL；TEST_BROWSER_CHANNEL 为空使用 Playwright Chromium。运行 scripts.check_frontend_states_ui，属于真实浏览器＋模拟 API。真实 Linux/HTTPS、模型、Milvus、Worker 与工单全链路使用 scripts.check_delivery_deployment --live；备份恢复用 scripts.check_backup_restore。需要 Docker 和对应依赖，详见 docs/operations-runbook.md。
+
+旧的无持久化 Agent ask/ask-stream 路由和测试已退役。工具调用测试由 check_agent_business_graph/model_budget/stream 覆盖；真实模型使用 check_agent_draft_live；页面和完整端到端使用上述新入口。不要把已删除的诊断脚本当验收依赖。历史专项脚本保留供按需验证，不把每个脚本都自动当离线测试执行。
+
+下列是历史专项入口清单，按注明的依赖运行；当前统一入口以上文为准。
+
 # 验证脚本
 
 所有命令都在 `backend` 目录运行。原来的根目录 `check_*.py` 已移动至本目录，不再直接使用旧路径。

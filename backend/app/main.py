@@ -1,4 +1,5 @@
 import logging
+from contextlib import asynccontextmanager
 from time import perf_counter
 from uuid import uuid4
 
@@ -11,12 +12,25 @@ from app.common.web.exception_handlers import register_exception_handlers
 from app.core.config import get_settings
 from app.core.logging import configure_logging, request_id
 from app.db import model_registry  # noqa: F401  # 启动时注册全部模型
+from app.db.checkpoints import async_checkpointer
 
 settings = get_settings()
 configure_logging("api")
 logger = logging.getLogger(__name__)
 
-app = FastAPI(title=settings.app_name, debug=settings.debug)
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    """启动时打开检查点连接池，关闭时统一释放。"""
+    async with async_checkpointer() as checkpointer:
+        app.state.checkpointer = checkpointer
+        try:
+            yield
+        finally:
+            del app.state.checkpointer
+
+
+app = FastAPI(title=settings.app_name, debug=settings.debug, lifespan=lifespan)
 
 app.add_middleware(
     CORSMiddleware,
@@ -70,7 +84,16 @@ def main() -> None:
     import uvicorn
 
     # 使用模块路径加载应用，支持代码修改后自动重启。
-    uvicorn.run("app.main:app", host="127.0.0.1", port=8000, reload=True, log_config=None, access_log=False, proxy_headers=False)
+    uvicorn.run(
+        "app.main:app",
+        host="127.0.0.1",
+        port=8000,
+        reload=True,
+        loop="asyncio:SelectorEventLoop",
+        log_config=None,
+        access_log=False,
+        proxy_headers=False,
+    )
 
 
 if __name__ == "__main__":

@@ -31,8 +31,12 @@ def main() -> None:
         root = Path(temp)
         version = uuid4()
         content = '{"text":"安装说明"}'.encode("utf-8")
-        with patch.object(storage, "get_settings", return_value=SimpleNamespace(storage_root=root, max_parsed_bytes=2048)):
-            denied(lambda: storage.save_parsed_content(version, b"x" * 2049), "拒绝超过读取上限的产物，避免保存后无法预览")
+        with patch.object(
+            storage, "get_settings", return_value=SimpleNamespace(storage_root=root, max_parsed_bytes=2048)
+        ):
+            denied(
+                lambda: storage.save_parsed_content(version, b"x" * 2049), "拒绝超过读取上限的产物，避免保存后无法预览"
+            )
             key = storage.save_parsed_content(version, content)
             check(key.startswith(f"parsed/{version.hex}/") and key.endswith(".json"), "结果标识包含版本编号")
             check((root / key).read_bytes() == content, "结果完整保存")

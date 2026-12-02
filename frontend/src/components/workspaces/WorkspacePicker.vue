@@ -62,35 +62,16 @@ button {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  min-height: 40px;
-  font-size: 14px;
 }
 :deep(.app-select) {
   width: 240px;
   max-width: 100%;
-  min-height: 40px;
-  padding: 8px 12px;
-  border: 1px solid #d5dce8;
-  border-radius: 8px;
-  background: white;
-  color: #172033;
-  font: inherit;
-  font-size: 14px;
   text-overflow: ellipsis;
-}
-:deep(.app-select:focus-visible) {
-  outline: 3px solid #93c5fd;
-  outline-offset: 2px;
 }
 .hint {
   margin: 0;
   color: #526480;
   font-size: 14px;
-}
-.primary {
-  background: #2459c4;
-  color: white;
-  border-color: #2459c4;
 }
 .picker-error {
   display: flex;

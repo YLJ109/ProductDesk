@@ -68,12 +68,22 @@ def main():
         stored = storage.save_upload(BytesIO(source.encode("utf-8")))
         try:
             with SessionLocal() as session, session.begin():
-                session.add(Document(id=document_id, workspace_id=WORKSPACE, knowledge_base_id=BASE,
-                                     filename=filename, content_hash=stored.content_hash, size_bytes=stored.size_bytes))
+                session.add(
+                    Document(
+                        id=document_id,
+                        workspace_id=WORKSPACE,
+                        knowledge_base_id=BASE,
+                        filename=filename,
+                        content_hash=stored.content_hash,
+                        size_bytes=stored.size_bytes,
+                    )
+                )
                 session.flush()
                 session.add(DocumentVersion(id=version_id, document_id=document_id, object_key=stored.object_key))
                 session.flush()
-                session.add(Job(id=parse_id, workspace_id=WORKSPACE, document_version_id=version_id, type="parse_document"))
+                session.add(
+                    Job(id=parse_id, workspace_id=WORKSPACE, document_version_id=version_id, type="parse_document")
+                )
             created = True
             print(f"测试文档：{filename} | {document_id}", flush=True)
             with SessionLocal() as session:
@@ -96,7 +106,9 @@ def main():
                 try:
                     context = browser.new_context()
                     name = get_settings().session_cookie_name
-                    context.add_cookies([{"name": name, "value": client.cookies.get(name), "url": "http://localhost:5173"}])
+                    context.add_cookies(
+                        [{"name": name, "value": client.cookies.get(name), "url": "http://localhost:5173"}]
+                    )
                     page = context.new_page()
                     page.goto(f"http://localhost:5173/w/{WORKSPACE}/knowledge/{BASE}/documents")
                     row = page.get_by_role("row").filter(has_text=filename)
@@ -123,8 +135,11 @@ def main():
                     document = session.get(Document, document_id)
                     document.deleted_at = func.now()
                     document.active_version_id = None
-                    active = session.scalar(select(Job.id).where(
-                        Job.document_version_id == version_id, Job.status.in_(["queued", "running"])))
+                    active = session.scalar(
+                        select(Job.id).where(
+                            Job.document_version_id == version_id, Job.status.in_(["queued", "running"])
+                        )
+                    )
                 if active:
                     print(f"测试文档已软删除；任务 {active} 尚未结束，保留产物供排查，未执行向量清理。")
                 else:

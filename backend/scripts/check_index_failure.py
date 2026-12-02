@@ -22,7 +22,9 @@ def main() -> None:
 
     with ExitStack() as stack:
         lock = stack.enter_context(patch.object(service.job_repository, "lock_running_index_job", return_value=job))
-        reader = stack.enter_context(patch.object(service.document_repository, "get_document_version", return_value=version))
+        reader = stack.enter_context(
+            patch.object(service.document_repository, "get_document_version", return_value=version)
+        )
         for status in ("chunking", "embedding"):
             job.status, job.error_code, version.status = "running", None, status
             assert fail() is True

@@ -4,6 +4,7 @@ import { useDocumentVisibility, useTimeoutFn } from '@vueuse/core'
 import { getParseJobForVersion, retryParseJob } from '../../api/jobs'
 import type { JobRead } from '../../types/job'
 import MarkdownIt from 'markdown-it'
+import DOMPurify from 'dompurify'
 import { getDocumentPreview, listDocumentVersions } from '../../api/documents'
 import type { DocumentItem, DocumentPreviewResponse, DocumentStatus, DocumentVersion } from '../../types/document'
 import { requestError } from '../../utils/requestError'
@@ -41,7 +42,7 @@ const { start: schedulePoll, stop: stopPoll } = useTimeoutFn(
 )
 let generation = 0 // 请求轮次，忽略关闭弹窗或切换版本后的迟到响应
 const pendingStatus = new Set<number>() // 同一版本轮次最多一个状态请求
-const markdown = new MarkdownIt({ html: false, linkify: false }) // 禁止正文执行原始 HTML
+const markdown = new MarkdownIt({ html: true, linkify: false, breaks: true }) // 保留资料正文换行，输出统一过滤危险标签和属性
 markdown.disable('image') // 暂未接入受控图片服务，不直接请求正文中的外部图片
 const statusLabels: Record<DocumentStatus, string> = {
   uploaded: '已上传',
@@ -55,7 +56,7 @@ const statusLabels: Record<DocumentStatus, string> = {
 const options = computed(() =>
   versions.value.map((version, index) => ({
     value: version.id,
-    label: `${index === 0 ? '最新版本 · ' : ''}${new Date(version.created_at).toLocaleString('zh-CN')} · ${version.id === selectedVersion.value && job.value ? jobLabels[job.value.status] : statusLabels[version.status]}`,
+    label: `${index === 0 ? '最新版本 · ' : ''}${new Date(version.created_at).toLocaleString('zh-CN')} · ${statusLabels[version.status]}`,
   })),
 )
 const previewPage = ref(1)
@@ -80,7 +81,46 @@ const previewParts = computed(() => {
 const blocks = computed(() => {
   const part = previewParts.value[previewPage.value - 1]
   const block = part && preview.value?.content.blocks[part.block]
-  return block ? [{ page: block.page_number, html: markdown.render(block.text.slice(part.start, part.end)) }] : []
+  return block
+    ? [
+        {
+          page: block.page_number,
+          html: DOMPurify.sanitize(markdown.render(block.text.slice(part.start, part.end)), {
+            ALLOWED_TAGS: [
+              'p',
+              'br',
+              'hr',
+              'h1',
+              'h2',
+              'h3',
+              'h4',
+              'h5',
+              'h6',
+              'strong',
+              'em',
+              's',
+              'ul',
+              'ol',
+              'li',
+              'blockquote',
+              'pre',
+              'code',
+              'table',
+              'thead',
+              'tbody',
+              'tfoot',
+              'tr',
+              'th',
+              'td',
+              'a',
+            ],
+            ALLOWED_ATTR: ['href', 'title', 'colspan', 'rowspan', 'start'],
+            ALLOW_DATA_ATTR: false,
+            ALLOW_ARIA_ATTR: false,
+          }),
+        },
+      ]
+    : []
 })
 watch(preview, () => {
   previewPage.value = 1
@@ -203,7 +243,14 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <AppDialog open wide :title="document.filename" :busy="busy" @close="$emit('close')">
+  <AppDialog
+    open
+    wide
+    contained
+    :title="document.display_name || document.filename"
+    :busy="busy"
+    @close="$emit('close')"
+  >
     <div class="preview-toolbar">
       <AppSelect
         v-model="selectedVersion"
@@ -221,7 +268,12 @@ onBeforeUnmount(() => {
         <AppIcon name="refresh" />
       </button>
     </div>
-    <div v-if="job" class="task-status" :class="{ failed: job.status === 'failed' }" role="status">
+    <div
+      v-if="job && job.status !== 'succeeded'"
+      class="task-status"
+      :class="{ failed: job.status === 'failed' }"
+      role="status"
+    >
       <span
         >{{ taskMessage }}<span v-if="job.status === 'running' && job.progress > 0"> · {{ job.progress }}%</span></span
       >
@@ -297,7 +349,7 @@ onBeforeUnmount(() => {
   display: flex;
   align-items: center;
   gap: 12px;
-  margin-bottom: 18px;
+  margin-bottom: 8px;
 }
 .preview-toolbar :deep(.app-select) {
   flex: 1;
@@ -309,8 +361,8 @@ onBeforeUnmount(() => {
   justify-content: center;
 }
 .preview-body {
-  height: min(60dvh, 620px);
-  min-height: 220px;
+  flex: 1;
+  min-height: 0;
   overflow: auto;
   border: 1px solid var(--border, #e2e8f0);
   border-radius: 10px;
@@ -349,7 +401,7 @@ onBeforeUnmount(() => {
   color: #b91c1c;
 }
 .markdown-body {
-  padding: 24px 30px;
+  padding: 16px 20px;
   line-height: 1.8;
   overflow-wrap: anywhere;
   color: #263449;

@@ -1,0 +1,6 @@
+{
+  "duration": 165,
+  "status": "passed",
+  "probe": "repo-guard",
+  "findings": []
+}

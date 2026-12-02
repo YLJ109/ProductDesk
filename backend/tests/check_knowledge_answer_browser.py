@@ -21,7 +21,9 @@ def main():
             source = {"id": "p1", "version_id": "v1", "number": 1, "title": "上传说明", "content": "选择 PDF 上传。"}
             events = [("sources", [source]), ("delta", {"text": "点击上传按钮。[1]"})]
             events.append(("error", {"message": "参考资料已变化，请重试"}) if mode == "error" else ("done", {}))
-            body = "".join(f"event: {event}\ndata: {json.dumps(data, ensure_ascii=False)}\n\n" for event, data in events)
+            body = "".join(
+                f"event: {event}\ndata: {json.dumps(data, ensure_ascii=False)}\n\n" for event, data in events
+            )
             route.fulfill(content_type="text/event-stream", body=body)
             return
         if path == "/auth/me":
@@ -46,7 +48,7 @@ def main():
         errors = []
         page.on("pageerror", lambda error: errors.append(str(error)))
         page.route("**/api/v1/**", respond)
-        base = os.environ.get("PRODUCTDESK_UI_TEST_URL", "http://localhost:5173")
+        base = os.environ.get("UI_TEST_URL", "http://localhost:5173")
         page.goto(f"{base}/w/space/knowledge/kb/documents")
         page.get_by_role("button", name="知识库问答", exact=True).click()
         dialog = page.get_by_role("dialog", name="知识库问答", exact=True)

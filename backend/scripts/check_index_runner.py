@@ -13,6 +13,7 @@ class IndexRunnerTests(unittest.TestCase):
     def setUp(self):
         self.workspace_id, self.job_id, self.version_id = [uuid4() for _ in range(3)]
         self.session, self.store = MagicMock(), MagicMock()
+        self.store.col = None  # 首次入库走 add，已有集合的重试另测 upsert。
         self.source = service.IndexJobInput(
             version_id=self.version_id,
             document_id=uuid4(),
@@ -146,7 +147,9 @@ class IndexCompletionTests(unittest.TestCase):
     def test_state_update_and_rejection(self):
         ids = {name: uuid4() for name in ("workspace_id", "job_id")}
         session = MagicMock()
-        job = SimpleNamespace(document_version_id=uuid4(), status="running", progress=0, error_code=None)
+        job = SimpleNamespace(
+            id=ids["job_id"], document_version_id=uuid4(), status="running", progress=0, error_code=None
+        )
         version = SimpleNamespace(id=job.document_version_id, document_id=uuid4(), status="embedding")
         document = SimpleNamespace(id=version.document_id, knowledge_base_id=uuid4())
 

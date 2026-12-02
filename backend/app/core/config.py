@@ -1,9 +1,9 @@
 from functools import lru_cache
 from pathlib import Path
-from typing import Literal, Self
+from typing import ClassVar, Literal, Self
 
 from pydantic import AnyHttpUrl, Field, SecretStr, field_validator, model_validator
-from pydantic_settings import BaseSettings, SettingsConfigDict
+from pydantic_settings import BaseSettings, PydanticBaseSettingsSource, SettingsConfigDict
 
 from app.common.utils.paths import resolve_project_path
 
@@ -19,9 +19,9 @@ class Settings(BaseSettings):
 
     app_name: str = "ProductDesk API"
     debug: bool = False
-    session_cookie_name: str = Field(min_length=1, pattern=r"^[A-Za-z0-9_-]+$")
-    prelogin_cookie_name: str = Field(min_length=1, pattern=r"^[A-Za-z0-9_-]+$")
-    cookie_path: str = Field(pattern=r"^/[^;\s]*$")
+    session_cookie_name: str = Field(default="productdesk_session", min_length=1, pattern=r"^[A-Za-z0-9_-]+$")
+    prelogin_cookie_name: str = Field(default="productdesk_prelogin", min_length=1, pattern=r"^[A-Za-z0-9_-]+$")
+    cookie_path: str = Field(default="/api/v1", pattern=r"^/[^;\s]*$")
     cookie_secure: bool = False  # HTTPS 部署时开启
 
     frontend_base_url: AnyHttpUrl  # 前端网站地址，用于生成邀请链接
@@ -55,12 +55,12 @@ class Settings(BaseSettings):
     password_setup_ttl_seconds: int = Field(default=300, ge=1)
     human_rate_window_seconds: int = Field(default=60, ge=1)
 
-    session_ttl_seconds: int = Field(ge=1)  # 登录有效期，秒
-    prelogin_ttl_seconds: int = Field(ge=1)  # 预登录有效期，秒
+    session_ttl_seconds: int = Field(default=2592000, ge=1)  # 登录有效期，秒
+    prelogin_ttl_seconds: int = Field(default=900, ge=1)  # 预登录有效期，秒
 
-    password_failure_limit: int = Field(ge=1)
+    password_failure_limit: int = Field(default=3, ge=1)
 
-    password_failure_ttl_seconds: int = Field(ge=1)
+    password_failure_ttl_seconds: int = Field(default=900, ge=1)
 
     human_challenge_ttl_seconds: int = Field(default=120, ge=30, le=600)
     human_ticket_ttl_seconds: int = Field(default=60, ge=10, le=300)
@@ -71,14 +71,14 @@ class Settings(BaseSettings):
 
     trusted_origins: list[str] = Field(min_length=1)
 
-    invitation_ttl_seconds: int = Field(ge=1)  # 邀请有效期，单位秒，必须大于零
+    invitation_ttl_seconds: int = Field(default=604800, ge=1)  # 邀请有效期，单位秒，必须大于零
 
-    storage_root: Path  # 上传文件的根目录，Path 表示文件系统路径
-    max_upload_bytes: int = Field(ge=1)  # 单个文件最大字节数，必须大于零
-    max_pdf_pages: int = Field(ge=1)  # 单个 PDF 最大页数，解析前检查
+    storage_root: Path = Path("backend/storage")  # 上传文件的根目录，Path 表示文件系统路径
+    max_upload_bytes: int = Field(default=20971520, ge=1)  # 单个文件最大字节数，必须大于零
+    max_pdf_pages: int = Field(default=50, ge=1)  # 单个 PDF 最大页数，解析前检查
 
     celery_broker_url: SecretStr  # 任务队列的 Redis 地址，可能包含密码
-    celery_queue_name: str = Field(min_length=1)  # 当前项目使用的队列名称
+    celery_queue_name: str = Field(default="productdesk_documents", min_length=1)  # 当前项目使用的队列名称
     parse_expiry_enabled: bool = True  # Beat 是否定时投递超时扫描任务
     parse_expiry_interval_seconds: int = Field(default=60, ge=10, le=3600)  # 扫描间隔秒数
     parse_heartbeat_timeout_seconds: int = Field(default=1800, ge=600, le=604800)  # 无心跳超时秒数
@@ -90,6 +90,7 @@ class Settings(BaseSettings):
     parse_redispatch_interval_seconds: int = Field(default=60, ge=10, le=3600)
     parse_redispatch_min_age_seconds: int = Field(default=300, ge=60, le=604800)
     parse_redispatch_batch_size: int = Field(default=100, ge=1, le=500)
+    index_job_timeout_seconds: int = Field(default=3600, ge=600, le=604800)  # 索引最大执行时长，超时允许失败重试
 
     mineru_api_base: AnyHttpUrl = "https://mineru.net/api/v4"  # MinerU 接口基础地址
     mineru_api_token: SecretStr = SecretStr("")  # 接口密钥，未配置时暂不支持 PDF
@@ -117,6 +118,7 @@ class Settings(BaseSettings):
     llm_api_key: SecretStr = SecretStr("")  # 对话模型密钥
     llm_model: str = Field(default="qwen-plus", min_length=1)  # 对话模型名称，接入时可调整
     llm_timeout_seconds: int = Field(default=60, ge=1, le=600)  # 单次请求超时秒数
+    llm_stream_usage: bool = True  # 百炼请求流式尾包用量；不支持的兼容端点可关闭。
     llm_max_tokens: int = Field(default=2048, ge=1)  # 每次回答的最大生成 token 数
 
     ollama_api_base: AnyHttpUrl = "http://localhost:11434/v1"  # 本机 Ollama 的 OpenAI 兼容地址
@@ -124,6 +126,7 @@ class Settings(BaseSettings):
     ollama_model: str = ""  # 填写本机已下载的模型名称，不自动下载
     ollama_embedding_model: str = ""  # 本地向量模型名称，与对话模型分别配置
     ollama_embedding_dimensions: int = Field(default=1024, ge=1)  # 本地向量维度，须与模型实际输出一致
+    ollama_stream_usage: bool = False  # 本地兼容接口未验证，默认不请求额外用量参数。
     ollama_timeout_seconds: int = Field(default=120, ge=1, le=1800)  # 本地推理请求超时秒数
 
     milvus_uri: AnyHttpUrl = "http://localhost:19530"  # Milvus 服务连接地址
@@ -135,6 +138,115 @@ class Settings(BaseSettings):
     milvus_timeout_seconds: int = Field(default=10, ge=1, le=120)  # 单次操作超时秒数
 
     rag_context_max_chars: int = Field(default=12000, ge=1, le=100000)  # 参考正文总字符上限
+    rag_rewrite_enabled: bool = True  # 是否结合历史改写检索问题
+    rag_rewrite_timeout_seconds: int = Field(default=10, ge=1, le=60)  # 改写最多等待秒数
+    rag_rewrite_max_tokens: int = Field(default=256, ge=32, le=1024)  # 改写结果生成长度
+
+    chat_input_max_chars: int = Field(default=2000, ge=100, le=20000)  # 用户提问字符上限，与 token 上限独立
+    chat_history_max_rounds: int = Field(default=6, ge=1, le=20)  # 最多携带几轮完整问答
+    chat_history_max_chars: int = Field(default=12000, ge=1, le=100000)  # 历史正文字符预算
+    chat_generation_timeout_seconds: int = Field(default=3600, ge=600, le=86400)  # 单轮生成最长允许时长
+    agent_model_call_limit: int = Field(default=4, ge=1, le=20)  # 一轮对话的模型调用上限
+    agent_tool_call_limit: int = Field(default=6, ge=1, le=50)  # 一轮对话的工具调用上限
+
+    agent_expiry_enabled: bool = True  # 是否启用执行过期扫描。
+    agent_expiry_interval_seconds: int = Field(default=60, ge=10, le=3600)  # 扫描间隔，秒。
+    agent_expiry_batch_size: int = Field(default=100, ge=1, le=500)  # 每批最多处理数量。
+    agent_run_timeout_seconds: int = Field(default=900, ge=60, le=86400)  # 新执行记录的有效时长
+    agent_generation_timeout_seconds: int = Field(default=180, ge=10, le=3600)  # 综合助手整轮生成时限
+
+    model_config_encryption_key: SecretStr = SecretStr("")  # 网页模型凭据加密密钥，不入库。
+    model_endpoint_allowed_hosts: list[str] = Field(
+        default_factory=lambda: [
+            "localhost",
+            "127.0.0.1",
+            "host.docker.internal",
+            "dashscope.aliyuncs.com",
+            "api.openai.com",
+            "api.deepseek.com",
+        ]
+    )  # 部署允许的连接主机；已有 env 连接主机也允许。
+
+    model_usage_retention_days: int = Field(default=90, ge=1, le=3650)  # 用量维护窗口，天；不自动删除。
+    platform_audit_retention_days: int = Field(default=365, ge=1, le=3650)  # 平台审计维护窗口，天。
+
+    # 仅部署差异与外部连接从环境读取；业务策略随代码版本发布。
+    environment_fields: ClassVar[frozenset[str]] = frozenset(
+        [
+            "log_level",
+            "log_to_file",
+            "log_directory",
+            "debug",
+            "cookie_secure",
+            "session_ttl_seconds",
+            "prelogin_ttl_seconds",
+            "invitation_ttl_seconds",
+            "chat_input_max_chars",
+            "frontend_base_url",
+            "db_host",
+            "db_port",
+            "db_name",
+            "db_user",
+            "db_password",
+            "redis_host",
+            "redis_port",
+            "redis_db",
+            "auth_code_secret",
+            "smtp_host",
+            "smtp_port",
+            "smtp_user",
+            "smtp_password",
+            "trusted_origins",
+            "storage_root",
+            "celery_broker_url",
+            "mineru_api_base",
+            "mineru_api_token",
+            "embedding_provider",
+            "embedding_api_base",
+            "embedding_api_key",
+            "embedding_model",
+            "embedding_dimensions",
+            "ollama_embedding_model",
+            "ollama_embedding_dimensions",
+            "llm_provider",
+            "llm_api_base",
+            "llm_api_key",
+            "llm_model",
+            "ollama_api_base",
+            "ollama_api_key",
+            "ollama_model",
+            "milvus_uri",
+            "milvus_token",
+            "milvus_database",
+            "model_config_encryption_key",
+            "model_endpoint_allowed_hosts",
+        ]
+    )
+
+    @classmethod
+    def settings_customise_sources(
+        cls,
+        settings_cls: type[BaseSettings],
+        init_settings: PydanticBaseSettingsSource,
+        env_settings: PydanticBaseSettingsSource,
+        dotenv_settings: PydanticBaseSettingsSource,
+        file_secret_settings: PydanticBaseSettingsSource,
+    ):
+        """固定策略拒绝环境覆盖，显式构造仍供隔离测试注入。"""
+
+        def deployment_only(source):
+            return lambda: {
+                key: value
+                for key, value in source().items()
+                if key in cls.environment_fields or key not in cls.model_fields
+            }
+
+        return (
+            init_settings,
+            deployment_only(env_settings),
+            deployment_only(dotenv_settings),
+            deployment_only(file_secret_settings),
+        )
 
     @field_validator("embedding_api_base", "llm_api_base", mode="before")
     @classmethod
@@ -152,11 +264,10 @@ class Settings(BaseSettings):
     def resolve_storage_root(cls, value: Path) -> Path:
         return resolve_project_path(value)  # 配置加载时转换为完整路径
 
-
     model_config = SettingsConfigDict(
         env_file=BACKEND_DIR / ".env",
         env_file_encoding="utf-8",
-        env_prefix="PRODUCTDESK_",
+        env_prefix="",
         extra="forbid",
         hide_input_in_errors=True,
     )

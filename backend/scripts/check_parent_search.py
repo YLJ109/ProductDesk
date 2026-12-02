@@ -9,7 +9,7 @@ from uuid import uuid4
 from langchain_core.documents import Document
 
 from app.modules.knowledge.exceptions import KnowledgeBaseNotFoundError
-from app.modules.knowledge.services import document as service
+from app.modules.knowledge.services import retrieval as service
 
 
 def main() -> None:
@@ -33,7 +33,8 @@ def main() -> None:
     def search(*args, **kwargs):
         assert not active, "向量检索期间不应持有数据库事务"
         assert "version_id in " in kwargs["expr"], "必须先过滤版本，再选取排名靠前的子片段"
-        allowed = json.loads(kwargs["expr"].split("version_id in ", 1)[1])
+        allowed = json.JSONDecoder().raw_decode(kwargs["expr"].split("version_id in ", 1)[1])[0]
+        assert str(parent_id) in kwargs["expr"].split("parent_id in ", 1)[1]
         ranked = [
             Document(
                 page_content="旧版高分正文", metadata={"parent_id": str(uuid4()), "version_id": str(old_version_id)}
@@ -59,6 +60,7 @@ def main() -> None:
         with (
             patch.object(service.document_repository, "get_parent_chunks") as fetch,
             patch.object(service.document_repository, "list_active_version_ids", return_value=[version_id]) as versions,
+            patch.object(service.document_repository, "list_active_parent_ids", return_value=[parent_id]),
         ):
             fetch.return_value = [SimpleNamespace(id=parent_id, content="完整父正文")]
             store.similarity_search.side_effect = search

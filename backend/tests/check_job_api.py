@@ -176,8 +176,7 @@ def main() -> None:
                     check(fetch_version(name="other", wid=spaces[1]).status_code == 200, "另一空间按版本独立授权")
                     check(fetch_version(wid=spaces[1]).status_code == 404, "替换空间编号不能定位原版本任务")
                     check(
-                        fetch_version(name="archived", wid=spaces[2]).status_code == 404,
-                        "按版本查询也拒绝已归档空间",
+                        fetch_version(name="archived", wid=spaces[2]).status_code == 404, "按版本查询也拒绝已归档空间"
                     )
                     missing_version = fetch_version(vid=uuid4())
                     check(

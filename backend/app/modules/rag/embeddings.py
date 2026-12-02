@@ -6,6 +6,7 @@ from app.core.config import get_settings
 
 settings = get_settings()
 
+
 def create_bailian_embeddings() -> OpenAIEmbeddings:
     """创建阿里云百炼向量客户端。"""
 

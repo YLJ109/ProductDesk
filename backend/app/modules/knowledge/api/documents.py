@@ -1,20 +1,19 @@
 from typing import Annotated  # 给参数附加文件、表单和依赖声明
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, File, Form, Query, Response, UploadFile, status
+from fastapi import APIRouter, File, Form, Query, Response, UploadFile, status
 
-from app.common.web.dependencies import SessionDep, require_current_user
-from app.modules.auth.schemas.auth import CurrentUserResponse
+from app.common.web.dependencies import CurrentUserDep, SessionDep
 from app.modules.knowledge.schemas.document import (
     DocumentListResponse,
     DocumentPreviewResponse,
+    DocumentRead,
+    DocumentRename,
     DocumentUploadResponse,
     DocumentVersionRead,
 )
 from app.modules.knowledge.services import document as document_service
-
-CurrentUserDep = Annotated[CurrentUserResponse, Depends(require_current_user)]  # 复用登录检查；POST 请求同时检查 CSRF
-
+from app.modules.knowledge.services.management import manage_resource
 
 router = APIRouter(prefix="/workspaces/{workspace_id}/knowledge-bases/{knowledge_base_id}/documents", tags=["文档"])
 
@@ -101,3 +100,39 @@ def list_document_versions(
         document_id=document_id,
         user_id=current_user.id,  # 使用当前登录用户
     )
+
+
+@router.patch("/{document_id}", response_model=DocumentRead, summary="重命名文档展示名称")
+def rename_document(
+    workspace_id: UUID,
+    knowledge_base_id: UUID,
+    document_id: UUID,
+    data: DocumentRename,
+    session: SessionDep,
+    current_user: CurrentUserDep,
+):
+    """更新显示信息，不重新解析或生成向量。"""
+    return manage_resource(
+        session,
+        workspace_id=workspace_id,
+        knowledge_base_id=knowledge_base_id,
+        document_id=document_id,
+        user_id=current_user.id,
+        name=data.name,
+    )
+
+
+@router.delete("/{document_id}", status_code=204, summary="逻辑删除文档")
+def delete_document(
+    workspace_id: UUID, knowledge_base_id: UUID, document_id: UUID, session: SessionDep, current_user: CurrentUserDep
+):
+    """失效作业与检索入口，原文件暂保留。"""
+    manage_resource(
+        session,
+        workspace_id=workspace_id,
+        knowledge_base_id=knowledge_base_id,
+        document_id=document_id,
+        user_id=current_user.id,
+        delete=True,
+    )
+    return Response(status_code=204)

@@ -1,0 +1,26 @@
+{
+  "status": "passed",
+  "findings": [
+    {
+      "evidence": "新增 model_http_clients() -> tuple[httpx.Client, httpx.AsyncClient] 在 answer.py:70-75 使用 lru_cache(maxsize=1)，create_chat_model():87-105 将同一个异步客户端交给每个数据库配置模型。现有公开 ask_agent(workspace_id: UUID, knowledge_base_id: UUID, data: AgentRequest, session: SessionDep, current_user: CurrentUserDep, response: Response) -> AgentResponse，agent/router.py:31-48 调用 run_agent(question: str, *, workspace_id: UUID, user_id: UUID, knowledge_base_id: UUID) -> AgentResponse；service.py:104 每次 asyncio.run(collect()) 新建并关闭循环。httpcore/_async/http11.py:54、217、254-258 保留并复用 network_stream；httpcore/_backends/anyio.py:115 使用 anyio.connect_tcp，实际 anyio/_backends/_asyncio.py:2939 用当前循环 create_connection 创建 transport。交错：请求 A 在循环 A 建立并归还连接，asyncio.run 关闭 A；请求 B 的循环 B 取得全局缓存池，在池内连接读写或关闭时使用循环 A 的 transport。新代码把原每模型生命周期扩为全进程生命周期，触发已有多循环入口的边界错误。未运行复现；源码实现链路已核对。",
+      "summary": "全局异步连接池被跨事件循环复用\n静态推演：保存网页模型配置后，连续调用公开 /agent/ask，或与 SSE 请求交错，会让共享 AsyncClient 中的 keep-alive 连接跨已关闭或不同事件循环使用，可能使后续请求异常。应按执行循环/请求生命周期管理异步池，或将普通接口调度到统一应用循环。",
+      "probe": "behavior-review",
+      "location": "backend/app/modules/rag/answer.py:70",
+      "severity": "high",
+      "status": "reconciled",
+      "id": "behavior-review-1",
+      "reconciled_by": "复核 answer.py:74-91、94-109、112-135：全局缓存已移除；客户端按 model_runtime_scope 创建和登记，退出时屏蔽取消、同步关闭并等待异步关闭。stream_agent:179、stream_answer:157、rewrite_question:177、generate_answer:141 覆盖现有生产执行入口，因此连续 asyncio.run 不再共用连接池。新增 check_model_runtime_scope.py:62-77 使用真实本机 HTTP、连续两个循环并断言全部客户端关闭；实际运行通过由主执行器报告，本探针只读核对测试源码。"
+    },
+    {
+      "evidence": "设计契约 docs/model-configuration-development.md:17：知识问答与综合助手每轮取得同一运行时快照，修改只影响下一轮。实际 async def stream_agent(question: str, *, workspace_id: UUID, user_id: UUID, knowledge_base_id: UUID, history: list[tuple[str,str]] | None = None, product_id: UUID | None = None, execution_callback: BaseCallbackHandler | None = None, usage_callback: BaseCallbackHandler | None = None) -> AsyncIterator[tuple[str,dict | list[dict]]] 位于 service.py:168-210，仅设置截止时间，无 current_model 固定。agent/router.py:46-48 普通入口和 :79 流入口直接进入该方法。graph.py:25 在建图时 create_chat_model 读取配置 A；service.py:232 execute 在路由结束后另建业务模型，model_config.py:160-168 没有 current_model 就重读数据库。交错：用户启动本地 A 的一轮并完成 router；管理员 save_configuration 提交云端 B；业务节点 create_chat_model 获取 B，当前轮业务消息随之发往 B。conversations/streaming.py:112-114 仅保护主对话入口，不能保护这两个现有公开入口。源码静态推演，未运行并发复现。",
+      "summary": "公开 Agent 入口没有固定单轮模型快照\n静态推演：/agent/ask 与 /agent/ask/stream 不经过主对话快照层；管理员在路由判定后保存模型配置，业务节点会在同一轮改用另一连接，违反修改仅影响下一轮的契约。应在 stream_agent 未继承快照时加载并设置快照，并在正常、异常和取消收尾时恢复。",
+      "probe": "behavior-review",
+      "location": "backend/app/modules/agent/service.py:180",
+      "severity": "high",
+      "status": "reconciled",
+      "id": "behavior-review-2",
+      "reconciled_by": "复核 service.py:179 已在公开 Agent 共用 stream_agent 最外层进入作用域。answer.py:114-116 首次创建模型后在当前上下文固定 RuntimeModel，后续 graph 路由和业务节点经 load_runtime_model 复用快照；作用域 answer.py:82、86 恢复原上下文，保留主对话已固定的外层模型，正常、异常、生成器关闭均走 finally。check_model_runtime_scope.py:63-71 在同一轮两次创建模型之间切换 fixture 配置仍保持首轮模型，下一轮采用新模型；主执行器报告实际通过，本探针只读核验。"
+    }
+  ],
+  "probe": "behavior-review"
+}

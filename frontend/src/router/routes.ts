@@ -5,9 +5,84 @@ import InvitationAcceptView from '../views/InvitationAcceptView.vue'
 import ProductsView from '../views/ProductsView.vue'
 import LoginView from '../views/LoginView.vue'
 import PasswordResetView from '../views/PasswordResetView.vue'
+import ConversationsView from '../views/ConversationsView.vue'
 
 // 页面地址与布局配置；登录检查统一放在 index.ts。
 export const routes: RouteRecordRaw[] = [
+  {
+    path: '/platform/models',
+    name: 'platform-models',
+    component: () => import('../views/PlatformModelsView.vue'),
+    meta: { requiresAuth: true, layout: 'workspace', title: '模型配置' },
+  },
+  {
+    path: '/w/:workspaceId/usage',
+    name: 'workspace-usage',
+    component: () => import('../views/WorkspaceUsageView.vue'),
+    meta: { requiresAuth: true, layout: 'workspace', title: '模型用量' },
+  },
+  {
+    path: '/platform/audits',
+    name: 'platform-audits',
+    component: () => import('../views/PlatformMetadataView.vue'),
+    meta: { requiresAuth: true, layout: 'workspace', title: '平台操作审计' },
+  },
+  {
+    path: '/platform/workspaces',
+    name: 'platform-workspaces',
+    component: () => import('../views/PlatformMetadataView.vue'),
+    meta: { requiresAuth: true, layout: 'workspace', title: '平台空间管理' },
+  },
+  {
+    path: '/platform/tasks',
+    name: 'platform-tasks',
+    component: () => import('../views/PlatformMetadataView.vue'),
+    meta: { requiresAuth: true, layout: 'workspace', title: '平台运行任务' },
+  },
+  {
+    path: '/platform/users',
+    name: 'platform-users',
+    component: () => import('../views/PlatformUsersView.vue'),
+    meta: { requiresAuth: true, layout: 'workspace', title: '平台账号管理' },
+  },
+  {
+    path: '/w/:workspaceId/products/:productId',
+    name: 'product-detail',
+    component: () => import('../views/ProductDetailView.vue'),
+    meta: { requiresAuth: true, layout: 'workspace', title: '产品详情' },
+  },
+  {
+    path: '/w/:workspaceId/tickets',
+    name: 'workspace-tickets',
+    component: () => import('../views/TicketsView.vue'),
+    meta: { requiresAuth: true, layout: 'workspace', title: '售后工单' },
+  },
+  {
+    path: '/w/:workspaceId/manage/:tab?',
+    name: 'workspace-manage',
+    component: () => import('../views/WorkspaceManageView.vue'),
+    meta: { requiresAuth: true, layout: 'workspace', title: '空间管理' },
+  },
+  {
+    path: '/me',
+    name: 'profile',
+    component: () => import('../views/ProfileView.vue'),
+    meta: { requiresAuth: true, layout: 'workspace', title: '我的' },
+  },
+  {
+    path: '/support/knowledge',
+    alias: '/chat/knowledge',
+    name: 'knowledge-chat',
+    component: ConversationsView,
+    meta: { requiresAuth: true, layout: 'workspace', title: '智能助手' },
+  },
+  {
+    path: '/support',
+    alias: '/chat/agent',
+    name: 'agent-chat',
+    component: ConversationsView,
+    meta: { requiresAuth: true, layout: 'workspace', title: '智能助手' },
+  },
   {
     path: '/w/:workspaceId/knowledge/:knowledgeBaseId/documents',
     name: 'knowledge-documents',

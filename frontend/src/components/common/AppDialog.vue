@@ -2,7 +2,14 @@
 import { onMounted, onBeforeUnmount, ref, watch } from 'vue'
 import AppIcon from './AppIcon.vue'
 
-const props = defineProps<{ open: boolean; title: string; busy?: boolean; wide?: boolean }>()
+const props = defineProps<{
+  open: boolean
+  title: string
+  busy?: boolean
+  wide?: boolean
+  sheet?: boolean
+  contained?: boolean
+}>()
 const emit = defineEmits<{ close: [] }>()
 const dialog = ref<HTMLDialogElement | null>(null)
 let previousFocus: HTMLElement | null = null
@@ -33,14 +40,20 @@ onBeforeUnmount(() => {
     <dialog
       ref="dialog"
       class="app-dialog"
-      :class="{ wide }"
+      :class="{ wide, sheet, contained }"
       :aria-label="title"
       :aria-busy="busy"
       @cancel.prevent="requestClose"
     >
       <header class="dialog-header">
         <h2>{{ title }}</h2>
-        <button type="button" :disabled="busy" aria-label="关闭弹窗" @click="requestClose">
+        <slot name="header-actions" /><button
+          type="button"
+          :disabled="busy"
+          class="quiet-button compact-icon"
+          aria-label="关闭弹窗"
+          @click="requestClose"
+        >
           <AppIcon name="close" />
         </button>
       </header>
@@ -51,60 +64,82 @@ onBeforeUnmount(() => {
 
 <style scoped>
 .app-dialog {
-  width: min(620px, calc(100vw - 32px));
+  width: min(440px, calc(100vw - 40px));
   max-height: calc(100dvh - 48px);
   padding: 0;
-  border: 1px solid #e2e8f0;
-  border-radius: 16px;
-  background: white;
-  color: #172033;
-  box-shadow: 0 24px 80px #17203333;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-dialog);
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: var(--shadow-dialog);
   overflow: auto;
+  overscroll-behavior: contain;
+}
+.app-dialog.contained[open] {
+  display: flex;
+  flex-direction: column;
+  height: min(780px, calc(100dvh - 48px));
+  overflow: hidden;
+}
+.contained .dialog-header {
+  flex: none;
+}
+.contained .dialog-content {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
 }
 .app-dialog::backdrop {
-  background: #17203366;
+  background: rgb(15 23 42 / 38%);
 }
 .app-dialog.wide {
-  width: min(960px, calc(100vw - 32px));
-}
-.wide .dialog-header h2 {
-  min-width: 0;
-  overflow-wrap: anywhere;
+  width: min(900px, calc(100vw - 40px));
 }
 .dialog-header {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 16px;
-  padding: 20px 24px;
-  border-bottom: 1px solid #edf0f5;
-  background: #fafbfd;
+  gap: 12px;
+  padding: 16px 20px 12px;
 }
-h2 {
+.dialog-header h2 {
+  flex: 1;
+  min-width: 0;
   margin: 0;
-  font-size: 20px;
-}
-.dialog-header button {
-  display: flex;
-  padding: 6px;
-  border: none;
-  color: #64748b;
-  background: transparent;
-  border-radius: 8px;
-}
-.dialog-header button:hover:not(:disabled) {
-  background: #eaf0f8;
-  color: #1e293b;
+  font-size: 16px;
+  font-weight: 650;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
 }
 .dialog-content {
-  padding: 24px;
+  padding: 0 20px 20px;
 }
 @media (max-width: 640px) {
+  .app-dialog {
+    width: calc(100vw - 32px);
+    max-height: calc(100dvh - 32px);
+    border-radius: 20px;
+  }
+  .app-dialog.wide,
+  .app-dialog.sheet {
+    width: 100%;
+    max-width: 100%;
+    max-height: 90dvh;
+    margin: auto 0 0;
+    border-radius: 20px 20px 0 0;
+    border-bottom: 0;
+    padding-bottom: env(safe-area-inset-bottom);
+  }
   .dialog-header {
-    padding: 16px;
+    padding: 12px 16px 8px 24px;
+  }
+  .dialog-header > button {
+    min-height: 48px;
+    width: 48px;
   }
   .dialog-content {
-    padding: 16px;
+    padding: 0 20px 20px;
   }
 }
 </style>

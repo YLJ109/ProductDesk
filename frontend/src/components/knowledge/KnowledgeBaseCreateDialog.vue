@@ -67,57 +67,10 @@ async function submit(): Promise<void> {
           ]"
         />
       </fieldset>
-      <div class="actions">
+      <div class="dialog-actions">
         <button type="button" :disabled="saving" @click="emit('close')">取消</button>
         <button type="submit" class="primary" :disabled="saving">{{ saving ? '正在创建…' : '创建' }}</button>
       </div>
     </form>
   </AppDialog>
 </template>
-
-<style scoped>
-.form {
-  display: grid;
-  gap: 20px;
-}
-fieldset {
-  display: grid;
-  gap: 10px;
-  border: 0;
-  padding: 0;
-  margin: 0;
-  min-width: 0;
-}
-label {
-  font-weight: 600;
-}
-label:not(:first-child) {
-  margin-top: 8px;
-}
-input,
-:deep(.app-select) {
-  width: 100%;
-  min-width: 0;
-  padding: 11px 12px;
-  border: 1px solid #cbd5e1;
-  border-radius: 8px;
-  background: white;
-  color: #172033;
-  font: inherit;
-}
-.actions {
-  display: flex;
-  justify-content: flex-end;
-  gap: 12px;
-}
-.primary {
-  background: #2459c4;
-  color: white;
-  border-color: #2459c4;
-}
-.error {
-  color: #b91c1c;
-  margin: 0;
-  overflow-wrap: anywhere;
-}
-</style>

@@ -11,7 +11,7 @@ settings = get_settings()
 celery_app = Celery("productdesk", broker=settings.celery_broker_url.get_secret_value())
 
 celery_app.conf.update(
-    imports=("app.modules.knowledge.tasks",),  # 加载业务任务
+    imports=("app.modules.knowledge.tasks", "app.modules.agent.tasks"),  # 加载业务任务
     task_default_queue=settings.celery_queue_name,
     task_serializer="json",
     accept_content=["json"],
@@ -25,7 +25,8 @@ celery_app.conf.update(
     enable_utc=True,
     task_routes={
         "knowledge.expire_parse_jobs": {"queue": f"{settings.celery_queue_name}.maintenance"},
-        "knowledge.redispatch_parse_jobs": {"queue": f"{settings.celery_queue_name}.maintenance"}
+        "knowledge.redispatch_parse_jobs": {"queue": f"{settings.celery_queue_name}.maintenance"},
+        "agent.expire_runs": {"queue": f"{settings.celery_queue_name}.maintenance"},
     },  # 维护任务与解析任务隔离，避免被阻塞的解析占住扫描执行者
     beat_schedule={
         "expire-stale-parse-jobs": {
@@ -44,6 +45,14 @@ if settings.parse_redispatch_enabled:
         "task": "knowledge.redispatch_parse_jobs",
         "schedule": settings.parse_redispatch_interval_seconds,
         "options": {"expires": settings.parse_redispatch_interval_seconds},
+    }
+
+
+if settings.agent_expiry_enabled:
+    celery_app.conf.beat_schedule["expire-agent-runs"] = {
+        "task": "agent.expire_runs",
+        "schedule": settings.agent_expiry_interval_seconds,
+        "options": {"expires": settings.agent_expiry_interval_seconds},
     }
 
 

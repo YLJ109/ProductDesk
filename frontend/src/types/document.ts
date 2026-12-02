@@ -16,6 +16,7 @@ export interface DocumentItem {
   workspace_id: string // 所属空间编号
   knowledge_base_id: string // 所属知识库编号
   product_id: string | null // 关联产品编号，可以为空
+  display_name?: string | null
   filename: string // 原文件名
   size_bytes: number // 文件大小，单位：字节
   active_version_id: string | null // 已发布的生效版本编号
@@ -66,6 +67,7 @@ export interface ParsedDocument {
 export interface DocumentPreviewResponse {
   document_id: string // 文档编号
   version_id: string // 当前预览版本编号
+  display_name?: string | null
   filename: string // 原文件名
   content: ParsedDocument // 解析结果
 }

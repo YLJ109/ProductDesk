@@ -182,19 +182,25 @@ def main() -> None:
                 def save_then_revoke(source):
                     stored = original_save(source)
                     with db() as permission_session, permission_session.begin():
-                        permission_session.execute(update(Membership).where(
-                            Membership.workspace_id == spaces[0], Membership.user_id == users["admin"]
-                        ).values(role="member"))
+                        permission_session.execute(
+                            update(Membership)
+                            .where(Membership.workspace_id == spaces[0], Membership.user_id == users["admin"])
+                            .values(role="member")
+                        )
                     return stored
 
                 try:
                     with patch.object(storage, "save_upload", side_effect=save_then_revoke):
-                        denied(lambda: upload("admin"), WorkspacePermissionError, "写盘期间降权后拒绝落库，清理本次文件")
+                        denied(
+                            lambda: upload("admin"), WorkspacePermissionError, "写盘期间降权后拒绝落库，清理本次文件"
+                        )
                 finally:
                     with db() as permission_session, permission_session.begin():
-                        permission_session.execute(update(Membership).where(
-                            Membership.workspace_id == spaces[0], Membership.user_id == users["admin"]
-                        ).values(role="admin"))
+                        permission_session.execute(
+                            update(Membership)
+                            .where(Membership.workspace_id == spaces[0], Membership.user_id == users["admin"])
+                            .values(role="admin")
+                        )
 
                 original_job = job_repository.create_parse_job
 

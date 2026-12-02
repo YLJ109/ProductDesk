@@ -9,6 +9,7 @@ const props = withDefaults(
   defineProps<{
     modelValue: T
     options: ReadonlyArray<{ value: T; label: string }>
+    icon?: 'grid' | 'book'
     disabled?: boolean
     placeholder?: string
   }>(),
@@ -130,8 +131,10 @@ onBeforeUnmount(close)
     @click="opened ? close() : open()"
     @keydown="keydown"
   >
+    <AppIcon v-if="icon" :name="icon" class="select-leading-icon" />
     <span class="select-label">{{ label }}</span><AppIcon name="chevron" :class="{ rotated: opened }" />
   </button>
+  <!-- 阻止外层 label 的默认激活，否则选中关闭后会再次点击触发按钮。 -->
   <div
     :id="listId"
     ref="menu"
@@ -139,7 +142,7 @@ onBeforeUnmount(close)
     role="listbox"
     class="select-menu"
     :style="position"
-    @click.stop
+    @click.stop.prevent
     @pointerdown.prevent
   >
     <div
@@ -151,7 +154,7 @@ onBeforeUnmount(close)
       class="select-option"
       :class="{ focused: index === active }"
       @pointermove="active = index"
-      @click.stop="choose(index)"
+      @click.stop.prevent="choose(index)"
     >
       <span>{{ option.label }}</span><svg
         v-if="option.value === modelValue"
@@ -176,19 +179,21 @@ onBeforeUnmount(close)
   min-width: 0;
   align-items: center;
   justify-content: space-between;
-  gap: 16px;
-  min-height: 42px;
-  padding: 9px 12px;
+  gap: 8px;
+  min-height: var(--control-height);
+  padding: 5px 10px;
   text-align: left;
   font-size: 14px;
   font-weight: 400;
   background: var(--surface);
   border: 1px solid var(--border);
-  border-radius: 10px;
+  border-radius: var(--radius-control);
   color: var(--text);
-  box-shadow: 0 1px 2px #17203304;
+  box-shadow: none;
 }
 .select-label {
+  flex: 1;
+  min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -210,7 +215,7 @@ onBeforeUnmount(close)
   padding: 5px;
   overflow-y: auto;
   border: 1px solid var(--border);
-  border-radius: 12px;
+  border-radius: 6px;
   background: white;
   color: var(--text);
   box-shadow:
@@ -225,8 +230,8 @@ onBeforeUnmount(close)
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  min-height: 40px;
-  padding: 9px 10px;
+  min-height: var(--control-height);
+  padding: 5px 8px;
   border-radius: 7px;
   cursor: pointer;
 }

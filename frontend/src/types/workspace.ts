@@ -7,6 +7,7 @@ export interface WorkspaceCreate {
 export interface Workspace {
   id: string // 空间编号，UUID 在 JSON 中是字符串
   name: string // 空间名称
+  current_role?: WorkspaceRole | null
   owner_id: string // 所有者的用户编号
   status: 'active' | 'archived' // 启用或归档
   created_at: string // 创建时间，接口返回日期字符串

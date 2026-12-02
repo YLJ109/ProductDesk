@@ -7,15 +7,20 @@ dependencies = [
     "argon2-cffi>=25.1.0",
     "celery-types>=0.26.0",
     "celery[redis]>=5.7.0",
+    "cryptography>=51.0.0",
     "email-validator>=2.4.0",
     "fastapi>=0.165.0",
     "httpx>=0.29.0",
+    "langchain==1.5.2",
     "langchain-core>=1.8.5",
     "langchain-milvus>=0.4.0",
     "langchain-openai>=1.8.5",
     "langchain-text-splitters>=1.2.0",
+    "langgraph==1.2.24",
+    "langgraph-checkpoint-postgres==3.2.1",
     "mineru-open-sdk>=0.2.5",
     "pillow>=13.0.0",
+    "psycopg-pool==3.3.3",
     "psycopg[binary]>=3.3.9",
     "pydantic>=2.14.4",
     "pydantic-settings>=2.16.3",
@@ -28,12 +33,74 @@ dependencies = [
 
 [dependency-groups]
 dev = [
+    "playwright>=1.65.3",
+    "pytest>=9.2.0",
     "ruff>=0.17.6",
 ]
 
 [tool.ruff]
 line-length = 120
 target-version = "py312"
+
+[tool.pytest.ini_options]
+testpaths = [
+    "scripts/check_product_search.py",
+    "scripts/check_product_tools.py",
+    "tests/check_p1_p4_repairs.py",
+    "tests/check_parse_heartbeat.py",
+    "tests/check_parse_expiry.py",
+    "tests/check_parse_expiry_scan.py",
+    "tests/check_parse_expiry_schedule.py",
+    "tests/check_parse_redispatch.py",
+    "tests/check_document_list_service.py",
+    "tests/check_document_preview_service.py",
+    "tests/check_document_versions_service.py",
+    "tests/check_parse_runner.py",
+    "tests/check_text_parser.py",
+    "tests/check_read_parsed_content.py",
+    "scripts/check_index_runner.py",
+    "scripts/check_document_recovery.py",
+    "scripts/check_rag_answer.py",
+    "scripts/check_answer_history.py",
+    "scripts/check_query_rewrite.py",
+    "scripts/check_knowledge_answer.py",
+    "scripts/check_knowledge_answer_api.py",
+    "scripts/check_knowledge_stream.py",
+    "scripts/check_knowledge_search_api.py",
+    "scripts/check_knowledge_tools.py",
+    "scripts/check_agent_sources.py",
+    "scripts/check_ticket_draft.py",
+    "scripts/check_ticket_draft_service.py",
+    "scripts/check_ticket_confirmation.py",
+    "scripts/check_ticket_api.py",
+    "scripts/check_conversation_service.py",
+    "scripts/check_conversation_turn.py",
+    "scripts/check_conversation_finish.py",
+    "scripts/check_conversation_history.py",
+    "scripts/check_conversation_recovery.py",
+    "scripts/check_history_drafts.py",
+    "scripts/check_history_sources.py",
+    "tests/unit",
+    "scripts/check_agent_approval.py",
+    "scripts/check_agent_approval_api.py",
+    "scripts/check_message_approval.py",
+    "scripts/check_conversation_api.py",
+    "scripts/check_conversation_stream.py",
+    "scripts/check_agent_maintenance.py",
+    "scripts/check_management_api.py",
+    "scripts/check_refactor_boundaries.py",
+    "scripts/check_health.py",
+    "scripts/check_model_usage.py",
+    "scripts/check_prompt_catalog.py",
+    "scripts/check_workspace_audit.py",
+    "scripts/check_agent_business_graph.py",
+    "scripts/check_agent_model_budget.py",
+    "scripts/check_agent_stream.py",
+    "scripts/check_agent_entrypoints.py",
+]
+python_files = ["test_*.py", "check_*.py"]
+addopts = "--strict-markers --strict-config -ra"
+markers = ["integration: 需要显式指定 --integration 的真实 PostgreSQL/Redis 检查"]
 
 [tool.ruff.lint]
 select = ["E4", "E7", "E9", "F", "I"]

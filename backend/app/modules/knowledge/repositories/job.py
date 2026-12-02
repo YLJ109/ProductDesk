@@ -185,14 +185,46 @@ def get_parse_job_by_version(session: Session, *, workspace_id: UUID, version_id
     return session.scalar(statement)  # 不存在时返回 None
 
 
-def reserve_parse_job_dispatch(session: Session, *, workspace_id: UUID, job_id: UUID, cutoff: datetime) -> bool:
+def reserve_parse_job_dispatch(
+    session: Session, *, workspace_id: UUID, job_id: UUID, cutoff: datetime, job_type: str = "parse_document"
+) -> bool:
     """原子取得本轮补投机会，发送失败也在下一等待窗口重试。"""
     statement = update(Job).where(
-        Job.id == job_id, Job.workspace_id == workspace_id, Job.type == "parse_document",
-        Job.status == "queued", Job.updated_at <= cutoff,
+        Job.id == job_id,
+        Job.workspace_id == workspace_id,
+        Job.type == job_type,
+        Job.status == "queued",
+        Job.updated_at <= cutoff,
     )
     statement = statement.values(updated_at=func.now()).returning(Job.id)
     return session.scalar(statement) is not None
+
+
+def list_index_jobs(session: Session, *, cutoff: datetime, status: str, limit: int = 100) -> list[Job]:
+    """查询待补投或已超时的索引任务，排除删除文档与已停用空间。"""
+    if cutoff.utcoffset() is None or status not in ("queued", "running") or not 1 <= limit <= 500:
+        raise ValueError("索引扫描参数无效")
+    statement = select(Job).join(DocumentVersion, DocumentVersion.id == Job.document_version_id)
+    statement = statement.join(Document, Document.id == DocumentVersion.document_id)
+    statement = statement.join(Workspace, Workspace.id == Job.workspace_id)
+    last_seen = Job.updated_at if status == "queued" else func.coalesce(Job.heartbeat_at, Job.updated_at)
+    version_state = (
+        DocumentVersion.status == "parsing"
+        if status == "queued"
+        else DocumentVersion.status.in_(["chunking", "embedding"])
+    )
+    statement = statement.where(
+        Job.type == "index_document",
+        Job.status == status,
+        last_seen <= cutoff,
+        Document.workspace_id == Job.workspace_id,
+        Document.deleted_at.is_(None),
+        Workspace.status == "active",
+        DocumentVersion.parsed_object_key.is_not(None),
+        version_state,
+    )
+    return list(session.scalars(statement.order_by(last_seen.asc(), Job.id.asc()).limit(limit)))
+
 
 def create_index_job(session: Session, *, workspace_id: UUID, document_version_id: UUID) -> Job:
     """创建索引任务，事务由调用方提交。"""
@@ -201,17 +233,14 @@ def create_index_job(session: Session, *, workspace_id: UUID, document_version_i
     session.flush()
     return job
 
+
 def _claim_job(session: Session, *, workspace_id: UUID, job_id: UUID, job_type: str) -> Job | None:
     """领取指定类型的排队任务，事务由调用方提交。"""
     statement = update(Job).where(
-        Job.id == job_id,
-        Job.workspace_id == workspace_id,
-        Job.type == job_type,
-        Job.status == "queued",
+        Job.id == job_id, Job.workspace_id == workspace_id, Job.type == job_type, Job.status == "queued"
     )
     statement = statement.values(
-        status="running", attempt=Job.attempt + 1, progress=0,
-        error_code=None, heartbeat_at=func.now(),
+        status="running", attempt=Job.attempt + 1, progress=0, error_code=None, heartbeat_at=func.now()
     )
     job = session.scalar(statement.returning(Job))
     logger.debug("job claim job_id=%s type=%s matched=%s transaction=pending", job_id, job_type, job is not None)
@@ -227,6 +256,7 @@ def claim_index_job(session: Session, *, workspace_id: UUID, job_id: UUID) -> Jo
     """领取索引任务。"""
     return _claim_job(session, workspace_id=workspace_id, job_id=job_id, job_type="index_document")
 
+
 def lock_running_index_job(session: Session, *, workspace_id: UUID, job_id: UUID, attempt: int) -> Job | None:
     """锁定当前执行轮次，避免任务状态在保存期间改变。"""
     statement = select(Job).where(
@@ -238,9 +268,8 @@ def lock_running_index_job(session: Session, *, workspace_id: UUID, job_id: UUID
     )
     return session.scalar(statement.with_for_update().execution_options(populate_existing=True))
 
-def requeue_failed_index_job(
-    session: Session, *, workspace_id: UUID, job_id: UUID, attempt: int,
-) -> Job | None:
+
+def requeue_failed_index_job(session: Session, *, workspace_id: UUID, job_id: UUID, attempt: int) -> Job | None:
     """将指定失败轮次重新排队，不提交事务。"""
     statement = update(Job).where(
         Job.id == job_id,
@@ -249,9 +278,7 @@ def requeue_failed_index_job(
         Job.status == "failed",
         Job.attempt == attempt,
     )
-    statement = statement.values(
-        status="queued", progress=0, error_code=None, heartbeat_at=None,
-    )
+    statement = statement.values(status="queued", progress=0, error_code=None, heartbeat_at=None)
     statement = statement.returning(Job).execution_options(populate_existing=True)
     return session.scalar(statement)
 
@@ -259,20 +286,23 @@ def requeue_failed_index_job(
 def get_queued_index_job_id(session: Session, *, workspace_id: UUID, parse_job_id: UUID) -> UUID | None:
     """查询已成功解析任务对应的待投递索引任务。"""
     version_ids = select(Job.document_version_id).where(
-        Job.id == parse_job_id, Job.workspace_id == workspace_id,
-        Job.type == "parse_document", Job.status == "succeeded",
+        Job.id == parse_job_id,
+        Job.workspace_id == workspace_id,
+        Job.type == "parse_document",
+        Job.status == "succeeded",
     )
     statement = select(Job.id).where(
-        Job.workspace_id == workspace_id, Job.document_version_id.in_(version_ids),
-        Job.type == "index_document", Job.status == "queued",
+        Job.workspace_id == workspace_id,
+        Job.document_version_id.in_(version_ids),
+        Job.type == "index_document",
+        Job.status == "queued",
     )
     return session.scalar(statement)
+
 
 def get_index_job_by_version(session: Session, *, workspace_id: UUID, version_id: UUID) -> Job | None:
     """查询指定版本的索引任务。"""
     statement = select(Job).where(
-        Job.workspace_id == workspace_id,
-        Job.document_version_id == version_id,
-        Job.type == "index_document",
+        Job.workspace_id == workspace_id, Job.document_version_id == version_id, Job.type == "index_document"
     )
     return session.scalar(statement)

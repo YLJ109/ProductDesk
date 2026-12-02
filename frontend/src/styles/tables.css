@@ -1,6 +1,6 @@
 /* 列表容器占满剩余高度，只有数据区滚动。 */
 :root {
-  --table-heading: #f7f9fc;
+  --table-heading: var(--surface-hover);
   --table-hover: #f3f7ff;
   --scrollbar-thumb: #b5c5df;
   --scrollbar-hover: #7e9aca;
@@ -35,8 +35,8 @@
   flex: 1;
   min-width: 0;
   min-height: 0;
-  border: 1px solid var(--border);
-  border-radius: 12px;
+  border: 0;
+  border-radius: 0;
   background: var(--surface);
   overflow: hidden;
 }
@@ -48,7 +48,7 @@
   scrollbar-gutter: stable;
 }
 .table-scroll:focus-visible {
-  outline: 2px solid #93b4ee;
+  outline: 2px solid var(--focus-ring);
   outline-offset: -2px;
 }
 .data-panel table {
@@ -60,7 +60,7 @@
 }
 .data-panel th,
 .data-panel td {
-  padding: 16px 20px;
+  padding: 9px 14px;
   border: 0;
   border-bottom: 1px solid var(--border);
   overflow-wrap: anywhere;
@@ -86,7 +86,7 @@
   align-items: center;
   flex-wrap: wrap;
   gap: 12px;
-  padding: 14px 20px;
+  padding: 9px 14px;
   border-top: 1px solid var(--border);
   background: var(--surface);
   color: var(--muted);
@@ -104,7 +104,7 @@
 @media (max-width: 640px) {
   .data-panel th,
   .data-panel td {
-    padding: 12px 16px;
+    padding: 9px 14px;
   }
   .data-panel > .pagination {
     justify-content: center;
@@ -122,4 +122,198 @@
   .data-panel {
     min-height: 220px;
   }
+}
+
+/* 所有列表页共用高度链，工具栏不参与滚动。 */
+.products-page,
+.knowledge-page,
+.documents-page,
+.management-page,
+.tickets-page {
+  display: flex;
+  flex-direction: column;
+  gap: var(--section-gap);
+  width: 100%;
+  min-width: 0;
+  min-height: 0;
+}
+.management-content,
+.management-content > .members-panel {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+}
+.admin-toolbar {
+  margin-bottom: 0;
+  flex-shrink: 0;
+}
+.data-panel > .pagination {
+  margin-top: auto;
+}
+.data-panel td:last-child button {
+  white-space: nowrap;
+}
+@media (max-width: 640px) {
+  .products-page,
+  .knowledge-page,
+  .documents-page,
+  .management-page,
+  .tickets-page {
+    gap: var(--section-gap);
+  }
+  .data-panel {
+    border-radius: var(--radius-card);
+    border-color: var(--border);
+  }
+  .data-panel table {
+    min-width: 0;
+    display: block;
+  }
+  .data-panel thead {
+    display: none;
+  }
+  .data-panel tbody {
+    display: block;
+  }
+  .data-panel tbody tr {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 10px 16px;
+    padding: 16px;
+    border-bottom: 1px solid var(--border);
+  }
+  .data-panel td {
+    display: block;
+    border: 0;
+    padding: 0;
+    min-width: 0;
+    font-size: 14px;
+  }
+  .data-panel td::before {
+    content: attr(data-label);
+    display: block;
+    color: var(--muted);
+    font-size: 12px;
+    margin-bottom: 4px;
+  }
+  .data-panel td:first-child {
+    grid-column: 1 / -1;
+    font-size: 16px;
+    font-weight: 600;
+  }
+  .data-panel td:first-child::before,
+  .data-panel td:last-child::before {
+    display: none;
+  }
+  .data-panel td:last-child {
+    grid-column: 1 / -1;
+  }
+  .data-panel td.table-empty {
+    padding: 48px 8px;
+  }
+  .data-panel .row-actions {
+    justify-content: flex-end;
+    flex-wrap: wrap;
+  }
+  .data-panel > .pagination {
+    flex-wrap: nowrap;
+    gap: 8px;
+    padding: 12px;
+    font-size: 12px;
+  }
+  .data-panel > .pagination button {
+    padding-inline: 12px;
+  }
+}
+
+/* 成员与邀请复用同一种身份单元格。 */
+.table-identity {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+.table-identity-icon {
+  display: grid;
+  place-items: center;
+  flex: 0 0 30px;
+  height: 30px;
+  border-radius: 6px;
+  background: var(--primary-soft);
+  color: var(--primary);
+}
+.table-identity-icon svg {
+  width: 16px;
+  height: 16px;
+}
+.table-identity-content {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+
+/* 操作列统一靠右；内容保持表格语义，不把 td 改成 flex。 */
+.table-actions-heading,
+td[data-label='操作'] {
+  text-align: right;
+  white-space: nowrap;
+}
+td[data-label='操作'] .row-actions {
+  justify-content: flex-end;
+}
+td[data-label='操作'] > button + button,
+td[data-label='操作'] > button + .resource-actions {
+  margin-left: 8px;
+}
+
+/* 管理列表统一名称、元信息和空态层次。 */
+.table-name {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  color: var(--text);
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+a.table-name:visited {
+  color: var(--text);
+}
+a.table-name:hover {
+  color: var(--primary);
+}
+.table-name svg {
+  width: 18px;
+  height: 18px;
+  color: var(--muted);
+  flex: none;
+}
+.table-meta {
+  color: var(--muted);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+.data-panel > .state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  padding: 40px 20px;
+  color: var(--muted);
+  text-align: center;
+}
+.data-panel > .state p {
+  margin: 0;
+}
+.data-panel > .state.error,
+.data-panel > [role='alert'] {
+  color: var(--danger);
+}
+.badge.managers {
+  color: var(--muted);
+  background: var(--surface-hover);
 }

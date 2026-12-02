@@ -7,6 +7,13 @@ from redis.exceptions import RedisError
 from app.common.exceptions.base import BusinessError
 from app.core.config import get_settings
 from app.integrations.exceptions import FileStorageError, MailDeliveryError
+from app.modules.agent.exceptions import (
+    AgentError,
+    AgentLimitError,
+    AgentRunConflictError,
+    AgentRunNotFoundError,
+    AgentUnavailableError,
+)
 from app.modules.auth.exceptions import (
     AccountUnavailableError,
     HumanChallengeInvalidError,
@@ -20,6 +27,7 @@ from app.modules.auth.exceptions import (
     PasswordSetupNotAllowedError,
     PasswordSetupTicketError,
 )
+from app.modules.conversations.exceptions import ConversationNotFoundError
 from app.modules.knowledge.exceptions import (
     DocumentNotFoundError,
     DocumentPreviewNotReadyError,
@@ -30,6 +38,7 @@ from app.modules.knowledge.exceptions import (
     UploadValidationError,
 )
 from app.modules.products.exceptions import ProductNotFoundError, ProductSkuConflictError, ProductVersionConflictError
+from app.modules.tickets.exceptions import TicketDraftConflictError, TicketDraftNotFoundError
 from app.modules.workspaces.exceptions import (
     InvitationEmailMismatchError,
     InvitationInvalidError,
@@ -71,31 +80,33 @@ def authentication_error(request: Request, exc: Exception) -> JSONResponse:
         ),
     }
     overrides = {
-        "invite_workspace_member": {
+        "invitation": {
             MailDeliveryError: (503, "邀请已保存，但邮件投递未能确认，请先检查收件箱或垃圾邮件，再决定是否重新邀请", {})
         },
-        "create_human_challenge": {RedisError: (503, "验证服务暂时不可用，请稍后重试", {})},
-        "verify_human_challenge": {RedisError: (503, "验证服务暂时不可用，请稍后重试", {})},
-        "request_login_code": {
-            RedisError: (status.HTTP_503_SERVICE_UNAVAILABLE, "验证码服务暂时不可用，请稍后重试", {})
-        },
-        "login_with_code": {RedisError: (503, "登录服务暂时不可用，请重新获取验证码后重试", {})},
-        "setup_password": {
+        "human/challenge": {RedisError: (503, "验证服务暂时不可用，请稍后重试", {})},
+        "human/verify": {RedisError: (503, "验证服务暂时不可用，请稍后重试", {})},
+        "code": {RedisError: (status.HTTP_503_SERVICE_UNAVAILABLE, "验证码服务暂时不可用，请稍后重试", {})},
+        "login/code": {RedisError: (503, "登录服务暂时不可用，请重新获取验证码后重试", {})},
+        "password/setup": {
             RedisError: (503, "登录服务暂时不可用，请重新获取验证码后重试", {}),
             AccountUnavailableError: (403, "账号当前状态不允许此操作，请重新登录", {}),
         },
-        "logout": {RedisError: (503, "退出失败，请稍后重试", {})},
-        "login_with_password": {AccountUnavailableError: (401, "邮箱或密码错误", {})},
-        "request_password_reset_code": {RedisError: (503, "验证码服务暂时不可用，请稍后重试", {})},
-        "reset_password": {
+        "session": {RedisError: (503, "退出失败，请稍后重试", {})},
+        "login/password": {AccountUnavailableError: (401, "邮箱或密码错误", {})},
+        "password/reset/code": {RedisError: (503, "验证码服务暂时不可用，请稍后重试", {})},
+        "password/reset": {
             RedisError: (503, "未能确认重置结果，请尝试使用新密码登录；如失败，请重新获取验证码", {}),
             LoginCodeInvalidError: (400, "重置验证码错误或已失效，请重新获取", {}),
             AccountUnavailableError: (403, "账号当前无法重置密码", {}),
         },
-        "get_csrf_token": {LoginRequiredError: (401, "登录状态无效,请重新登录", {})},
+        "csrf": {LoginRequiredError: (401, "登录状态无效,请重新登录", {})},
     }
-    route = request.scope.get("route")
-    rules.update(overrides.get(getattr(route, "name", ""), {}))
+    # 响应语义绑定公开 HTTP 操作，不依赖 Python 函数名称。
+    path = request.url.path.rstrip("/")
+    context = path.split("/auth/", 1)[1] if "/auth/" in path else ""
+    if request.method == "POST" and path.endswith("/members"):
+        context = "invitation"
+    rules.update(overrides.get(context, {}))
     exception_type = next((cls for cls in type(exc).__mro__ if cls in rules))
     status_code, detail, headers = rules[exception_type]
     return JSONResponse(
@@ -104,14 +115,13 @@ def authentication_error(request: Request, exc: Exception) -> JSONResponse:
 
 
 def product_error(request: Request, exc: BusinessError) -> JSONResponse:
-    route = request.scope.get("route")
-    endpoint = getattr(route, "name", "")
+    is_archive = request.url.path.rstrip("/").endswith("/archive")
     if isinstance(exc, ProductNotFoundError):
         code, detail = (404, "产品不存在")
     elif isinstance(exc, ProductSkuConflictError):
-        code, detail = (409, "产品 SKU 已存在" if endpoint == "create_product" else "产品编号已存在")
+        code, detail = (409, "产品 SKU 已存在" if request.method == "POST" and not is_archive else "产品编号已存在")
     else:
-        code, detail = (409, str(exc) if endpoint == "archive_product" else "产品已被修改，请刷新后重新编辑")
+        code, detail = (409, str(exc) if is_archive else "产品已被修改，请刷新后重新编辑")
     return JSONResponse(status_code=code, content={"detail": detail})
 
 
@@ -156,6 +166,12 @@ def register_exception_handlers(app: FastAPI) -> None:
         app.add_exception_handler(exception, document_error)
     app.add_exception_handler(JobNotFoundError, job_error)
     app.add_exception_handler(JobRetryConflictError, job_retry_error)
+    app.add_exception_handler(AgentError, agent_error)
+    app.add_exception_handler(AgentRunNotFoundError, agent_run_error)
+    app.add_exception_handler(AgentRunConflictError, agent_run_error)
+    app.add_exception_handler(ConversationNotFoundError, conversation_error)
+    app.add_exception_handler(TicketDraftNotFoundError, ticket_draft_error)
+    app.add_exception_handler(TicketDraftConflictError, ticket_draft_error)
 
 
 def workspace_error(request: Request, exc: BusinessError) -> JSONResponse:
@@ -228,3 +244,41 @@ def job_error(request: Request, exc: JobNotFoundError) -> JSONResponse:
 def job_retry_error(request: Request, exc: JobRetryConflictError) -> JSONResponse:
     """将重试状态冲突转换为禁止缓存的 409。"""
     return JSONResponse(status_code=409, content={"detail": str(exc)}, headers={"Cache-Control": "no-store"})
+
+
+def agent_error(request: Request, exc: AgentError) -> JSONResponse:
+    """将 Agent 异常转换为安全的错误响应。"""
+    if isinstance(exc, AgentUnavailableError):
+        code = 503
+    elif isinstance(exc, AgentLimitError):
+        code = 422
+    else:
+        code = 502
+
+    return JSONResponse(status_code=code, content={"detail": str(exc)}, headers={"Cache-Control": "no-store"})
+
+
+def conversation_error(request: Request, exc: ConversationNotFoundError) -> JSONResponse:
+    """不存在和无权访问使用相同提示，避免泄露他人的对话信息。"""
+    return JSONResponse(
+        status_code=404, content={"detail": "对话不存在或不可访问"}, headers={"Cache-Control": "no-store"}
+    )
+
+
+def ticket_draft_error(request: Request, exc: BusinessError) -> JSONResponse:
+    """草稿不可访问返回 404；过期、版本或状态冲突返回 409。"""
+    if isinstance(exc, TicketDraftNotFoundError):
+        code = 404
+        detail = "草稿不存在或不可访问"
+    else:
+        code = 409
+        detail = str(exc)
+
+    return JSONResponse(status_code=code, content={"detail": detail}, headers={"Cache-Control": "no-store"})
+
+
+def agent_run_error(request: Request, exc: BusinessError) -> JSONResponse:
+    """执行不存在返回 404，状态或版本冲突返回 409。"""
+    code = 404 if isinstance(exc, AgentRunNotFoundError) else 409
+    detail = "执行不存在或不可访问" if code == 404 else str(exc)
+    return JSONResponse(status_code=code, content={"detail": detail}, headers={"Cache-Control": "no-store"})

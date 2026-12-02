@@ -27,7 +27,10 @@ def main() -> None:
     session.begin.side_effect = transaction
     job = SimpleNamespace(type="index_document", status="running", attempt=1, document_version_id=version_id)
     version = SimpleNamespace(
-        id=version_id, document_id=document_id, status="chunking", parsed_object_key="parsed/test/result.json",
+        id=version_id,
+        document_id=document_id,
+        status="chunking",
+        parsed_object_key="parsed/test/result.json",
         parser_version="mineru-vlm-v1",
     )
     document = SimpleNamespace(id=document_id, knowledge_base_id=base_id, filename="manual.pdf")

@@ -70,20 +70,44 @@ def main():
     story = [Paragraph("ProductDesk 售后服务演示规则", title)]
     story.append(Paragraph("测试产品：PD-AIR-01 空气净化器。本文全部规则均为虚构演示数据，不是实际销售承诺。", normal))
     sections = [
-        ("一、演示保修规则", "PD-AIR-01 整机演示保修期为 24 个月，自购买凭证所载日期起计算。滤芯属于耗材，不纳入整机免费保修。人为进水、擅自拆修造成的损坏，不适用本演示免费保修规则。"),
-        ("二、提交售后申请", "提交售后申请时，需要提供设备序列号、购买凭证、故障描述以及故障照片。演示客服会在 2 个工作日内首次回复。此时间是首次响应时间，不是承诺完成维修的时间。"),
-        ("三、寄修与备份", "寄修前断开电源，取出水箱等可能漏液的附件（如有），妥善包装，并保留寄件单号。售后人员确认故障后提供处理方案。演示规则不要求客户提供账号密码或验证码。"),
-        ("四、资料边界", "E02 故障处理和滤网复位步骤见同一知识库中的《ProductDesk 设备常见问题》。本文未规定退款到账天数、备用机政策或真实客服电话；资料没有说明的问题应回答信息不足。"),
+        (
+            "一、演示保修规则",
+            "PD-AIR-01 整机演示保修期为 24 个月，自购买凭证所载日期起计算。滤芯属于耗材，不纳入整机免费保修。人为进水、擅自拆修造成的损坏，不适用本演示免费保修规则。",
+        ),
+        (
+            "二、提交售后申请",
+            "提交售后申请时，需要提供设备序列号、购买凭证、故障描述以及故障照片。演示客服会在 2 个工作日内首次回复。此时间是首次响应时间，不是承诺完成维修的时间。",
+        ),
+        (
+            "三、寄修与备份",
+            "寄修前断开电源，取出水箱等可能漏液的附件（如有），妥善包装，并保留寄件单号。售后人员确认故障后提供处理方案。演示规则不要求客户提供账号密码或验证码。",
+        ),
+        (
+            "四、资料边界",
+            "E02 故障处理和滤网复位步骤见同一知识库中的《ProductDesk 设备常见问题》。本文未规定退款到账天数、备用机政策或真实客服电话；资料没有说明的问题应回答信息不足。",
+        ),
     ]
     for name, content in sections:
         story.extend([Paragraph(name, heading), Paragraph(content, normal), Spacer(1, 3 * mm)])
-    rows = [[Paragraph(a, normal), Paragraph(b, normal)] for a, b in [
-        ("项目", "演示规定"), ("整机保修", "24 个月"), ("首次响应", "2 个工作日"), ("耗材滤芯", "不纳入整机免费保修"),
-    ]]
+    rows = [
+        [Paragraph(a, normal), Paragraph(b, normal)]
+        for a, b in [
+            ("项目", "演示规定"),
+            ("整机保修", "24 个月"),
+            ("首次响应", "2 个工作日"),
+            ("耗材滤芯", "不纳入整机免费保修"),
+        ]
+    ]
     table = Table(rows, colWidths=[50 * mm, 110 * mm])
-    table.setStyle(TableStyle([("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#edf3ff")),
-                              ("GRID", (0, 0), (-1, -1), 0.5, colors.HexColor("#d7e0ef")),
-                              ("VALIGN", (0, 0), (-1, -1), "TOP")]))
+    table.setStyle(
+        TableStyle(
+            [
+                ("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#edf3ff")),
+                ("GRID", (0, 0), (-1, -1), 0.5, colors.HexColor("#d7e0ef")),
+                ("VALIGN", (0, 0), (-1, -1), "TOP"),
+            ]
+        )
+    )
     story.append(table)
     path = OUTPUT / "ProductDesk-售后服务演示规则.pdf"
     SimpleDocTemplate(str(path), pagesize=(210 * mm, 297 * mm), topMargin=18 * mm, bottomMargin=18 * mm).build(story)
@@ -94,9 +118,21 @@ def main():
             page.get_pixmap(matrix=fitz.Matrix(1.5, 1.5)).save(OUTPUT / f"pdf-page-{index + 1}.png")
         print(f"PDF 已生成并提取校验：{len(pdf)} 页")
     cases = [
-        {"file": "ProductDesk-文档入库指南.md", "question": "ProductDesk 文档什么时候才能参与问答？", "expected": ["published", "生效"]},
-        {"file": "ProductDesk-设备常见问题.txt", "question": "PD-AIR-01 的 E02 是什么意思，应该怎么处理？", "expected": ["仓盖", "电源"]},
-        {"file": "ProductDesk-售后服务演示规则.pdf", "question": "演示规则中 PD-AIR-01 整机保修多久，售后首次回复要多久？", "expected": ["24", "2"]},
+        {
+            "file": "ProductDesk-文档入库指南.md",
+            "question": "ProductDesk 文档什么时候才能参与问答？",
+            "expected": ["published", "生效"],
+        },
+        {
+            "file": "ProductDesk-设备常见问题.txt",
+            "question": "PD-AIR-01 的 E02 是什么意思，应该怎么处理？",
+            "expected": ["仓盖", "电源"],
+        },
+        {
+            "file": "ProductDesk-售后服务演示规则.pdf",
+            "question": "演示规则中 PD-AIR-01 整机保修多久，售后首次回复要多久？",
+            "expected": ["24", "2"],
+        },
     ]
     (OUTPUT / "cases.json").write_text(json.dumps(cases, ensure_ascii=False, indent=2), encoding="utf-8")
     print(f"生成目录：{OUTPUT}")

@@ -97,7 +97,7 @@ onBeforeUnmount(() => {
         {{ productError }}
         <button type="button" :disabled="saving || loading" @click="loadProducts(productPage)">重试</button>
       </div>
-      <div v-if="productTotal > 20" class="actions">
+      <div v-if="productTotal > 20" class="dialog-actions">
         <button type="button" :disabled="saving || loading || productPage === 1" @click="loadProducts(productPage - 1)">
           上一批产品
         </button>
@@ -111,49 +111,10 @@ onBeforeUnmount(() => {
         </button>
       </div>
       <p v-if="error" class="error" role="alert">{{ error }}</p>
-      <div class="actions">
+      <div class="dialog-actions">
         <button type="button" :disabled="saving" @click="emit('close')">取消</button>
         <button class="primary" :disabled="saving || loading || !file">{{ saving ? '正在上传…' : '上传' }}</button>
       </div>
     </form>
   </AppDialog>
 </template>
-
-<style scoped>
-.upload-form {
-  display: grid;
-  gap: 14px;
-}
-label {
-  font-weight: 600;
-}
-input,
-:deep(.app-select) {
-  width: 100%;
-  min-width: 0;
-  padding: 10px;
-  border: 1px solid #d5dce8;
-  border-radius: 8px;
-  font: inherit;
-  background: white;
-}
-p {
-  margin: 0;
-  overflow-wrap: anywhere;
-}
-.actions {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: flex-end;
-  gap: 12px;
-}
-.primary {
-  background: #2459c4;
-  color: white;
-  border-color: #2459c4;
-}
-.error {
-  color: #b91c1c;
-}
-</style>

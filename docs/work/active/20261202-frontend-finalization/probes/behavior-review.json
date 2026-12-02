@@ -1,0 +1,16 @@
+{
+  "findings": [
+    {
+      "status": "reconciled",
+      "probe": "behavior-review",
+      "location": "backend/scripts/check_agent_draft_live.py:212",
+      "evidence": "check_agent_draft_live.py:211-225 新增 recorder.finish、Path.mkdir、write_text；数据库清理位于其后的 SessionLocal/事务块。可达输入为使用 --run --confirm 保存并确认测试草稿后，test-artifacts/model-stability 目录不可写或磁盘耗尽；Path.mkdir/write_text 抛 OSError，Python 顺序执行语义使后面的清理块不再执行。现有联合过滤只清理本次记录的边界正确，本 finding 仅针对新增诊断步骤阻断清理的局部后果。静态推演，未运行故障注入。",
+      "summary": "诊断报告写入失败会跳过测试数据清理\n新增 finally 先创建报告目录并写 JSON，随后才清理本次草稿和确认工单。磁盘满或输出目录不可写时，文件异常提前退出 finally，留下已保存的测试记录。建议将报告写入包在 try 中，并把现有精确数据库清理放入其 finally。",
+      "id": "behavior-review-1",
+      "severity": "medium",
+      "reconciled_by": "已只读复核 check_agent_draft_live.py:219-253：报告 mkdir/组装/write_text 放入 try，现有数据库精确清理进入其 finally；报告写入抛错仍执行清理，保留异常关联工单的断言未变。新增 prompt_version 为固定版本字符串，tool_names 只追加预定义四个工具名，不包含工具实参或业务正文。未运行磁盘故障注入；依据更新后 Python 异常控制流排除原跳过清理路径。"
+    }
+  ],
+  "probe": "behavior-review",
+  "status": "passed"
+}

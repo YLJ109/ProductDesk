@@ -23,7 +23,9 @@ def list_knowledge_bases(
 ) -> list[KnowledgeBase]:
     """按工作空间和可见范围查询知识库。"""
 
-    statement = select(KnowledgeBase).where(KnowledgeBase.workspace_id == workspace_id)
+    statement = select(KnowledgeBase).where(
+        KnowledgeBase.workspace_id == workspace_id, KnowledgeBase.deleted_at.is_(None)
+    )
 
     if not include_managers_only:
         statement = statement.where(KnowledgeBase.visibility == "workspace")
@@ -38,7 +40,8 @@ def get_knowledge_base(session: Session, *, workspace_id: UUID, knowledge_base_i
 
     statement = select(KnowledgeBase).where(
         KnowledgeBase.workspace_id == workspace_id,  # 必须属于当前空间
-        KnowledgeBase.id == knowledge_base_id,  # 必须是指定的知识库
+        KnowledgeBase.id == knowledge_base_id,
+        KnowledgeBase.deleted_at.is_(None),  # 必须是指定的知识库
     )
 
     return session.scalar(statement)  # 找到返回对象，找不到返回 None

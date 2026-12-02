@@ -1,0 +1,92 @@
+name: Engineering checks
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  quality:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v7
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: npm install --global pnpm@10.11.0
+      - run: uv sync --locked --dev
+        working-directory: backend
+      - run: pnpm install --frozen-lockfile
+        working-directory: frontend
+      - run: uv run python -X utf8 -m scripts.check_code_quality
+        working-directory: backend
+      - run: uv run playwright install --with-deps chromium
+        working-directory: backend
+      - name: Browser regression with simulated API
+        env:
+          TEST_BASE_URL: http://127.0.0.1:5173
+          TEST_BROWSER_CHANNEL: ''
+        run: |
+          pnpm --dir frontend exec vite --host 127.0.0.1 --port 5173 > /tmp/productdesk-vite.log 2>&1 &
+          VITE_PID=$!
+          trap 'kill "$VITE_PID"' EXIT
+          for attempt in $(seq 1 30); do
+            curl --fail --silent http://127.0.0.1:5173/ > /dev/null && break
+            sleep 1
+          done
+          cd backend
+          uv run python -X utf8 -m scripts.check_frontend_states_ui
+  integration:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: productdesk
+          POSTGRES_PASSWORD: ci-only-password
+          POSTGRES_DB: productdesk_ci
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U productdesk -d productdesk_ci"
+          --health-interval 5s --health-timeout 3s --health-retries 20
+      redis:
+        image: redis:8.2.3-alpine
+        ports: ['6379:6379']
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 5s --health-timeout 3s --health-retries 20
+    env:
+      DB_HOST: 127.0.0.1
+      DB_PORT: '5432'
+      DB_NAME: productdesk_ci
+      DB_USER: productdesk
+      DB_PASSWORD: ci-only-password
+      REDIS_HOST: 127.0.0.1
+      REDIS_PORT: '6379'
+      CELERY_BROKER_URL: redis://127.0.0.1:6379/1
+      FRONTEND_BASE_URL: http://localhost:5173
+      TRUSTED_ORIGINS: '["http://localhost:5173"]'
+      AUTH_CODE_SECRET: ci-only-secret-at-least-32-characters
+      SMTP_USER: tests@example.invalid
+      SMTP_PASSWORD: ci-placeholder-no-mail
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v7
+        with:
+          python-version: '3.12'
+      - run: uv sync --locked --dev
+        working-directory: backend
+      - run: uv run alembic upgrade head
+        working-directory: backend
+      - run: uv run alembic check
+        working-directory: backend
+      - run: uv run pytest tests/integration --integration -q
+        working-directory: backend

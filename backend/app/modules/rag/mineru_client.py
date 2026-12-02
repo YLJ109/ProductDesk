@@ -69,7 +69,4 @@ def parse_pdf(content: bytes, *, heartbeat: Callable[[], bool] | None = None) ->
     if not isinstance(text, str) or not text.strip():
         raise DocumentParseError("PDF 没有可解析的正文")
 
-    return ParsedDocument(
-        parser_version="mineru-vlm-v1",
-        blocks=[ParsedBlock(text=text)],
-    )
+    return ParsedDocument(parser_version="mineru-vlm-v1", blocks=[ParsedBlock(text=text)])

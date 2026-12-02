@@ -1,0 +1,15 @@
+**/.env
+**/.env.*
+**/.venv
+**/node_modules
+**/__pycache__
+**/.git
+**/runtime
+**/storage
+**/test-artifacts
+**/fixtures
+**/dist
+**/logs
+**/*.pyc
+.agents
+docs

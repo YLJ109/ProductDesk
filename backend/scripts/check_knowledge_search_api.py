@@ -14,7 +14,7 @@ from app.db.session import get_db
 from app.modules.auth.exceptions import LoginRequiredError
 from app.modules.auth.schemas.auth import CurrentUserResponse
 from app.modules.knowledge.api.knowledge_bases import router
-from app.modules.knowledge.services import document as service
+from app.modules.knowledge.services import retrieval as service
 
 
 class SearchApiTests(unittest.TestCase):
@@ -45,12 +45,17 @@ class SearchApiTests(unittest.TestCase):
         self.search.return_value = [hit]
         response = self.client.post(self.url, json={"query": "  如何上传？  "}, headers=self.headers)
         self.assertEqual(response.status_code, 200, response.text)
-        self.assertEqual(response.json(), [{
-            "id": str(hit.id), "version_id": str(hit.version_id), "title": "上传", "content": "选择文件上传。",
-        }])
+        self.assertEqual(
+            response.json(),
+            [{"id": str(hit.id), "version_id": str(hit.version_id), "title": "上传", "content": "选择文件上传。"}],
+        )
         self.search.assert_called_once_with(
-            self.session, workspace_id=self.workspace_id, knowledge_base_id=self.base_id,
-            user_id=self.user_id, query="如何上传？", top_k=5,
+            self.session,
+            workspace_id=self.workspace_id,
+            knowledge_base_id=self.base_id,
+            user_id=self.user_id,
+            query="如何上传？",
+            top_k=5,
         )
 
     def test_empty_result(self):
@@ -59,8 +64,14 @@ class SearchApiTests(unittest.TestCase):
         self.assertEqual(response.json(), [])
 
     def test_invalid_body(self):
-        bodies = [{}, {"query": "   "}, {"query": "x" * 2001}, {"query": "上传", "top_k": 0},
-                  {"query": "上传", "top_k": 101}, {"query": "上传", "workspace_id": str(uuid4())}]
+        bodies = [
+            {},
+            {"query": "   "},
+            {"query": "x" * 2001},
+            {"query": "上传", "top_k": 0},
+            {"query": "上传", "top_k": 101},
+            {"query": "上传", "workspace_id": str(uuid4())},
+        ]
         for body in bodies:
             with self.subTest(body=str(body)[:80]):
                 response = self.client.post(self.url, json=body, headers=self.headers)

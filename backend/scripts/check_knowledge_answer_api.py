@@ -16,7 +16,7 @@ from app.modules.auth.exceptions import LoginRequiredError
 from app.modules.auth.schemas.auth import CurrentUserResponse
 from app.modules.knowledge.api.knowledge_bases import router
 from app.modules.knowledge.exceptions import KnowledgeBaseNotFoundError
-from app.modules.knowledge.services import document as service
+from app.modules.knowledge.services import retrieval as service
 
 
 class AnswerApiTests(unittest.TestCase):
@@ -49,20 +49,36 @@ class AnswerApiTests(unittest.TestCase):
 
     def ask(self, body=None, headers=None):
         return self.client.post(
-            self.url, json=body if body is not None else {"query": " 如何上传？ "},
+            self.url,
+            json=body if body is not None else {"query": " 如何上传？ "},
             headers=self.headers if headers is None else headers,
         )
 
     def test_response_and_scope(self):
         response = self.ask()
         self.assertEqual(response.status_code, 200, response.text)
-        self.assertEqual(response.json(), {"answer": "点击上传按钮。[1]", "sources": [{
-            "number": 1, "id": str(self.parent.id), "version_id": str(self.parent.version_id),
-            "title": "上传", "content": "点击上传按钮。",
-        }]})
+        self.assertEqual(
+            response.json(),
+            {
+                "answer": "点击上传按钮。[1]",
+                "sources": [
+                    {
+                        "number": 1,
+                        "id": str(self.parent.id),
+                        "version_id": str(self.parent.version_id),
+                        "title": "上传",
+                        "content": "点击上传按钮。",
+                    }
+                ],
+            },
+        )
         self.search.assert_called_once_with(
-            self.session, workspace_id=self.workspace_id, knowledge_base_id=self.base_id,
-            user_id=self.user_id, query="如何上传？", top_k=5,
+            self.session,
+            workspace_id=self.workspace_id,
+            knowledge_base_id=self.base_id,
+            user_id=self.user_id,
+            query="如何上传？",
+            top_k=5,
         )
 
     def test_invalid_request(self):

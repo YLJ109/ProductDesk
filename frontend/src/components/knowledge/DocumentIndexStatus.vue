@@ -122,20 +122,19 @@ onBeforeUnmount(() => {
     </div>
     <p v-if="error" role="alert">{{ error }}</p>
     <p v-else-if="job?.status === 'failed'">索引失败，已解析的正文仍可预览。管理员可以重新索引。</p>
-    <p v-else-if="job?.status === 'succeeded'">此版本索引已完成；问答仅使用文档当前生效的已发布版本。</p>
     <p v-else-if="missing">旧资料可能尚未补建索引；此提示不表示索引成功。</p>
   </section>
 </template>
 
 <style scoped>
 .index-status {
-  margin-bottom: 14px;
-  padding: 12px 14px;
+  margin-bottom: 8px;
+  padding: 6px 10px;
   border: 1px solid var(--border, #e2e8f0);
   border-radius: 10px;
   background: var(--surface, #fff);
   color: var(--primary, #2459c4);
-  font-size: 14px;
+  font-size: 13px;
 }
 .index-row {
   display: flex;

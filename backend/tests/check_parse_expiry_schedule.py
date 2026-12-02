@@ -24,25 +24,35 @@ class ExpiryScheduleTests(unittest.TestCase):
 
     def test_task_uses_config(self):
         settings = SimpleNamespace(
-            parse_expiry_enabled=True, parse_heartbeat_timeout_seconds=1800, parse_expiry_batch_size=50
+            parse_expiry_enabled=True,
+            parse_heartbeat_timeout_seconds=1800,
+            parse_expiry_batch_size=50,
+            index_job_timeout_seconds=3600,
         )
         with patch.object(tasks, "get_settings", return_value=settings):
-            with patch.object(tasks, "expire_parse_jobs", return_value=(3, 2, 1, 0)) as scan:
+            with patch.object(tasks, "expire_document_jobs", return_value=(3, 2, 1, 0)) as scan:
                 tasks.expire_parse_jobs_task.run()
-                scan.assert_called_once_with(timeout_seconds=1800, limit=50)
+                self.assertEqual(scan.call_count, 2)
+                self.assertEqual(scan.call_args_list[0].kwargs, {"timeout_seconds": 1800, "limit": 50})
+                self.assertEqual(
+                    scan.call_args_list[1].kwargs, {"timeout_seconds": 3600, "limit": 50, "job_type": "index_document"}
+                )
 
     def test_disabled_task_does_nothing(self):
         with patch.object(tasks, "get_settings", return_value=SimpleNamespace(parse_expiry_enabled=False)):
-            with patch.object(tasks, "expire_parse_jobs") as scan:
+            with patch.object(tasks, "expire_document_jobs") as scan:
                 tasks.expire_parse_jobs_task.run()
                 scan.assert_not_called()
 
     def test_partial_failure_is_visible(self):
         settings = SimpleNamespace(
-            parse_expiry_enabled=True, parse_heartbeat_timeout_seconds=1800, parse_expiry_batch_size=100
+            parse_expiry_enabled=True,
+            parse_heartbeat_timeout_seconds=1800,
+            parse_expiry_batch_size=100,
+            index_job_timeout_seconds=3600,
         )
         with patch.object(tasks, "get_settings", return_value=settings):
-            with patch.object(tasks, "expire_parse_jobs", return_value=(3, 1, 1, 1)):
+            with patch.object(tasks, "expire_document_jobs", return_value=(3, 1, 1, 1)):
                 with self.assertRaises(RuntimeError):
                     tasks.expire_parse_jobs_task.run()
 

@@ -1,0 +1,29 @@
+Nextcloud 官方手册：桌面与移动同步
+来源：https://docs.nextcloud.com/server/31/user_manual/en/files/desktop_mobile_sync.html
+许可：CC BY 3.0
+快照时间：2026-12-01T13:07:01.558534+00:00
+说明：官方英文正文快照，仅移除网页导航；适用版本以来源路径为准。非本项目承诺的服务政策。
+
+Desktop and mobile synchronization
+For synchronizing files with your desktop computer, we recommend using the
+Nextcloud Sync Client
+for Windows, macOS and Linux.
+The Nextcloud Desktop Sync Client enables you to connect to your Nextcloud Server.
+You can create folders in your home directory, and keep the contents of those
+folders synced with your Nextcloud server. Simply copy a file into the directory
+and the Nextcloud desktop client does the rest. Make a change to the files on one
+computer, it will flow across the others using these desktop sync clients.
+You will always
+have your latest files with you wherever you are.
+Its usage is documented separately in the
+Nextcloud Desktop Client Manual
+.
+Mobile clients
+Visit your Personal page in your Nextcloud Web interface to find download links
+for Android and iOS mobile sync clients. Or, visit the
+Nextcloud download page
+.
+Unfortunately, 2-way-sync, a.k.a bidirectional sync, isn’t fully implemented in
+the Android client yet. See
+this issue on GitHub
+for the current feature’s status.

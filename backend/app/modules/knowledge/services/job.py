@@ -3,6 +3,7 @@ from uuid import UUID  # 编号类型
 
 from sqlalchemy.orm import Session  # 数据库会话
 
+from app.modules.knowledge.dispatch import enqueue_index_job, enqueue_parse_job
 from app.modules.knowledge.exceptions import JobNotFoundError, JobRetryConflictError
 from app.modules.knowledge.repositories import document as document_repository
 from app.modules.knowledge.repositories import job as job_repository  # 任务数据库操作
@@ -11,7 +12,6 @@ from app.modules.workspaces.services.workspace import (
     require_workspace_manager,
     require_workspace_member,  # 检查有效成员身份
 )
-from app.modules.knowledge.dispatch import enqueue_index_job, enqueue_parse_job
 
 logger = logging.getLogger(__name__)
 
@@ -89,6 +89,7 @@ def get_parse_job_for_version(session: Session, *, workspace_id: UUID, version_i
         job_id=job.id,  # 从数据库取得任务编号
         user_id=user_id,  # 交给现有业务检查成员身份和知识库权限
     )
+
 
 def get_index_job_for_version(session: Session, *, workspace_id: UUID, version_id: UUID, user_id: UUID) -> JobRead:
     """查询索引任务，复用已有访问权限检查。"""

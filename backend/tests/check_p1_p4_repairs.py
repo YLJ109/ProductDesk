@@ -58,7 +58,7 @@ class RepairTests(unittest.TestCase):
             settings.celery_queue_name + ".maintenance",
         )
         with patch.object(tasks, "get_settings", return_value=SimpleNamespace(parse_redispatch_enabled=False)):
-            with patch.object(tasks, "redispatch_parse_jobs") as send:
+            with patch.object(tasks, "redispatch_document_jobs") as send:
                 tasks.redispatch_parse_jobs_task.run()
                 send.assert_not_called()
 

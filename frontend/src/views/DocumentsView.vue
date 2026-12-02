@@ -1,11 +1,12 @@
 <script setup lang="ts">
+import ResourceActions from '../components/common/ResourceActions.vue'
 import TablePagination from '../components/common/TablePagination.vue'
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { useEventListener } from '@vueuse/core'
 import { onBeforeRouteLeave, onBeforeRouteUpdate, useRoute } from 'vue-router'
 import { isAxiosError } from 'axios'
 import { getCurrentUser } from '../api/auth'
-import { listDocuments } from '../api/documents'
+import { listDocuments, renameDocument, deleteDocument } from '../api/documents'
 import { listKnowledgeBases } from '../api/knowledgeBases'
 import { listWorkspaceMembers } from '../api/workspaces'
 import type { DocumentItem } from '../types/document'
@@ -13,7 +14,6 @@ import { requestError } from '../utils/requestError'
 import AppIcon from '../components/common/AppIcon.vue'
 import DocumentUploadDialog from '../components/knowledge/DocumentUploadDialog.vue'
 import DocumentPreviewDialog from '../components/knowledge/DocumentPreviewDialog.vue'
-import KnowledgeBaseAskDialog from '../components/knowledge/KnowledgeBaseAskDialog.vue'
 
 const route = useRoute()
 const emit = defineEmits<{ busyChange: [busy: boolean] }>()
@@ -29,7 +29,6 @@ const loading = ref(false)
 const saving = ref(false)
 const canUpload = ref(false)
 const showUpload = ref(false)
-const showAsk = ref(false)
 const previewDocument = ref<DocumentItem | null>(null)
 const error = ref('')
 let generation = 0
@@ -94,7 +93,6 @@ watch(
   [workspaceId, knowledgeBaseId],
   () => {
     showUpload.value = false
-    showAsk.value = false
     previewDocument.value = null
     page.value = 1
     void load(1)
@@ -120,7 +118,6 @@ onBeforeUnmount(() => {
         ><span aria-hidden="true">/</span><strong>{{ name || '文档' }}</strong>
       </div>
       <div class="actions">
-        <button :disabled="loading || saving || !!error" @click="showAsk = true"><AppIcon name="book" />知识库问答</button>
         <button :disabled="loading || saving" aria-label="刷新文档" @click="load()"><AppIcon name="refresh" /></button>
         <button v-if="canUpload" class="primary" :disabled="loading || saving" @click="showUpload = true">
           <AppIcon name="plus" />上传文档
@@ -141,7 +138,7 @@ onBeforeUnmount(() => {
                 <th>文件名</th>
                 <th>大小</th>
                 <th>上传时间</th>
-                <th>操作</th>
+                <th class="table-actions-heading">操作</th>
               </tr>
             </thead>
             <tbody>
@@ -149,13 +146,26 @@ onBeforeUnmount(() => {
                 <td colspan="4" class="table-empty">{{ total ? '本页暂无文档' : '暂无文档' }}</td>
               </tr>
               <tr v-for="row in rows" :key="row.id">
-                <td class="filename">
-                  <AppIcon name="book" /><span>{{ row.filename }}</span>
+                <td class="filename" data-label="文件名">
+                  <span class="table-name"
+                    ><AppIcon name="file" /><span>{{ row.display_name || row.filename }}</span></span
+                  >
                 </td>
-                <td>{{ size(row.size_bytes) }}</td>
-                <td>{{ date(row.created_at) }}</td>
-                <td>
+                <td data-label="大小">{{ size(row.size_bytes) }}</td>
+                <td data-label="上传时间">{{ date(row.created_at) }}</td>
+                <td data-label="操作">
                   <button type="button" @click="previewDocument = row"><AppIcon name="book" />预览</button>
+                  <ResourceActions
+                    inline
+                    v-if="canUpload"
+                    :label="row.display_name || row.filename"
+                    :max-length="255"
+                    :suffix="row.filename.match(/\.[^.]+$/)?.[0] || ''"
+                    :rename="(name) => renameDocument(workspaceId, knowledgeBaseId, row.id, name)"
+                    :remove="() => deleteDocument(workspaceId, knowledgeBaseId, row.id)"
+                    warning="文档将停止参与检索，正在运行的作业结果不会重新生效。"
+                    @changed="load(1)"
+                  />
                 </td>
               </tr>
             </tbody>
@@ -170,8 +180,6 @@ onBeforeUnmount(() => {
         />
       </template>
     </div>
-    <KnowledgeBaseAskDialog v-if="showAsk" :key="`${workspaceId}:${knowledgeBaseId}`"
-      :workspace-id="workspaceId" :knowledge-base-id="knowledgeBaseId" @close="showAsk = false" />
     <DocumentUploadDialog
       v-if="showUpload"
       :key="`${workspaceId}:${knowledgeBaseId}`"
@@ -195,12 +203,6 @@ onBeforeUnmount(() => {
 </template>
 
 <style scoped>
-.documents-page {
-  display: flex;
-  flex-direction: column;
-  gap: 20px;
-  min-width: 0;
-}
 .toolbar,
 .actions,
 .location {
@@ -233,41 +235,8 @@ onBeforeUnmount(() => {
   background: #eaf0fb;
   color: var(--primary);
 }
-button {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-}
-.primary {
-  background: #2459c4;
-  color: white;
-  border-color: #2459c4;
-}
 .filename {
   overflow-wrap: anywhere;
-}
-.filename span {
-  margin-left: 10px;
-}
-td:not(.filename) {
-  white-space: nowrap;
-  color: #64748b;
-  font-size: 14px;
-}
-.state {
-  display: grid;
-  justify-items: center;
-  gap: 14px;
-  margin: 0;
-  padding: 36px 20px;
-  color: #64748b;
-}
-.state p {
-  margin: 0;
-}
-.error {
-  color: #b91c1c;
 }
 @media (max-width: 640px) {
   :deep(.app-select) {

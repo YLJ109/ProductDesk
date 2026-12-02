@@ -32,9 +32,16 @@ class IndexRetryApiTests(unittest.TestCase):
         self.session = MagicMock()
         now = datetime.now(UTC)
         self.job = SimpleNamespace(
-            id=self.job_id, workspace_id=self.workspace, document_version_id=self.version,
-            type="index_document", status="failed", attempt=1, progress=0, error_code="index_failed",
-            created_at=now, updated_at=now,
+            id=self.job_id,
+            workspace_id=self.workspace,
+            document_version_id=self.version,
+            type="index_document",
+            status="failed",
+            attempt=1,
+            progress=0,
+            error_code="index_failed",
+            created_at=now,
+            updated_at=now,
         )
         app = FastAPI()
         app.include_router(router, prefix="/api/v1")
@@ -64,6 +71,7 @@ class IndexRetryApiTests(unittest.TestCase):
     def test_success_commits_before_dispatch(self):
         def dispatch(**kwargs):
             self.session.begin.return_value.__exit__.assert_called_once_with(None, None, None)
+
         self.dispatch.side_effect = dispatch
         response = self.post()
         self.assertEqual(response.status_code, 202, response.text)
@@ -98,7 +106,11 @@ class IndexRetryApiTests(unittest.TestCase):
         self.dispatch.assert_not_called()
 
     def test_wrong_state_or_type(self):
-        for kind, state in (("parse_document", "failed"), ("index_document", "running"), ("index_document", "succeeded")):
+        for kind, state in (
+            ("parse_document", "failed"),
+            ("index_document", "running"),
+            ("index_document", "succeeded"),
+        ):
             self.job.type, self.job.status = kind, state
             self.assertEqual(self.post().status_code, 409)
         self.dispatch.assert_not_called()

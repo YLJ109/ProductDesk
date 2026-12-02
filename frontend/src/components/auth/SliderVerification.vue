@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import AppDialog from '../common/AppDialog.vue'
 import AuthIcon from '../common/AppIcon.vue'
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { isAxiosError, isCancel } from 'axios'
@@ -7,7 +8,6 @@ import type { HumanChallenge, HumanVerifyResponse } from '../../types/humanVerif
 
 const props = defineProps<{ email: string }>()
 const emit = defineEmits<{ verified: [result: HumanVerifyResponse]; close: [] }>()
-const dialog = ref<HTMLDialogElement | null>(null)
 const track = ref<HTMLDivElement | null>(null)
 const thumb = ref<HTMLButtonElement | null>(null)
 const challenge = ref<HumanChallenge | null>(null)
@@ -160,7 +160,6 @@ function keyDown(event: KeyboardEvent): void {
 }
 
 onMounted(() => {
-  dialog.value?.showModal()
   observer = new ResizeObserver(() => {
     if (!track.value || !thumb.value) return
     const nextTravel = Math.max(1, track.value.clientWidth - thumb.value.offsetWidth - 8)
@@ -177,133 +176,79 @@ onBeforeUnmount(() => {
   disposed = true
   activeRequest?.abort()
   observer?.disconnect()
-  dialog.value?.close()
 })
 </script>
 
 <template>
-  <Teleport to="body">
-    <dialog ref="dialog" class="verification-dialog" aria-labelledby="verification-title" @cancel.prevent="close">
-      <header class="dialog-header">
-        <h2 id="verification-title">安全验证</h2>
-        <div class="dialog-actions">
-          <button
-            class="close-button"
-            type="button"
-            aria-label="刷新拼图"
-            title="刷新拼图"
-            :disabled="busy || dragging"
-            @click="loadChallenge"
-          >
-            <AuthIcon name="refresh" />
-          </button>
-          <button class="close-button" type="button" aria-label="关闭人机验证" :disabled="verifying" @click="close">
-            <AuthIcon name="close" />
-          </button>
-        </div>
-      </header>
-      <div class="puzzle-area" :aria-busy="busy">
-        <p class="puzzle-instruction">拖动拼图，对齐缺口</p>
-        <div
-          v-if="challenge"
-          class="puzzle-image"
-          :style="{ aspectRatio: `${challenge.image_width} / ${challenge.image_height}` }"
-        >
-          <img
-            class="puzzle-background"
-            :src="challenge.background_image"
-            alt="带有拼图缺口的验证图片"
-            draggable="false"
-            @error="error = '图片加载失败，请重新获取拼图。'"
-          />
-          <img class="puzzle-piece" :src="challenge.piece_image" alt="" :style="pieceStyle" draggable="false" />
-        </div>
-        <div v-else class="puzzle-placeholder" role="status">{{ loading ? '正在加载拼图…' : '请重新获取拼图' }}</div>
-        <div ref="track" class="slider-track" :class="{ dragging }">
-          <div class="slider-fill" :style="{ width: `${position + 44}px` }" aria-hidden="true"></div>
-          <span class="track-label" aria-hidden="true">{{ verifying ? '正在校验…' : '按住滑块拖动' }}</span>
-          <button
-            ref="thumb"
-            class="slider-thumb"
-            type="button"
-            role="slider"
-            aria-label="移动拼图"
-            aria-describedby="slider-keyboard"
-            aria-valuemin="0"
-            aria-valuemax="100"
-            :aria-valuenow="percentage"
-            :disabled="busy || !challenge"
-            :style="{ transform: `translateX(${position}px)` }"
-            @pointerdown="pointerDown"
-            @pointermove="pointerMove"
-            @pointerup="pointerUp"
-            @pointercancel="pointerCancel"
-            @lostpointercapture="pointerCancel"
-            @keydown="keyDown"
-          >
-            <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
-              <path
-                d="m9 6 6 6-6 6"
-                stroke="currentColor"
-                stroke-width="2"
-                stroke-linecap="round"
-                stroke-linejoin="round"
-              />
-            </svg>
-          </button>
-        </div>
+  <AppDialog open title="安全验证" :busy="verifying" @close="close">
+    <template #header-actions
+      ><button
+        class="icon-button"
+        type="button"
+        aria-label="刷新拼图"
+        :disabled="busy || dragging"
+        @click="loadChallenge"
+      >
+        <AuthIcon name="refresh" /></button
+    ></template>
+    <div class="puzzle-area" :aria-busy="busy">
+      <p class="puzzle-instruction">拖动拼图，对齐缺口</p>
+      <div
+        v-if="challenge"
+        class="puzzle-image"
+        :style="{ aspectRatio: `${challenge.image_width} / ${challenge.image_height}` }"
+      >
+        <img
+          class="puzzle-background"
+          :src="challenge.background_image"
+          alt="带有拼图缺口的验证图片"
+          draggable="false"
+          @error="error = '图片加载失败，请重新获取拼图。'"
+        />
+        <img class="puzzle-piece" :src="challenge.piece_image" alt="" :style="pieceStyle" draggable="false" />
       </div>
-      <p v-if="error" class="verification-error" role="alert">{{ error }}</p>
+      <div v-else class="puzzle-placeholder" role="status">{{ loading ? '正在加载拼图…' : '请重新获取拼图' }}</div>
+      <div ref="track" class="slider-track" :class="{ dragging }">
+        <div class="slider-fill" :style="{ width: `${position + 44}px` }" aria-hidden="true"></div>
+        <span class="track-label" aria-hidden="true">{{ verifying ? '正在校验…' : '按住滑块拖动' }}</span>
+        <button
+          ref="thumb"
+          class="slider-thumb"
+          type="button"
+          role="slider"
+          aria-label="移动拼图"
+          aria-describedby="slider-keyboard"
+          aria-valuemin="0"
+          aria-valuemax="100"
+          :aria-valuenow="percentage"
+          :disabled="busy || !challenge"
+          :style="{ transform: `translateX(${position}px)` }"
+          @pointerdown="pointerDown"
+          @pointermove="pointerMove"
+          @pointerup="pointerUp"
+          @pointercancel="pointerCancel"
+          @lostpointercapture="pointerCancel"
+          @keydown="keyDown"
+        >
+          <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <path
+              d="m9 6 6 6-6 6"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            />
+          </svg>
+        </button>
+      </div>
+    </div>
+    <p v-if="error" class="verification-error" role="alert">{{ error }}</p>
 
-      <span id="slider-keyboard" class="sr-only">方向键移动拼图，按住 Shift 加速，回车提交。</span>
-    </dialog>
-  </Teleport>
+    <span id="slider-keyboard" class="sr-only">方向键移动拼图，按住 Shift 加速，回车提交。</span>
+  </AppDialog>
 </template>
 
 <style scoped>
-.verification-dialog {
-  width: min(400px, calc(100vw - 24px));
-  max-height: calc(100svh - 24px);
-  overflow-y: auto;
-  padding: 20px;
-  border: 1px solid #e2e8f0;
-  border-radius: 14px;
-  color: #172033;
-  background: white;
-  box-shadow: 0 24px 80px #17203330;
-}
-.verification-dialog[open] {
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-}
-.verification-dialog::backdrop {
-  background: #17203366;
-  backdrop-filter: blur(3px);
-}
-.dialog-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-}
-h2 {
-  margin: 0;
-  font-size: 20px;
-}
-.close-button {
-  display: grid;
-  place-items: center;
-  width: 32px;
-  height: 32px;
-  padding: 0;
-  border-color: transparent;
-  color: #64748b;
-  font-size: 25px;
-}
-.close-button:hover {
-  background: #f1f5f9;
-}
 .puzzle-area {
   display: flex;
   flex-direction: column;
@@ -414,10 +359,7 @@ h2 {
   font-size: 13px;
   line-height: 1.6;
 }
-.dialog-actions {
-  display: flex;
-  gap: 4px;
-}
+
 @media (prefers-reduced-motion: reduce) {
   .slider-thumb,
   .slider-fill {

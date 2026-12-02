@@ -5,7 +5,7 @@ from celery.utils.log import get_task_logger
 from app.core.config import get_settings
 from app.db.session import SessionLocal  # 创建独立数据库会话
 from app.jobs.celery_app import celery_app
-from app.jobs.maintenance import expire_parse_jobs, redispatch_parse_jobs
+from app.jobs.maintenance import expire_document_jobs, redispatch_document_jobs
 from app.modules.knowledge.dispatch import enqueue_index_job
 from app.modules.knowledge.repositories import job as job_repository
 from app.modules.knowledge.services.processing import (
@@ -24,11 +24,19 @@ def expire_parse_jobs_task() -> None:
     settings = get_settings()
     if not settings.parse_expiry_enabled:
         return  # 关闭开关后，队列中的旧扫描消息也不再执行
-    total, expired, skipped, errors = expire_parse_jobs(
+    total, expired, skipped, errors = expire_document_jobs(
         timeout_seconds=settings.parse_heartbeat_timeout_seconds, limit=settings.parse_expiry_batch_size
     )
     logger.info("parse expiry total=%s expired=%s skipped=%s errors=%s", total, expired, skipped, errors)
-    if errors:
+    index_total, index_expired, index_skipped, index_errors = expire_document_jobs(
+        timeout_seconds=settings.index_job_timeout_seconds,
+        limit=settings.parse_expiry_batch_size,
+        job_type="index_document",
+    )
+    logger.info(
+        "index expiry total=%s expired=%s skipped=%s errors=%s", index_total, index_expired, index_skipped, index_errors
+    )
+    if errors or index_errors:
         raise RuntimeError("部分解析任务超时收尾失败")
 
 
@@ -38,11 +46,17 @@ def redispatch_parse_jobs_task() -> None:
     settings = get_settings()
     if not settings.parse_redispatch_enabled:
         return
-    total, sent, failed = redispatch_parse_jobs(
+    total, sent, failed = redispatch_document_jobs(
         min_age_seconds=settings.parse_redispatch_min_age_seconds, limit=settings.parse_redispatch_batch_size
     )
     logger.info("parse redispatch total=%s sent=%s failed=%s", total, sent, failed)
-    if failed:
+    index_total, index_sent, index_failed = redispatch_document_jobs(
+        min_age_seconds=settings.parse_redispatch_min_age_seconds,
+        limit=settings.parse_redispatch_batch_size,
+        job_type="index_document",
+    )
+    logger.info("index redispatch total=%s sent=%s failed=%s", index_total, index_sent, index_failed)
+    if failed or index_failed:
         raise RuntimeError("部分解析任务补投失败")
 
 
@@ -74,13 +88,15 @@ def parse_document_task(workspace_id: str, job_id: str) -> None:
         completed = run_parse_job(session, workspace_id=workspace_uuid, job_id=job_uuid, heartbeat=heartbeat)
         with session.begin():
             index_job_id = job_repository.get_queued_index_job_id(
-                session, workspace_id=workspace_uuid, parse_job_id=job_uuid,
+                session, workspace_id=workspace_uuid, parse_job_id=job_uuid
             )
 
     if index_job_id is not None:
         enqueue_index_job(workspace_id=workspace_uuid, job_id=index_job_id)
 
     logger.info("parse task workspace_id=%s job_id=%s completed=%s", workspace_id, job_id, completed)
+
+
 @celery_app.task(name="knowledge.index_document")
 def index_document_task(workspace_id: str, job_id: str) -> None:
     """创建客户端并执行索引，结束后关闭 Milvus 连接。"""

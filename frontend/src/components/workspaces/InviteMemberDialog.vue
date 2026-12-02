@@ -104,7 +104,7 @@ async function submit(): Promise<void> {
           />
         </div>
       </fieldset>
-      <div class="actions">
+      <div class="dialog-actions">
         <button type="button" :disabled="sending" @click="emit('close')">取消</button>
         <button type="submit" class="primary-button" :disabled="sending || loading || !userId">
           {{ sending ? '正在发送…' : '发送邀请' }}
@@ -113,67 +113,3 @@ async function submit(): Promise<void> {
     </form>
   </AppDialog>
 </template>
-
-<style scoped>
-.invite-form,
-fieldset,
-.field,
-.sent-state {
-  display: flex;
-  flex-direction: column;
-  gap: 18px;
-  min-width: 0;
-}
-fieldset {
-  border: 0;
-  margin: 0;
-  padding: 0;
-}
-.field {
-  gap: 8px;
-}
-label {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  font-weight: 600;
-}
-input,
-:deep(.app-select) {
-  width: 100%;
-  min-width: 0;
-  padding: 11px 12px;
-  border: 1px solid #cbd5e1;
-  border-radius: 8px;
-  font: inherit;
-  background: white;
-  color: #172033;
-}
-.space-name {
-  margin: 0;
-  color: #64748b;
-  overflow-wrap: anywhere;
-}
-.form-error {
-  margin: 0;
-  color: #b91c1c;
-  overflow-wrap: anywhere;
-}
-.actions {
-  display: flex;
-  justify-content: flex-end;
-  gap: 12px;
-}
-.primary-button {
-  color: white;
-  background: #2459c4;
-  border-color: #2459c4;
-}
-.sent-state p {
-  margin: 0;
-  overflow-wrap: anywhere;
-}
-.sent-state button {
-  align-self: flex-end;
-}
-</style>

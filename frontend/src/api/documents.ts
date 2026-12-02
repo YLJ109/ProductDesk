@@ -66,3 +66,16 @@ export async function getDocumentPreview(
   )
   return response.data
 }
+export async function renameDocument(workspaceId: string, baseId: string, id: string, name: string) {
+  return (
+    await http.patch(
+      `/workspaces/${encodeURIComponent(workspaceId)}/knowledge-bases/${encodeURIComponent(baseId)}/documents/${encodeURIComponent(id)}`,
+      { name },
+    )
+  ).data
+}
+export async function deleteDocument(workspaceId: string, baseId: string, id: string) {
+  await http.delete(
+    `/workspaces/${encodeURIComponent(workspaceId)}/knowledge-bases/${encodeURIComponent(baseId)}/documents/${encodeURIComponent(id)}`,
+  )
+}

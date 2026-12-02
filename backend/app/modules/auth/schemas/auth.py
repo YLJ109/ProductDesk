@@ -46,6 +46,8 @@ class CurrentUserResponse(BaseModel):
 
     id: UUID
     email: EmailStr
+    avatar_url: str | None = None
+    is_platform_admin: bool = False
 
 
 class CsrfTokenResponse(BaseModel):

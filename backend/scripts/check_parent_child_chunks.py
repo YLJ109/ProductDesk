@@ -12,7 +12,7 @@ def main() -> None:
     text += "\n\n## 重试\n" + "解析失败后可以重新提交任务。" * 80
     parsed = ParsedDocument(parser_version="test", blocks=[ParsedBlock(text=text, page_number=3)])
     parents, children = split_parent_child_document(
-        parsed, content_format="markdown", parent_chunk_size=500, chunk_size=120, chunk_overlap=20,
+        parsed, content_format="markdown", parent_chunk_size=500, chunk_size=120, chunk_overlap=20
     )
     assert len(parents) > 2 and len(children) > len(parents), "长章节应继续拆分父片段和子片段"
     parent_map = {parent.metadata["parent_id"]: parent for parent in parents}
@@ -30,18 +30,18 @@ def main() -> None:
         assert child.metadata["chunk_index"] == index, "子片段编号不连续"
         assert child.metadata["page_number"] == 3, "页码丢失"
         start = child.metadata["start_index"]
-        assert parent.page_content[start:start + len(child.page_content)] == child.page_content, "父片段内偏移错误"
+        assert parent.page_content[start : start + len(child.page_content)] == child.page_content, "父片段内偏移错误"
     print(f"通过：{len(parents)} 个父片段、{len(children)} 个子片段；长度、关联、标题、页码和偏移正确")
 
     plain = ParsedDocument(parser_version="test", blocks=[ParsedBlock(text="普通文本，没有标题。")])
     plain_parents, plain_children = split_parent_child_document(
-        plain, content_format="text", parent_chunk_size=500, chunk_size=120, chunk_overlap=20,
+        plain, content_format="text", parent_chunk_size=500, chunk_size=120, chunk_overlap=20
     )
     assert len(plain_parents) == len(plain_children) == 1, "普通短文本应保留为一个片段"
     assert plain_children[0].metadata["page_number"] is None, "未知页码不能虚构"
     try:
         split_parent_child_document(
-            plain, content_format="text", parent_chunk_size=100, chunk_size=120, chunk_overlap=20,
+            plain, content_format="text", parent_chunk_size=100, chunk_size=120, chunk_overlap=20
         )
     except ValueError:
         pass
@@ -53,7 +53,7 @@ def main() -> None:
     nested += "\n### 注意事项\n禁止带电拆卸。\n## E105 故障处理\n检查温度。"
     parsed = ParsedDocument(parser_version="test", blocks=[ParsedBlock(text=nested)])
     parents, children = split_parent_child_document(
-        parsed, content_format="markdown", parent_chunk_size=3000, chunk_size=30, chunk_overlap=5,
+        parsed, content_format="markdown", parent_chunk_size=3000, chunk_size=30, chunk_overlap=5
     )
     assert len(parents) == 2, "同一二级章节的小标题应保留在同一个父片段中"
     matched = next(child for child in children if "检查接线" in child.page_content)
@@ -66,7 +66,7 @@ def main() -> None:
     fenced = "## 示例\n```markdown\n## 代码中的标题\n```\n### 解释\n这是同一章节。"
     parsed = ParsedDocument(parser_version="test", blocks=[ParsedBlock(text=fenced)])
     parents, _ = split_parent_child_document(
-        parsed, content_format="markdown", parent_chunk_size=3000, chunk_size=100, chunk_overlap=10,
+        parsed, content_format="markdown", parent_chunk_size=3000, chunk_size=100, chunk_overlap=10
     )
     assert len(parents) == 1 and "代码中的标题" in parents[0].page_content, "代码围栏中的标题不能拆成章节"
     print("通过：代码围栏中的标题保持为正文")

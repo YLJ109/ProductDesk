@@ -22,9 +22,11 @@ from app.modules.workspaces.models.membership import Membership
 from app.modules.workspaces.models.workspace import Workspace
 
 
-def check_live_search(connection, *, workspace_id, knowledge_base_id, user_id, document_id, version_id, parents, children):
+def check_live_search(
+    connection, *, workspace_id, knowledge_base_id, user_id, document_id, version_id, parents, children
+):
     from app.core.config import get_settings
-    from app.modules.knowledge.services.document import search_parent_chunks
+    from app.modules.knowledge.services.retrieval import search_parent_chunks
     from app.modules.rag.embeddings import create_bailian_embeddings, create_ollama_embeddings
     from app.modules.rag.vector_store import add_document_chunks, create_vector_store
 
@@ -34,14 +36,23 @@ def check_live_search(connection, *, workspace_id, knowledge_base_id, user_id, d
     store = create_vector_store(embeddings, name)
     try:
         add_document_chunks(
-            store, children, workspace_id=workspace_id, knowledge_base_id=knowledge_base_id,
-            document_id=document_id, version_id=version_id,
+            store,
+            children,
+            workspace_id=workspace_id,
+            knowledge_base_id=knowledge_base_id,
+            document_id=document_id,
+            version_id=version_id,
         )
         # 测试复用同一连接以读取未提交的临时数据，最外层事务最后回滚。
         with Session(connection, join_transaction_mode="create_savepoint", expire_on_commit=False) as search_session:
             found = search_parent_chunks(
-                search_session, store, workspace_id=workspace_id, knowledge_base_id=knowledge_base_id,
-                user_id=user_id, query="选择文件并上传", top_k=5,
+                search_session,
+                store,
+                workspace_id=workspace_id,
+                knowledge_base_id=knowledge_base_id,
+                user_id=user_id,
+                query="选择文件并上传",
+                top_k=5,
             )
             expected = {UUID(parent.metadata["parent_id"]): parent.page_content for parent in parents}
             assert found, "真实混合检索没有返回父正文"
@@ -72,12 +83,14 @@ def main() -> None:
     args = parser.parse_args()
     if args.save_index and (args.index_job or args.claim_index or args.start_index):
         parser.error("--save-index 请与任务创建、领取、启动检查分开运行")
-    if args.complete_index and any((args.save_index, args.index_job, args.claim_index, args.start_index, args.publish, args.retrieval, args.live)):
+    if args.complete_index and any(
+        (args.save_index, args.index_job, args.claim_index, args.start_index, args.publish, args.retrieval, args.live)
+    ):
         parser.error("--complete-index 请单独运行")
     text = "# 上传\n" + "选择文件并上传，等待解析完成后可以预览正文。" * 12 + "\n\n# 重试\n点击重试。"
     parsed = ParsedDocument(parser_version="test", blocks=[ParsedBlock(text=text)])
     parents, children = split_parent_child_document(
-        parsed, content_format="markdown", parent_chunk_size=500, chunk_size=100, chunk_overlap=10,
+        parsed, content_format="markdown", parent_chunk_size=500, chunk_size=100, chunk_overlap=10
     )
     parent_ids = [UUID(parent.metadata["parent_id"]) for parent in parents]
     with engine.connect() as connection:
@@ -94,8 +107,11 @@ def main() -> None:
                 session.add(base)
                 session.flush()
                 document = Document(
-                    workspace_id=space.id, knowledge_base_id=base.id, filename="test.md",
-                    content_hash="0" * 64, size_bytes=100,
+                    workspace_id=space.id,
+                    knowledge_base_id=base.id,
+                    filename="test.md",
+                    content_hash="0" * 64,
+                    size_bytes=100,
                 )
                 session.add(document)
                 session.flush()
@@ -107,14 +123,24 @@ def main() -> None:
                     from app.modules.knowledge.services.processing import save_index_parents
 
                     version.status = "chunking"
-                    task = Job(workspace_id=space.id, document_version_id=version.id, type="index_document", status="running", attempt=1)
+                    task = Job(
+                        workspace_id=space.id,
+                        document_version_id=version.id,
+                        type="index_document",
+                        status="running",
+                        attempt=1,
+                    )
                     session.add(task)
                     session.flush()
                     wid, jid = space.id, task.id
 
                     def save(items, attempt=1):
-                        with Session(connection, join_transaction_mode="create_savepoint", expire_on_commit=False) as worker:
-                            return save_index_parents(worker, workspace_id=wid, job_id=jid, attempt=attempt, parents=items)
+                        with Session(
+                            connection, join_transaction_mode="create_savepoint", expire_on_commit=False
+                        ) as worker:
+                            return save_index_parents(
+                                worker, workspace_id=wid, job_id=jid, attempt=attempt, parents=items
+                            )
 
                     assert not save(parents, attempt=2), "旧轮次不能保存父片段"
                     try:
@@ -125,7 +151,12 @@ def main() -> None:
                         raise AssertionError("重复父编号应导致保存失败")
                     session.refresh(version)
                     assert version.status == "chunking", "保存失败不应进入向量化状态"
-                    assert session.scalar(select(DocumentParentChunk.id).where(DocumentParentChunk.version_id == version.id)) is None
+                    assert (
+                        session.scalar(
+                            select(DocumentParentChunk.id).where(DocumentParentChunk.version_id == version.id)
+                        )
+                        is None
+                    )
                     assert save(parents), "当前轮次应保存成功"
                     session.refresh(version)
                     assert version.status == "embedding", "父片段保存后应进入向量化状态"
@@ -143,7 +174,13 @@ def main() -> None:
                     session.flush()
                     document.active_version_id = old_version.id
                     version.status = "embedding"
-                    task = Job(workspace_id=space.id, document_version_id=version.id, type="index_document", status="running", attempt=1)
+                    task = Job(
+                        workspace_id=space.id,
+                        document_version_id=version.id,
+                        type="index_document",
+                        status="running",
+                        attempt=1,
+                    )
                     session.add(task)
                     session.flush()
                     wid, jid = space.id, task.id
@@ -179,7 +216,9 @@ def main() -> None:
                     assert document.active_version_id == version.id and version.status == "published"
                     assert task.status == "succeeded" and task.progress == 100
                     assert not complete(), "重复完成不能再次发布"
-                    found = repository.get_parent_chunks(session, workspace_id=wid, knowledge_base_id=base.id, parent_ids=parent_ids)
+                    found = repository.get_parent_chunks(
+                        session, workspace_id=wid, knowledge_base_id=base.id, parent_ids=parent_ids
+                    )
                     assert len(found) == len(parents), "完成后父正文应可被检索返回"
                     print("通过：索引完成与发布原子提交、失败保留旧版本、轮次与空间隔离、父正文可读取")
                 if args.index_job or args.claim_index or args.start_index:
@@ -204,7 +243,9 @@ def main() -> None:
                         from app.modules.knowledge.services.processing import start_index_job
 
                         wid, jid = space.id, index_job.id
-                        with Session(connection, join_transaction_mode="create_savepoint", expire_on_commit=False) as worker:
+                        with Session(
+                            connection, join_transaction_mode="create_savepoint", expire_on_commit=False
+                        ) as worker:
                             try:
                                 start_index_job(worker, workspace_id=wid, job_id=jid)
                             except RuntimeError:
@@ -217,7 +258,9 @@ def main() -> None:
                         version.parsed_object_key = "parsed/test/result.json"
                         version.parser_version = "test"
                         session.flush()
-                        with Session(connection, join_transaction_mode="create_savepoint", expire_on_commit=False) as worker:
+                        with Session(
+                            connection, join_transaction_mode="create_savepoint", expire_on_commit=False
+                        ) as worker:
                             assert start_index_job(worker, workspace_id=wid, job_id=jid) == 1
                             assert start_index_job(worker, workspace_id=wid, job_id=jid) is None
                         session.refresh(index_job)
@@ -244,7 +287,9 @@ def main() -> None:
                             assert claim_index_job(session, workspace_id=space.id, job_id=index_job.id) is None
                         print("通过：索引任务领取、类型与空间隔离、心跳初始化、重复和结束状态拒绝")
                 session.expire_all()
-                rows = list(session.scalars(select(DocumentParentChunk).where(DocumentParentChunk.version_id == version.id)))
+                rows = list(
+                    session.scalars(select(DocumentParentChunk).where(DocumentParentChunk.version_id == version.id))
+                )
                 assert {row.id for row in rows} == set(parent_ids), "数据库编号与切分编号不一致"
                 by_id = {str(row.id): row for row in rows}
                 for parent in parents:
@@ -258,8 +303,10 @@ def main() -> None:
 
                     def fetch(ids=parent_ids, workspace_id=None, knowledge_base_id=None):
                         return get_parent_chunks(
-                            session, workspace_id=workspace_id or space.id,
-                            knowledge_base_id=knowledge_base_id or base.id, parent_ids=ids,
+                            session,
+                            workspace_id=workspace_id or space.id,
+                            knowledge_base_id=knowledge_base_id or base.id,
+                            parent_ids=ids,
                         )
 
                     assert not fetch(), "未发布的版本不能返回父正文"
@@ -267,10 +314,14 @@ def main() -> None:
                     version.status = "published"
                     document.active_version_id = version.id
                     session.flush()
-                    historical = DocumentVersion(document_id=document.id, object_key="test/historical", status="published")
+                    historical = DocumentVersion(
+                        document_id=document.id, object_key="test/historical", status="published"
+                    )
                     session.add(historical)
                     session.flush()
-                    assert list_active_version_ids(session, workspace_id=space.id, knowledge_base_id=base.id) == [version.id]
+                    assert list_active_version_ids(session, workspace_id=space.id, knowledge_base_id=base.id) == [
+                        version.id
+                    ]
                     assert not list_active_version_ids(session, workspace_id=uuid4(), knowledge_base_id=base.id)
                     assert not list_active_version_ids(session, workspace_id=space.id, knowledge_base_id=uuid4())
                     requested = list(reversed(parent_ids))
@@ -293,7 +344,9 @@ def main() -> None:
                     print("通过：父正文按命中顺序去重，跨空间、跨知识库、未发布、非生效和删除过滤正确")
                 try:
                     with session.begin_nested():
-                        duplicate = DocumentParentChunk(version_id=version.id, parent_index=0, title="重复", content="重复")
+                        duplicate = DocumentParentChunk(
+                            version_id=version.id, parent_index=0, title="重复", content="重复"
+                        )
                         session.add(duplicate)
                         session.flush()
                 except IntegrityError:
@@ -305,8 +358,11 @@ def main() -> None:
 
                     def publish(workspace_id=None, knowledge_base_id=None, version_id=None):
                         return publish_document_version(
-                            session, workspace_id=workspace_id or space.id, knowledge_base_id=knowledge_base_id or base.id,
-                            document_id=document.id, version_id=version_id or version.id,
+                            session,
+                            workspace_id=workspace_id or space.id,
+                            knowledge_base_id=knowledge_base_id or base.id,
+                            document_id=document.id,
+                            version_id=version_id or version.id,
                         )
 
                     document.active_version_id = None
@@ -328,14 +384,17 @@ def main() -> None:
                     session.flush()
                     assert not publish(version_id=newer.id), "没有父正文不能发布"
                     assert document.active_version_id == version.id, "新版本发布失败不能影响原版本"
-                    session.add(DocumentParentChunk(version_id=newer.id, parent_index=0, title="新版", content="新版正文"))
+                    session.add(
+                        DocumentParentChunk(version_id=newer.id, parent_index=0, title="新版", content="新版正文")
+                    )
                     session.flush()
                     assert publish(version_id=newer.id), "新 ready 版本应能切换生效指针"
                     session.expire_all()
                     assert document.active_version_id == newer.id
                     from app.modules.knowledge.repositories.document import get_parent_chunks
+
                     assert not get_parent_chunks(
-                        session, workspace_id=space.id, knowledge_base_id=base.id, parent_ids=parent_ids,
+                        session, workspace_id=space.id, knowledge_base_id=base.id, parent_ids=parent_ids
                     ), "切换后旧父正文不应继续返回"
                     print("通过：发布条件、空间范围、版本切换和旧父正文过滤正确")
                 if args.live:
@@ -344,8 +403,14 @@ def main() -> None:
                     document.active_version_id = version.id
                     session.flush()
                     check_live_search(
-                        connection, workspace_id=space.id, knowledge_base_id=base.id, user_id=user.id,
-                        document_id=document.id, version_id=version.id, parents=parents, children=children,
+                        connection,
+                        workspace_id=space.id,
+                        knowledge_base_id=base.id,
+                        user_id=user.id,
+                        document_id=document.id,
+                        version_id=version.id,
+                        parents=parents,
+                        children=children,
                     )
         finally:
             transaction.rollback()

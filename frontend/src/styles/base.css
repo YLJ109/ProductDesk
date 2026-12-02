@@ -1,14 +1,37 @@
 /* 全局基础样式，替换模板自带的展示布局。 */
 :root {
-  --primary: #2459c4;
-  --primary-soft: #edf3ff;
+  color-scheme: light;
+  --bg: #f4f6fa;
+  --on-primary: #fff;
+  --focus-width: 3px;
+  --primary: #2563eb;
+  --primary-soft: #edf2fc;
+  --focus-ring: var(--primary);
   --text: #1e293b;
-  --muted: #64748b;
-  --border: #dce3ee;
+  --muted: #607086;
+  --border: #e2e5ea;
   --surface: #fff;
+  --surface-hover: #f5f7fa;
+  --danger: #b42318;
+  --danger-soft: #fff3f1;
+  --success: #18704a;
+  --radius-control: 6px;
+  --radius-dialog: 8px;
+  --radius-card: 6px;
+  --space-xs: 4px;
+  --space-sm: 8px;
+  --space-md: 12px;
+  --space-lg: 16px;
+  --space-xl: 20px;
+  --page-padding: 24px;
+  --section-gap: 16px;
+  --panel-padding: 20px;
+  --field-gap: 12px;
+  --control-height: 34px;
+  --shadow-dialog: 0 16px 48px rgb(15 23 42 / 16%);
   font-family: 'Segoe UI', 'Microsoft YaHei', sans-serif;
   color: #172033;
-  background: #f4f6fa;
+  background: var(--bg);
   font-synthesis: none;
   font-size: 14px;
   line-height: 1.6;
@@ -37,14 +60,20 @@ a:hover {
 }
 a:focus-visible,
 summary:focus-visible {
-  outline: 3px solid #bed2fc;
+  outline: var(--focus-width) solid var(--focus-ring);
   outline-offset: 3px;
   border-radius: 5px;
 }
-button {
-  padding: 9px 16px;
+button,
+a.button-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: var(--control-height);
+  padding: 5px 10px;
   border: 1px solid var(--border);
-  border-radius: 10px;
+  border-radius: var(--radius-control);
   background: white;
   color: #172033;
   cursor: pointer;
@@ -57,7 +86,7 @@ button {
 }
 button:hover:not(:disabled) {
   border-color: #afc2e4;
-  box-shadow: 0 2px 5px #17203308;
+  background: var(--surface-hover);
 }
 button:active:not(:disabled) {
   box-shadow: none;
@@ -66,8 +95,9 @@ button:disabled {
   opacity: 0.55;
   cursor: not-allowed;
 }
-button:focus-visible {
-  outline: 3px solid #93c5fd;
+button:focus-visible,
+a.button-link:focus-visible {
+  outline: var(--focus-width) solid var(--focus-ring);
   outline-offset: 3px;
 }
 
@@ -94,12 +124,12 @@ button:focus-visible {
 }
 h1 {
   margin: 0;
-  font-size: 28px;
+  font-size: 18px;
 }
 .panel {
   background: white;
   border: 1px solid #e2e8f0;
-  border-radius: 12px;
+  border-radius: var(--radius-card);
   overflow: hidden;
 }
 .summary {
@@ -114,7 +144,9 @@ h1 {
 }
 .badge {
   display: inline-block;
-  padding: 4px 10px;
+  padding: 4px 8px;
+  color: var(--primary);
+  background: var(--primary-soft);
   border-radius: 6px;
   font-size: 13px;
   white-space: nowrap;
@@ -127,12 +159,27 @@ h1 {
   color: #475569;
   background: #e2e8f0;
 }
+.badge.status-open {
+  color: #92400e;
+  background: #fff7ed;
+}
+.badge.status-processing {
+  color: var(--primary);
+  background: var(--primary-soft);
+}
+.badge.status-closed {
+  color: #475569;
+  background: #f1f5f9;
+}
 
 input:not([type='checkbox']):not([type='radio']),
 textarea {
   color: var(--text);
   border: 1px solid var(--border);
-  border-radius: 10px;
+  min-height: var(--control-height);
+  width: 100%;
+  padding: 6px 10px;
+  border-radius: var(--radius-control);
   background: var(--surface);
   transition:
     border-color 0.15s,
@@ -140,13 +187,14 @@ textarea {
 }
 input::placeholder,
 textarea::placeholder {
-  color: #94a3b8;
+  color: var(--muted);
+  opacity: 1;
 }
 input:focus-visible,
 textarea:focus-visible {
-  outline: 3px solid #dce8ff;
+  outline: var(--focus-width) solid var(--focus-ring);
   outline-offset: 1px;
-  border-color: #88a9e6;
+  border-color: var(--focus-ring);
 }
 input:disabled,
 textarea:disabled {
@@ -159,7 +207,7 @@ input[type='file'] {
 }
 input[type='file']::file-selector-button {
   margin-right: 12px;
-  padding: 8px 14px;
+  padding: 5px 10px;
   border: 0;
   border-radius: 7px;
   background: var(--primary-soft);
@@ -198,4 +246,184 @@ input[type='file']:disabled::file-selector-button {
   .page {
     padding: 24px 16px;
   }
+}
+
+/* 业务管理页复用统一尺寸与表单样式。 */
+/* 管理页面复用列表页的单行工具栏。 */
+.admin-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.admin-toolbar .space-control {
+  width: 260px;
+  min-width: 0;
+}
+.admin-toolbar .toolbar-actions {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.admin-toolbar .icon-button {
+  width: var(--control-height);
+  height: var(--control-height);
+  padding: 6px;
+  flex-shrink: 0;
+}
+.admin-toolbar .icon-button svg {
+  width: 20px;
+  height: 20px;
+}
+@media (max-width: 640px) {
+  .admin-toolbar {
+    gap: 8px;
+  }
+  .admin-toolbar .space-control {
+    flex: 1;
+    width: auto;
+  }
+  .admin-toolbar .toolbar-actions {
+    gap: 8px;
+  }
+}
+
+/* 操作语义：主操作、编辑、破坏性操作各保留一种外观。 */
+button.primary,
+a.button-link.primary,
+button.primary-button {
+  color: var(--on-primary);
+  background: var(--primary);
+  border-color: var(--primary);
+}
+button.primary:hover:not(:disabled),
+a.button-link.primary:hover,
+button.primary-button:hover:not(:disabled) {
+  background: #1d49a4;
+  border-color: #1d49a4;
+}
+button.edit-button {
+  color: var(--primary);
+}
+button.danger,
+button.remove,
+button.archive-button {
+  color: var(--danger);
+  border-color: #edc5c1;
+}
+button.danger:hover:not(:disabled),
+button.remove:hover:not(:disabled),
+button.archive-button:hover:not(:disabled) {
+  background: var(--danger-soft);
+  border-color: var(--danger);
+}
+button.primary-danger {
+  background: var(--danger);
+  color: white;
+  border-color: var(--danger);
+}
+button.primary-danger:hover:not(:disabled) {
+  color: white;
+  background: #901c13;
+}
+.icon-button {
+  width: var(--control-height);
+  padding: 8px;
+  flex-shrink: 0;
+}
+/* 辅助操作复用同一外观，业务组件仅安排位置。 */
+button.quiet-button {
+  border-color: transparent;
+  background: transparent;
+  color: var(--muted);
+}
+button.quiet-button:hover:not(:disabled) {
+  border-color: transparent;
+  color: var(--text);
+  background: var(--surface-hover);
+}
+@media (min-width: 641px) {
+  button.compact-button,
+  .data-panel td button {
+    min-height: 28px;
+    padding: 3px 8px;
+    font-size: 12px;
+    gap: 6px;
+  }
+}
+@media (max-width: 640px) {
+  :root {
+    --control-height: 44px;
+  }
+  button,
+  summary {
+    -webkit-tap-highlight-color: transparent;
+    touch-action: manipulation;
+  }
+  button:active:not(:disabled) {
+    filter: brightness(0.94);
+  }
+  input,
+  textarea,
+  select {
+    font-size: 16px;
+  }
+}
+
+/* 操作反馈统一语义，保持文字及重试操作可见。 */
+.feedback {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  margin: 0;
+  padding: 12px 16px;
+  border-radius: var(--radius-control);
+  overflow-wrap: anywhere;
+}
+.feedback.error {
+  color: var(--danger);
+  background: var(--danger-soft);
+}
+.feedback.success {
+  color: var(--success);
+  background: #edf7f1;
+}
+button.compact-icon {
+  width: 32px;
+  min-height: 32px;
+  padding: 6px;
+}
+button.compact-icon.quiet-button.delete-icon {
+  color: var(--danger);
+}
+button.compact-icon.quiet-button.delete-icon:hover:not(:disabled) {
+  color: var(--danger);
+  background: var(--danger-soft);
+}
+@media (min-width: 641px) {
+  button.app-select.compact-select {
+    min-height: 30px;
+    padding-block: 4px;
+    font-size: 12px;
+  }
+}
+
+@media (max-width: 640px) {
+  :root {
+    --page-padding: 16px;
+  }
+}
+
+/* 页面工具栏只安排筛选和操作，页名由公共顶部显示。 */
+.page-toolbar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--section-gap);
+  min-height: var(--control-height);
+}
+.page-toolbar > button:last-child {
+  margin-left: auto;
+  flex-shrink: 0;
 }

@@ -4,6 +4,7 @@ import { useEventListener } from '@vueuse/core'
 import { getCurrentUser } from '../../api/auth'
 import type { CurrentUserResponse } from '../../types/auth'
 import AppIcon from './AppIcon.vue'
+import UserAvatar from './UserAvatar.vue'
 
 defineProps<{ busy: boolean; loggingOut: boolean }>()
 const emit = defineEmits<{ logout: [] }>()
@@ -11,7 +12,6 @@ const user = ref<CurrentUserResponse | null>(null)
 const error = ref('')
 const loading = ref(false)
 const menu = ref<HTMLDetailsElement | null>(null)
-const profile = ref<HTMLDialogElement | null>(null)
 const displayName = computed(() => user.value?.email.split('@')[0] || (loading.value ? '加载中' : '账户'))
 let disposed = false
 
@@ -38,14 +38,11 @@ function escapeMenu(event: KeyboardEvent): void {
     menu.value.querySelector('summary')?.focus()
   }
 }
-function showProfile(): void {
-  if (menu.value) menu.value.open = false
-  profile.value?.showModal()
-}
 function logout(): void {
   if (menu.value) menu.value.open = false
   emit('logout')
 }
+useEventListener(document, 'focusin', closeMenu)
 useEventListener(document, 'pointerdown', closeMenu) // 卸载时自动移除监听
 useEventListener(document, 'keydown', escapeMenu)
 onMounted(() => void loadUser())
@@ -55,53 +52,19 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <details
-    ref="menu"
-    class="user-menu"
-    @focusout="
-      (event: FocusEvent) => {
-        if (menu && !menu.contains(event.relatedTarget as Node)) menu.open = false
-      }
-    "
-  >
+  <details ref="menu" class="user-menu">
     <summary aria-label="用户菜单">
-      <span class="avatar"><AppIcon name="user" /></span>
+      <UserAvatar />
       <span class="user-name">{{ displayName }}</span>
       <AppIcon name="chevron" />
     </summary>
     <div class="dropdown">
-      <p class="email">{{ user?.email || error || '正在加载账户…' }}</p>
-      <button type="button" @click="showProfile"><AppIcon name="user" />个人信息</button>
+      <p class="email" tabindex="0" @click.stop>{{ user?.email || error || '正在加载账户…' }}</p>
       <button class="logout" type="button" :disabled="busy || loggingOut" @click="logout">
         <AppIcon name="logout" />{{ loggingOut ? '正在退出…' : '退出登录' }}
       </button>
     </div>
   </details>
-  <dialog
-    ref="profile"
-    class="profile"
-    aria-labelledby="profile-title"
-    @click="
-      (event: MouseEvent) => {
-        if (event.target === profile) profile?.close()
-      }
-    "
-  >
-    <header>
-      <h2 id="profile-title">个人信息</h2>
-      <button type="button" aria-label="关闭个人信息" @click="profile?.close()"><AppIcon name="close" /></button>
-    </header>
-    <dl v-if="user">
-      <dt>邮箱</dt>
-      <dd>{{ user.email }}</dd>
-      <dt>用户编号</dt>
-      <dd>{{ user.id }}</dd>
-    </dl>
-    <div v-else>
-      <p role="status">{{ error || '正在加载账户…' }}</p>
-      <button v-if="error" type="button" :disabled="loading" @click="loadUser">重新加载</button>
-    </div>
-  </dialog>
 </template>
 
 <style scoped>
@@ -113,8 +76,8 @@ summary {
   align-items: center;
   gap: 10px;
   cursor: pointer;
-  padding: 6px 8px;
-  border-radius: 10px;
+  padding: 3px 6px;
+  border-radius: 6px;
   list-style: none;
 }
 summary::-webkit-details-marker {
@@ -124,12 +87,9 @@ summary:hover,
 details[open] summary {
   background: #f1f5fa;
 }
-summary:focus-visible {
-  outline: 3px solid #93c5fd;
-}
 .avatar {
-  width: 34px;
-  height: 34px;
+  width: 28px;
+  height: 28px;
   display: grid;
   place-items: center;
   border-radius: 50%;
@@ -141,19 +101,19 @@ summary:focus-visible {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-size: 14px;
+  font-size: 12px;
   font-weight: 600;
 }
 .dropdown {
   position: absolute;
   right: 0;
   top: calc(100% + 10px);
-  width: 264px;
+  width: 208px;
   max-width: calc(100vw - 32px);
   padding: 8px;
   background: white;
   border: 1px solid #e2e8f0;
-  border-radius: 12px;
+  border-radius: 6px;
   box-shadow: 0 12px 36px #17203318;
   z-index: 30;
 }
@@ -161,8 +121,9 @@ summary:focus-visible {
   margin: 0 0 6px;
   padding: 10px;
   border-bottom: 1px solid #edf0f5;
-  color: #64748b;
   font-size: 13px;
+  cursor: text;
+  color: var(--muted);
   overflow-wrap: anywhere;
 }
 .dropdown button {
@@ -172,37 +133,13 @@ summary:focus-visible {
   width: 100%;
   border: none;
   text-align: left;
+  justify-content: flex-start;
 }
 .dropdown button:hover:not(:disabled) {
   background: #f1f5fa;
 }
 .dropdown .logout {
   color: #b42333;
-}
-.profile {
-  width: min(440px, calc(100vw - 32px));
-  padding: 24px;
-  border: 1px solid #e2e8f0;
-  border-radius: 16px;
-  color: #172033;
-}
-.profile::backdrop {
-  background: #17203366;
-}
-.profile header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 16px;
-}
-.profile h2 {
-  margin: 0;
-  font-size: 20px;
-}
-.profile header button {
-  display: flex;
-  padding: 6px;
-  border: none;
 }
 dl {
   display: grid;

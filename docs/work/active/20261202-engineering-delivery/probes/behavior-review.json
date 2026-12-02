@@ -1,0 +1,16 @@
+{
+  "probe": "behavior-review",
+  "status": "passed",
+  "findings": [
+    {
+      "id": "behavior-review-1",
+      "probe": "behavior-review",
+      "severity": "medium",
+      "status": "reconciled",
+      "location": "backend/scripts/check_delivery_deployment.py:210",
+      "summary": "验收脚本清理异常会阻止后续资源及私密配置清理\n静态推演：Docker 故障导致 finally 中 logs 或 down 抛异常时，后续 compose.private.json 删除及 Milvus 库清理均不会执行，含真实模型凭据的临时配置会遗留。应让私密文件删除无条件执行，并隔离各项清理错误；尚未实际注入故障复现。",
+      "evidence": "check_delivery_deployment.py:46-62 将运行配置及 get_secret_value() 结果写入 environment 并创建随机 Milvus 数据库；:80-81 将配置写入 compose.private.json；:210-222 顺序执行结果写入、logs、down、unlink、Milvus 清理，没有独立 finally。Deployment.run 在 backup_restore.py:27-40 中 subprocess 超时或非零返回均会抛异常，因此 Docker 不可用时此路径可达。脚本 main 声明只清理本次随机项目，工程交付计划要求真实依赖验证隔离。",
+      "reconciled_by": "最终快照 de6d73c4d98a2963f442368723529ca6dc59909270362b572df3ea73a7f31bd1 定向静态复核：check_delivery_deployment.py:295-329 使用独立 cleanup 包装日志、Compose、私密文件、向量库和客户端清理；任一步失败只记录标签，不跳过后续步骤。create_database 移入 try，vector_created 控制已创建资源清理。原异常连锁已修复；本探针未运行测试或故障注入。"
+    }
+  ]
+}

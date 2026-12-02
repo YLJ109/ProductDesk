@@ -25,3 +25,10 @@ coverage/
 /backend/logs/
 /backend/test-artifacts/
 /backend/runtime/
+
+# 本机截图、历史界面副本与交接快照不作为源码发布
+/test-artifacts/
+/ProductDesk-handoff-*/
+/backups/
+.coverage
+htmlcov/

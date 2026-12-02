@@ -8,7 +8,7 @@
 
 - P1～P4：已完成当前范围本机功能验收；本轮仅做有限简化，详见p1-p4-simplification-plan.md，不代表生产审计完成。
 - P5当前待修复：chunker.py仍含两段sources构造，以及函数内部两次split_document自调用。用户最新明确质疑的是两个chunks赋值示例；它们是两种格式的独立示例，应全部从函数内部删除，仅保留splitter.split_documents(sources)。不是要给chunks换两个名字。
-- 配置：.env/.env.example已有PRODUCTDESK_CHUNK_SIZE/CHUNK_OVERLAP，Settings已校验；函数仍有1000/150默认值，且没有实际业务调用方传入Settings。建议参数改必填，由后续索引业务统一读取Settings传入。分隔符暂属切分算法规则，不必把所有常量塞进.env。
+- 配置：.env/.env.example已有CHUNK_SIZE/CHUNK_OVERLAP，Settings已校验；函数仍有1000/150默认值，且没有实际业务调用方传入Settings。建议参数改必填，由后续索引业务统一读取Settings传入。分隔符暂属切分算法规则，不必把所有常量塞进.env。
 - Markdown：用户已保存标题切分代码，但仍被前面的递归阻断。add_start_index注释须改为输入章节内位置，不能说原文件绝对位置。PDF已通过MinerU获得Markdown；TXT与MD的切分策略应明确区分。
 - 当前测试：在backend目录执行check_chunker，10个测试产生14条错误（含子测试），均因调用缺少content_format；原10项通过仅适用于旧版本。测试需同步参数、section_index和Markdown场景。未运行云端。
 - 已清理：用户停止代写指令到达前，移除未调用的切分文件读写、专属上限配置/测试、attach_chunked_content/mark_document_chunking；parsed存储保留并简化。清理时只读数据库/文件核对关联数、切分中版本、切分文件均为0；当时23项本地测试与17项存储断言通过，不覆盖当前用户改动后的切分代码。已应用迁移及兼容列保留。

@@ -10,9 +10,9 @@
 .reset-content {
   display: flex;
   flex-direction: column;
-  gap: 28px;
+  gap: 20px;
   width: 100%;
-  max-width: 480px;
+  max-width: 400px;
 }
 .login-brand,
 .reset-brand {
@@ -20,30 +20,30 @@
   align-items: center;
   justify-content: center;
   gap: 12px;
-  font-size: 27px;
+  font-size: 22px;
   font-weight: 700;
 }
 .login-brand .brand-logo,
 .reset-brand .brand-logo {
-  width: 64px;
-  height: 64px;
+  width: 32px;
+  height: 32px;
   object-fit: contain;
 }
 .login-card,
 .reset-card {
   display: flex;
   flex-direction: column;
-  gap: 26px;
-  padding: 32px;
+  gap: 20px;
+  padding: 24px;
   border: 1px solid #e2e8f0;
-  border-radius: 20px;
+  border-radius: 8px;
   background: white;
   box-shadow: 0 12px 40px #17203309;
 }
 .login-card h1,
 .reset-card h1 {
   margin: 0;
-  font-size: 30px;
+  font-size: 22px;
   line-height: 1.4;
 }
 .request-error,
@@ -69,17 +69,28 @@
 .login-modes {
   display: flex;
   gap: 8px;
+  padding: 4px;
+  border-radius: 12px;
+  background: #f1f4f9;
 }
 .login-modes button {
   flex: 1;
   padding: 8px;
   font-size: 14px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  border-color: transparent;
+  background: transparent;
 }
 .login-modes button[aria-pressed='true'] {
   color: #2459c4;
-  border-color: #2459c4;
-  background: #eff6ff;
+  border-color: #dbe5f5;
+  background: white;
   font-weight: 600;
+  box-shadow: 0 2px 5px #17203308;
 }
 .login-form,
 .reset-card fieldset {
@@ -102,33 +113,17 @@
 .reset-card label {
   font-size: 14px;
   font-weight: 600;
+  display: flex;
+  align-items: center;
+  gap: 8px;
 }
 .login-card input,
 .reset-card input {
-  width: 100%;
   min-width: 0;
-  padding: 13px 14px;
-  border: 1px solid #cbd5e1;
-  border-radius: 8px;
-  background: white;
-  color: #172033;
-  font: inherit;
-  font-size: 14px;
 }
-.login-card input::placeholder,
-.reset-card input::placeholder {
-  color: #94a3b8;
-}
-.login-card input:focus-visible,
-.reset-card input:focus-visible,
 .forgot-link:focus-visible,
 .back-link:focus-visible {
-  outline: 3px solid #93c5fd;
   outline-offset: 2px;
-}
-.login-card input:disabled,
-.reset-card input:disabled {
-  background: #f8fafc;
 }
 .login-card .code-row,
 .reset-card .code-row {
@@ -140,14 +135,6 @@
   flex-shrink: 0;
   padding: 8px 12px;
   font-size: 13px;
-}
-.login-submit,
-.reset-card .primary-button {
-  padding: 13px 16px;
-  border-color: #2459c4;
-  background: #2459c4;
-  color: white;
-  font-weight: 600;
 }
 .forgot-link {
   align-self: flex-end;
@@ -192,37 +179,13 @@
   }
 }
 
-.login-card label,
-.reset-card label {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
 .login-card label .auth-icon,
 .reset-card label .auth-icon {
   color: #71839d;
   width: 17px;
   height: 17px;
 }
-.login-modes {
-  padding: 4px;
-  border-radius: 12px;
-  background: #f1f4f9;
-}
-.login-modes button {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  min-height: 44px;
-  border-color: transparent;
-  background: transparent;
-}
-.login-modes button[aria-pressed='true'] {
-  border-color: #dbe5f5;
-  background: white;
-  box-shadow: 0 2px 5px #17203308;
-}
+
 .login-submit {
   display: flex;
   align-items: center;
@@ -250,11 +213,11 @@
   }
   .login-brand .brand-logo,
   .reset-brand .brand-logo {
-    width: 56px;
-    height: 56px;
+    width: 32px;
+    height: 32px;
   }
   .login-card h1,
   .reset-card h1 {
-    font-size: 27px;
+    font-size: 22px;
   }
 }

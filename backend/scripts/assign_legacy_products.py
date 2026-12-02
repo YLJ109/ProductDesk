@@ -29,13 +29,20 @@ def main() -> None:
             if owner is None or owner.status != "active":
                 raise SystemExit("指定所有者不存在或已禁用")
 
-            spaces = session.scalars(select(Workspace).where(Workspace.owner_id == owner.id, Workspace.name == name)).all()
+            spaces = session.scalars(
+                select(Workspace).where(Workspace.owner_id == owner.id, Workspace.name == name)
+            ).all()
             if len(spaces) > 1:
                 raise SystemExit("存在多个同名空间，停止执行；请先明确目标空间")
             workspace = spaces[0] if spaces else None
             if workspace is not None:
                 member = session.get(Membership, (workspace.id, owner.id))
-                if workspace.status != "active" or member is None or member.role != "owner" or member.status != "active":
+                if (
+                    workspace.status != "active"
+                    or member is None
+                    or member.role != "owner"
+                    or member.status != "active"
+                ):
                     raise SystemExit("现有空间或所有者成员状态不正确，停止执行")
 
             # 执行时锁定待迁移产品；只操作尚未分配空间的记录。

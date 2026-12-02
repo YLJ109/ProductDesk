@@ -33,3 +33,5 @@ class Invitation(Base):
     accepted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)  # 未接受邀请时为空
 
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, server_default=func.now())
+
+    revoked_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))  # 撤销后原凭证失效。

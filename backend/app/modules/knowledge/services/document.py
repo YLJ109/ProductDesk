@@ -2,7 +2,6 @@ import logging
 from typing import BinaryIO  # 可读取、可移动读取位置的二进制文件
 from uuid import UUID  # 空间、知识库、用户等编号的类型
 
-from langchain_milvus import Milvus
 from sqlalchemy.orm import Session  # 数据库会话
 
 from app.common.utils import upload_validation
@@ -13,7 +12,6 @@ from app.modules.knowledge.exceptions import (
     DocumentPreviewNotReadyError,
     KnowledgeBaseNotFoundError,
 )
-from app.modules.knowledge.models.document_parent_chunk import DocumentParentChunk
 from app.modules.knowledge.repositories import document as document_repository
 from app.modules.knowledge.repositories import job as job_repository  # 任务数据库操作
 from app.modules.knowledge.repositories import knowledge_base as knowledge_base_repository
@@ -29,14 +27,9 @@ from app.modules.knowledge.services.knowledge_base import require_readable_knowl
 from app.modules.products.exceptions import ProductNotFoundError
 from app.modules.products.repositories import product as product_repository
 from app.modules.rag.parser import read_parsed_document
-from app.modules.rag.vector_store import create_index_store, search_document_chunks
 from app.modules.workspaces.exceptions import WorkspaceNotFoundError
 from app.modules.workspaces.repositories import workspace as workspace_repository
 from app.modules.workspaces.services.workspace import require_workspace_manager  # 上传时要求管理员权限
-from app.core.config import get_settings
-from app.modules.knowledge.schemas.knowledge_base import KnowledgeBaseAnswerResponse, KnowledgeBaseAnswerSource
-from app.modules.rag.answer import generate_answer
-
 
 logger = logging.getLogger(__name__)
 
@@ -101,6 +94,14 @@ def upload_document(
                 document=DocumentRead.model_validate(document),
                 version=DocumentVersionRead.model_validate(version),
                 job=JobRead.model_validate(job),
+            )
+            workspace_repository.append_workspace_audit(
+                session,
+                workspace_id=workspace_id,
+                actor_id=user_id,
+                target_id=document.id,
+                action="document.uploaded",
+                changes={"version_id": str(version.id), "job_id": str(job.id)},
             )
             committing = True  # 从这里开始，异常可能表示提交结果未知，不能直接删文件
     except Exception:
@@ -207,116 +208,3 @@ def list_document_versions(
         result = [DocumentVersionRead.model_validate(version) for version in versions]
 
     return result  # 返回普通响应对象，不暴露原文件和解析产物的存储路径
-
-
-def search_parent_chunks(
-    session: Session, store: Milvus | None = None, *, workspace_id: UUID,
-    knowledge_base_id: UUID, user_id: UUID, query: str, top_k: int,
-) -> list[DocumentParentChunk]:
-    """检索子片段，返回当前有权读取的父正文。"""
-    query = query.strip()
-    if not query:
-        raise ValueError("问题不能为空")
-    if not 1 <= top_k <= 100:
-        raise ValueError("检索数量须为 1～100")
-
-    with session.begin():
-        require_readable_knowledge_base(
-            session, workspace_id=workspace_id, knowledge_base_id=knowledge_base_id, user_id=user_id,
-        )
-        version_ids = document_repository.list_active_version_ids(
-            session, workspace_id=workspace_id, knowledge_base_id=knowledge_base_id,
-        )
-
-    if not version_ids:
-        return []
-
-    owns_store = store is None  # 只关闭本函数创建的客户端
-    if owns_store:
-        store = create_index_store()
-
-    try:
-        children = search_document_chunks(
-            store, workspace_id=workspace_id, knowledge_base_id=knowledge_base_id,
-            version_ids=version_ids, query=query, top_k=top_k,
-        )
-    finally:
-        if owns_store:
-            store.client.close()
-
-    parent_ids = [UUID(child.metadata["parent_id"]) for child in children]
-
-    session.expire_all()  # 检索期间可能发生撤权或版本切换
-    with session.begin():
-        require_readable_knowledge_base(
-            session, workspace_id=workspace_id, knowledge_base_id=knowledge_base_id, user_id=user_id,
-        )
-        parents = document_repository.get_parent_chunks(
-            session, workspace_id=workspace_id, knowledge_base_id=knowledge_base_id, parent_ids=parent_ids,
-        )
-
-    return parents
-
-def prepare_answer_sources(
-    session: Session, *, workspace_id: UUID, knowledge_base_id: UUID,
-    user_id: UUID, query: str, top_k: int,
-) -> list[KnowledgeBaseAnswerSource]:
-    """检索并限制参考正文长度。"""
-    parents = search_parent_chunks(
-        session, workspace_id=workspace_id, knowledge_base_id=knowledge_base_id,
-        user_id=user_id, query=query, top_k=top_k,
-    )
-
-    sources = []
-    remaining = get_settings().rag_context_max_chars
-
-    for parent in parents:
-        if remaining <= 0:
-            break
-        content = parent.content[:remaining]
-        sources.append(KnowledgeBaseAnswerSource(
-            number=len(sources) + 1, id=parent.id, version_id=parent.version_id,
-            title=parent.title[:200], content=content,
-        ))
-        remaining -= len(content)
-
-    return sources
-
-
-def check_answer_sources(
-    session: Session, *, workspace_id: UUID, knowledge_base_id: UUID,
-    user_id: UUID, sources: list[KnowledgeBaseAnswerSource],
-) -> None:
-    """重新检查访问权限和参考版本。"""
-    session.expire_all()
-    with session.begin():
-        require_readable_knowledge_base(
-            session, workspace_id=workspace_id, knowledge_base_id=knowledge_base_id, user_id=user_id,
-        )
-        current = document_repository.get_parent_chunks(
-            session, workspace_id=workspace_id, knowledge_base_id=knowledge_base_id,
-            parent_ids=[source.id for source in sources],
-        )
-        if {parent.id for parent in current} != {source.id for source in sources}:
-            raise DocumentNotFoundError("参考文档已变化，请重新提问")
-
-
-def answer_knowledge_base(
-    session: Session, *, workspace_id: UUID, knowledge_base_id: UUID,
-    user_id: UUID, query: str, top_k: int,
-) -> KnowledgeBaseAnswerResponse:
-    """普通问答接口，复用来源处理。"""
-    sources = prepare_answer_sources(
-        session, workspace_id=workspace_id, knowledge_base_id=knowledge_base_id,
-        user_id=user_id, query=query, top_k=top_k,
-    )
-    if not sources:
-        return KnowledgeBaseAnswerResponse(answer="知识库中没有找到相关资料，暂时无法回答。", sources=[])
-
-    context = "\n\n".join(f"[{source.number}] {source.title}\n{source.content}" for source in sources)
-    answer = generate_answer(query, context)
-    check_answer_sources(
-        session, workspace_id=workspace_id, knowledge_base_id=knowledge_base_id,
-        user_id=user_id, sources=sources,
-    )
-    return KnowledgeBaseAnswerResponse(answer=answer, sources=sources)

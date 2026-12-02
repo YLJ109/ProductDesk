@@ -40,7 +40,7 @@ function submit(): void {
       <p v-if="validationError || error" id="workspace-create-error" class="error" role="alert">
         {{ validationError || error }}
       </p>
-      <div class="form-actions">
+      <div class="dialog-actions">
         <button type="button" :disabled="saving" @click="emit('cancel')">取消</button>
         <button class="primary" type="submit" :disabled="saving">
           {{ saving ? '正在创建…' : '创建并进入' }}<AppIcon v-if="!saving" name="arrow" />
@@ -49,86 +49,3 @@ function submit(): void {
     </form>
   </section>
 </template>
-
-<style scoped>
-.workspace-form {
-  padding: 0;
-}
-.form-heading {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 16px;
-  margin-bottom: 20px;
-}
-h2 {
-  margin: 0;
-  font-size: 20px;
-}
-form,
-.field {
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-}
-.field {
-  gap: 8px;
-}
-label {
-  font-size: 14px;
-  font-weight: 600;
-}
-input {
-  width: 100%;
-  min-width: 0;
-  padding: 11px 12px;
-  border: 1px solid #cbd5e1;
-  border-radius: 8px;
-  font: inherit;
-  color: #172033;
-  background: white;
-}
-input:focus-visible {
-  outline: 3px solid #93c5fd;
-  outline-offset: 2px;
-}
-input[aria-invalid='true'] {
-  border-color: #dc2626;
-}
-.error {
-  margin: 0;
-  color: #b91c1c;
-  overflow-wrap: anywhere;
-}
-.form-actions {
-  display: flex;
-  justify-content: flex-end;
-  gap: 12px;
-}
-button {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-}
-.close-button {
-  padding: 6px;
-  border-color: transparent;
-}
-.primary {
-  background: #2459c4;
-  border-color: #2459c4;
-  color: white;
-}
-.primary:hover:not(:disabled) {
-  background: #1d49a4;
-}
-@media (max-width: 640px) {
-  .workspace-form {
-    padding: 0;
-  }
-  .form-actions > button {
-    flex: 1;
-  }
-}
-</style>

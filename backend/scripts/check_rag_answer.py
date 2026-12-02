@@ -1,16 +1,27 @@
 """检查回答生成；使用模拟模型，不连接云端。"""
 
 import unittest
+from types import SimpleNamespace
 from unittest.mock import patch
-from pydantic import SecretStr
 
 from langchain_core.messages import AIMessage
 from langchain_core.runnables import RunnableLambda
+from pydantic import SecretStr
 
 from app.modules.rag import answer
 
 
 class AnswerTests(unittest.TestCase):
+    def setUp(self):
+        # 单元测试固定配置来源；不让模型替身之前的配置读取连接真实数据库。
+        runtime = patch.object(
+            answer,
+            "load_runtime_model",
+            side_effect=lambda: SimpleNamespace(source="environment", provider=answer.settings.llm_provider),
+        )
+        runtime.start()
+        self.addCleanup(runtime.stop)
+
     def test_bailian_model_config(self):
         with (
             patch.object(answer.settings, "llm_api_base", "https://example.invalid/v1"),

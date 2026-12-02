@@ -1,0 +1,16 @@
+{
+  "probe": "test-coverage",
+  "status": "passed",
+  "findings": [
+    {
+      "id": "test-coverage-1",
+      "probe": "test-coverage",
+      "severity": "medium",
+      "status": "reconciled",
+      "location": "backend/tests/unit/test_backup_safety.py:27",
+      "summary": "恢复保护缺少“空数据库、非空文件卷”独立回归\n目前损坏包测试在校验和阶段退出，恢复演练的第二次恢复在非空数据库检查退出；两者都没有抵达非空文件卷保护。静态核对表明，若误删该保护，现有已检查的测试仍会通过，而已有文件可能被解包覆盖。补充有效备份、空数据库且文件卷已有文件的用例，断言拒绝并且未执行 pg_restore 或解包。",
+      "evidence": "backend/scripts/backup_restore.py:129–130 声明恢复只接受无业务表、无文件的新目标；141–147 先拒绝非空数据库，148–163 再拒绝非空卷。backend/tests/unit/test_backup_safety.py:27–39 仅校验损坏包在写入前拒绝；backend/scripts/check_backup_restore.py:74–97 完成首次恢复后直接再次恢复，并只接受包含“空库”的异常。限定检索 backend/tests 与 check_backup_restore.py 未发现非空卷独立场景。此为静态测试缺口，未执行变异测试。",
+      "reconciled_by": "最终快照 de6d73c4d98a2963f442368723529ca6dc59909270362b572df3ea73a7f31bd1 静态复核：backend/tests/unit/test_backup_safety.py:42–63 新用例构造有效归档及校验和，数据库计数为0、文件卷返回已有文件，要求文件卷非空异常；断言 files 未调用且唯一 run 为 find，能发现删除该保护的错误。同步复核 test_operations 的目标数据库、已有集合拒绝与关闭连接、告警阈值断言，以及扩展 pytest 收集和两组模型配置替身。未执行测试，运行结果由主执行器提供；覆盖率未测量。"
+    }
+  ]
+}

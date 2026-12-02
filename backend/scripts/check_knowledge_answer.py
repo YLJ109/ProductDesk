@@ -6,7 +6,7 @@ from unittest.mock import MagicMock, patch
 from uuid import uuid4
 
 from app.modules.knowledge.exceptions import DocumentNotFoundError, KnowledgeBaseNotFoundError
-from app.modules.knowledge.services import document as service
+from app.modules.knowledge.services import retrieval as service
 
 
 class KnowledgeAnswerTests(unittest.TestCase):

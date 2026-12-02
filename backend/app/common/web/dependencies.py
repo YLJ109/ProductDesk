@@ -5,6 +5,7 @@ from secrets import compare_digest
 from typing import Annotated
 
 from fastapi import Depends, HTTPException, Request
+from langgraph.checkpoint.postgres.aio import AsyncPostgresSaver
 from redis import Redis
 from redis.exceptions import RedisError
 from sqlalchemy.orm import Session
@@ -38,6 +39,14 @@ def check_auth_origin(request: Request) -> None:
         raise HTTPException(status_code=403, detail="不允许的跨站请求")
 
 
+def _check_csrf(candidate: str, expected: str | None, detail: str) -> None:
+    """预登录和正式会话共用恒定时间比较，不接受非 ASCII 票据。"""
+    if len(candidate) != 43 or not candidate.isascii() or expected is None:
+        raise HTTPException(status_code=403, detail=detail)
+    if not compare_digest(candidate, expected):
+        raise HTTPException(status_code=403, detail=detail)
+
+
 def require_current_user(request: Request, session: Session = Depends(get_db)) -> CurrentUserResponse:
     token = request.cookies.get(get_settings().session_cookie_name, "")
 
@@ -51,11 +60,7 @@ def require_current_user(request: Request, session: Session = Depends(get_db)) -
 
             expected = session_service.get_session_csrf(redis_client, token)
 
-            if len(candidate) != 43 or not candidate.isascii():
-                raise HTTPException(status_code=403, detail="请求防伪校验失败，请刷新页面后重试")
-
-            if not compare_digest(candidate, expected):
-                raise HTTPException(status_code=403, detail="请求防伪校验失败，请刷新页面后重试")
+            _check_csrf(candidate, expected, "请求防伪校验失败，请刷新页面后重试")
 
         return current_user
 
@@ -84,8 +89,7 @@ def require_prelogin_csrf(request: Request) -> None:
     if expected is None:
         raise HTTPException(status_code=403, detail="登录凭证已过期，请刷新页面后重试")
 
-    if not compare_digest(candidate, expected):
-        raise HTTPException(status_code=403, detail="登录请求防伪校验失败，请刷新页面后重试")
+    _check_csrf(candidate, expected, "登录请求防伪校验失败，请刷新页面后重试")
 
 
 def require_auth_rate_limit(request: Request, client: RedisDep) -> None:
@@ -104,4 +108,20 @@ def require_auth_rate_limit(request: Request, client: RedisDep) -> None:
     except RedisError:
         raise HTTPException(status_code=503, detail="登录服务暂时不可用，请稍后重试") from None
     if count > settings.auth_ip_rate_limit:
-        raise HTTPException(status_code=429, detail="请求过于频繁，请稍后重试", headers={"Retry-After": str(max(1, ttl))})
+        raise HTTPException(
+            status_code=429, detail="请求过于频繁，请稍后重试", headers={"Retry-After": str(max(1, ttl))}
+        )
+
+
+CurrentUserDep = Annotated[CurrentUserResponse, Depends(require_current_user)]  # 当前登录身份，含写请求 CSRF 校验
+
+
+def require_checkpointer(request: Request) -> AsyncPostgresSaver:
+    """从应用生命周期取得官方检查点实例。"""
+    checkpointer = getattr(request.app.state, "checkpointer", None)
+    if checkpointer is None:
+        raise HTTPException(status_code=503, detail="执行恢复服务尚未就绪", headers={"Cache-Control": "no-store"})
+    return checkpointer
+
+
+CheckpointDep = Annotated[AsyncPostgresSaver, Depends(require_checkpointer)]

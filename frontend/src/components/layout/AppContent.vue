@@ -5,7 +5,15 @@ const emit = defineEmits<{ busyChange: [busy: boolean] }>()
 
 <template>
   <main class="content">
-    <RouterView @busy-change="emit('busyChange', $event)" />
+    <RouterView v-slot="{ Component, route }">
+      <KeepAlive include="ConversationsView" :max="2">
+        <component
+          :is="Component"
+          :key="route.name === 'product-detail' ? route.path : String(route.name)"
+          @busy-change="emit('busyChange', $event)"
+        />
+      </KeepAlive>
+    </RouterView>
   </main>
 </template>
 
@@ -16,20 +24,10 @@ const emit = defineEmits<{ busyChange: [busy: boolean] }>()
   display: flex;
   flex-direction: column;
   overflow: auto;
-  padding: 28px;
+  padding: var(--page-padding);
 }
 .content > :deep(section) {
   flex: 1;
   min-height: 0;
-}
-@media (max-width: 900px) {
-  .content {
-    padding: 20px;
-  }
-}
-@media (max-width: 640px) {
-  .content {
-    padding: 16px;
-  }
 }
 </style>

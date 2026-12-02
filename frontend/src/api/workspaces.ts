@@ -38,3 +38,69 @@ export async function updateWorkspaceMemberRole(
 export async function removeWorkspaceMember(workspaceId: string, userId: string): Promise<void> {
   await http.delete(`/workspaces/${encodeURIComponent(workspaceId)}/members/${encodeURIComponent(userId)}`)
 }
+
+export async function renameWorkspace(id: string, name: string) {
+  return (await http.patch(`/workspaces/${encodeURIComponent(id)}`, { name })).data
+}
+export async function deleteWorkspace(id: string) {
+  await http.delete(`/workspaces/${encodeURIComponent(id)}`)
+}
+
+export interface ManagedInvitation {
+  id: string
+  email: string
+  role: 'admin' | 'member'
+  accepted_at: string | null
+  revoked_at: string | null
+  expires_at: string
+  created_at: string
+}
+export async function listInvitations(id: string, page = 1) {
+  return (
+    await http.get<{ items: ManagedInvitation[]; total: number }>(`/workspaces/${encodeURIComponent(id)}/invitations`, {
+      params: { page, page_size: 20 },
+    })
+  ).data
+}
+export async function revokeInvitation(id: string, invitationId: string) {
+  return (
+    await http.post(`/workspaces/${encodeURIComponent(id)}/invitations/${encodeURIComponent(invitationId)}/revoke`)
+  ).data
+}
+export async function resendInvitation(id: string, invitationId: string) {
+  return (
+    await http.post(`/workspaces/${encodeURIComponent(id)}/invitations/${encodeURIComponent(invitationId)}/resend`)
+  ).data
+}
+export async function leaveWorkspace(id: string) {
+  await http.post(`/workspaces/${encodeURIComponent(id)}/leave`)
+}
+export async function transferWorkspace(id: string, userId: string) {
+  return (await http.post(`/workspaces/${encodeURIComponent(id)}/transfer`, { target_user_id: userId })).data
+}
+
+export interface ModelUsageGroup {
+  provider: string
+  model: string
+  calls: number
+  failed_calls: number
+  stopped_calls: number
+  known_usage_calls: number
+  reported_total_tokens: number | null
+  total_duration_ms: number
+}
+export interface WorkspaceUsage {
+  workspace_id: string
+  start_at: string
+  end_at: string
+  groups: ModelUsageGroup[]
+}
+export async function getWorkspaceUsage(workspaceId: string, days: number) {
+  const end = new Date()
+  const start = new Date(end.getTime() - days * 86400000)
+  return (
+    await http.get<WorkspaceUsage>(`/workspaces/${encodeURIComponent(workspaceId)}/usage`, {
+      params: { start_at: start.toISOString(), end_at: end.toISOString() },
+    })
+  ).data
+}

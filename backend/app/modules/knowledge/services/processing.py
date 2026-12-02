@@ -21,6 +21,7 @@ from app.modules.rag.exceptions import DocumentParseError  # 文档解析异常
 from app.modules.rag.parser import parse_document, read_parsed_document
 from app.modules.rag.schemas import ParsedDocument
 from app.modules.rag.vector_store import add_document_chunks
+from app.modules.workspaces.repositories.workspace import append_workspace_audit
 
 logger = logging.getLogger(__name__)
 
@@ -158,7 +159,7 @@ def get_parse_job_input(session: Session, *, workspace_id: UUID, job_id: UUID, a
 
 
 def complete_parse_job(
-    session: Session, *, workspace_id: UUID, job_id: UUID, attempt: int, object_key: str, parser_version: str,
+    session: Session, *, workspace_id: UUID, job_id: UUID, attempt: int, object_key: str, parser_version: str
 ) -> bool:
     """完成解析、关联正文并创建索引任务，三步一起提交。"""
     with session.begin():
@@ -166,24 +167,24 @@ def complete_parse_job(
         if job is None:
             return False
 
-        completed = job_repository.succeed_parse_job(
-            session, workspace_id=workspace_id, job_id=job_id, attempt=attempt,
-        )
+        completed = job_repository.succeed_parse_job(session, workspace_id=workspace_id, job_id=job_id, attempt=attempt)
         if not completed:
             return False
 
         attached = document_repository.attach_parsed_content(
-            session, workspace_id=workspace_id, version_id=job.document_version_id,
-            object_key=object_key, parser_version=parser_version,
+            session,
+            workspace_id=workspace_id,
+            version_id=job.document_version_id,
+            object_key=object_key,
+            parser_version=parser_version,
         )
         if not attached:
             raise RuntimeError("文档版本无法关联解析结果")
 
-        job_repository.create_index_job(
-            session, workspace_id=workspace_id, document_version_id=job.document_version_id,
-        )
+        job_repository.create_index_job(session, workspace_id=workspace_id, document_version_id=job.document_version_id)
 
     return True
+
 
 def fail_parse_job(session: Session, *, workspace_id: UUID, job_id: UUID, attempt: int, error_code: str) -> bool:
     """将当前轮次和文档版本一起标记失败，调用时会话不能已有事务。"""
@@ -361,6 +362,21 @@ def fail_index_job(session: Session, *, workspace_id: UUID, job_id: UUID, attemp
     return True
 
 
+def expire_index_job(session: Session, *, workspace_id: UUID, job_id: UUID, attempt: int, cutoff: datetime) -> bool:
+    """锁定并收尾超时索引；旧轮次或已完成的任务不能被覆盖。"""
+    with session.begin():
+        job = job_repository.lock_running_index_job(session, workspace_id=workspace_id, job_id=job_id, attempt=attempt)
+        if job is None or (job.heartbeat_at or job.updated_at) > cutoff:
+            return False
+        version = document_repository.get_document_version(
+            session, workspace_id=workspace_id, version_id=job.document_version_id
+        )
+        if version is None or version.status not in ("chunking", "embedding"):
+            return False
+        job.status, job.error_code, version.status = "failed", "index_timeout", "failed"
+    return True
+
+
 def requeue_index_job(session: Session, *, workspace_id: UUID, job_id: UUID, attempt: int) -> bool:
     """同时重排索引任务和重置版本，供内部流程调用。"""
     with session.begin():
@@ -378,6 +394,7 @@ def requeue_index_job(session: Session, *, workspace_id: UUID, job_id: UUID, att
 
     return True
 
+
 def run_index_job(session: Session, store: Milvus, *, workspace_id: UUID, job_id: UUID) -> bool:
     """读取正文、切分、入库，完成后将版本标记为就绪。"""
     attempt = start_index_job(session, workspace_id=workspace_id, job_id=job_id)
@@ -391,19 +408,24 @@ def run_index_job(session: Session, store: Milvus, *, workspace_id: UUID, job_id
 
         settings = get_settings()
         parents, children = split_parent_child_document(
-            source.content, content_format=source.content_format,
+            source.content,
+            content_format=source.content_format,
             parent_chunk_size=settings.parent_chunk_size,
-            chunk_size=settings.chunk_size, chunk_overlap=settings.chunk_overlap,
+            chunk_size=settings.chunk_size,
+            chunk_overlap=settings.chunk_overlap,
+            version_id=source.version_id,
         )
-        saved = save_index_parents(
-            session, workspace_id=workspace_id, job_id=job_id, attempt=attempt, parents=parents,
-        )
+        saved = save_index_parents(session, workspace_id=workspace_id, job_id=job_id, attempt=attempt, parents=parents)
         if not saved:
             return False
 
         add_document_chunks(
-            store, children, workspace_id=workspace_id, knowledge_base_id=source.knowledge_base_id,
-            document_id=source.document_id, version_id=source.version_id,
+            store,
+            children,
+            workspace_id=workspace_id,
+            knowledge_base_id=source.knowledge_base_id,
+            document_id=source.document_id,
+            version_id=source.version_id,
         )
     except Exception:
         try:
@@ -414,34 +436,46 @@ def run_index_job(session: Session, store: Milvus, *, workspace_id: UUID, job_id
 
     return complete_index_job(session, workspace_id=workspace_id, job_id=job_id, attempt=attempt)
 
+
 def complete_index_job(session: Session, *, workspace_id: UUID, job_id: UUID, attempt: int) -> bool:
     """完成索引并发布版本，任务与生效指针一起提交。"""
     session.expire_all()
     with session.begin():
-        job = job_repository.lock_running_index_job(
-            session, workspace_id=workspace_id, job_id=job_id, attempt=attempt,
-        )
+        job = job_repository.lock_running_index_job(session, workspace_id=workspace_id, job_id=job_id, attempt=attempt)
         if job is None:
             return False
 
         version = document_repository.get_document_version(
-            session, workspace_id=workspace_id, version_id=job.document_version_id,
+            session, workspace_id=workspace_id, version_id=job.document_version_id
         )
         if version is None or version.status != "embedding":
             raise RuntimeError("文档版本不满足索引完成条件")
 
         document = document_repository.get_document_by_id(
-            session, workspace_id=workspace_id, document_id=version.document_id,
+            session, workspace_id=workspace_id, document_id=version.document_id
         )
         if document is None:
             raise RuntimeError("索引任务关联的文档不可访问")
 
         published = document_repository.publish_document_version(
-            session, workspace_id=workspace_id, knowledge_base_id=document.knowledge_base_id,
-            document_id=document.id, version_id=version.id, expected_status="embedding",
+            session,
+            workspace_id=workspace_id,
+            knowledge_base_id=document.knowledge_base_id,
+            document_id=document.id,
+            version_id=version.id,
+            expected_status="embedding",
         )
         if not published:
             raise RuntimeError("文档版本无法发布")
+        # 零 UUID 明确表示系统 Worker，不冒充上传人或空间所有者。
+        append_workspace_audit(
+            session,
+            workspace_id=workspace_id,
+            actor_id=UUID(int=0),
+            target_id=document.id,
+            action="document.published",
+            changes={"actor_type": "system", "job_id": str(job.id), "version_id": str(version.id)},
+        )
 
         job.status = "succeeded"
         job.progress = 100

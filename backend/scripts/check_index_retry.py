@@ -35,20 +35,40 @@ def main() -> None:
                 base = KnowledgeBase(workspace_id=space.id, name="测试资料", visibility="managers")
                 session.add(base)
                 session.flush()
-                document = Document(workspace_id=space.id, knowledge_base_id=base.id, filename="test.md", content_hash="0" * 64, size_bytes=10)
+                document = Document(
+                    workspace_id=space.id,
+                    knowledge_base_id=base.id,
+                    filename="test.md",
+                    content_hash="0" * 64,
+                    size_bytes=10,
+                )
                 session.add(document)
                 session.flush()
-                version = DocumentVersion(document_id=document.id, object_key="test/source", parsed_object_key="test/parsed", status="failed")
+                version = DocumentVersion(
+                    document_id=document.id, object_key="test/source", parsed_object_key="test/parsed", status="failed"
+                )
                 session.add(version)
                 session.flush()
-                parent = DocumentParentChunk(version_id=version.id, parent_index=0, title="原父片段", content="待重新构建的正文")
-                task = Job(workspace_id=space.id, document_version_id=version.id, type="index_document", status="failed", attempt=2, progress=40, error_code="index_failed")
+                parent = DocumentParentChunk(
+                    version_id=version.id, parent_index=0, title="原父片段", content="待重新构建的正文"
+                )
+                task = Job(
+                    workspace_id=space.id,
+                    document_version_id=version.id,
+                    type="index_document",
+                    status="failed",
+                    attempt=2,
+                    progress=40,
+                    error_code="index_failed",
+                )
                 session.add_all([parent, task])
                 session.commit()
 
                 def retry(attempt=2, workspace_id=None):
                     with Session(connection, join_transaction_mode="create_savepoint") as worker:
-                        return processing.requeue_index_job(worker, workspace_id=workspace_id or space.id, job_id=task.id, attempt=attempt)
+                        return processing.requeue_index_job(
+                            worker, workspace_id=workspace_id or space.id, job_id=task.id, attempt=attempt
+                        )
 
                 assert not retry(attempt=1), "旧轮次不能重新排队"
                 assert not retry(workspace_id=uuid4()), "不能跨空间重试"
@@ -76,7 +96,10 @@ def main() -> None:
                         raise AssertionError(f"无效版本不应重排：{case}")
                     session.refresh(task)
                     assert task.status == "failed", "版本重置失败时，任务重新排队必须回滚"
-                    assert session.scalar(select(DocumentParentChunk.id).where(DocumentParentChunk.id == parent.id)) is not None
+                    assert (
+                        session.scalar(select(DocumentParentChunk.id).where(DocumentParentChunk.id == parent.id))
+                        is not None
+                    )
                     document.deleted_at = None
                     session.commit()
                 print("通过：发布、生效、缺少正文、删除状态被拒绝，任务更新回滚")
@@ -91,7 +114,10 @@ def main() -> None:
                 assert task.status == "queued" and task.attempt == 2 and task.progress == 0
                 assert task.error_code is None and task.heartbeat_at is None
                 assert version.status == "parsing" and version.parsed_object_key == "test/parsed"
-                assert session.scalar(select(DocumentParentChunk.id).where(DocumentParentChunk.version_id == version.id)) is None
+                assert (
+                    session.scalar(select(DocumentParentChunk.id).where(DocumentParentChunk.version_id == version.id))
+                    is None
+                )
                 session.commit()
                 assert not retry(), "重复请求不能再次重排"
                 with Session(connection, join_transaction_mode="create_savepoint") as worker:

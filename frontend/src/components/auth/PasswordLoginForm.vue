@@ -46,7 +46,7 @@ const emit = defineEmits<{ submit: [] }>()
       :to="{ name: 'password-reset', query: { redirect: invitationReturnPath($route.query.redirect) } }"
       >忘记密码？</RouterLink
     >
-    <button class="login-submit" type="submit" :disabled="submitting">
+    <button class="login-submit primary" type="submit" :disabled="submitting">
       {{ submitting ? '验证中…' : '登录' }}<AuthIcon name="arrow" />
     </button>
   </form>

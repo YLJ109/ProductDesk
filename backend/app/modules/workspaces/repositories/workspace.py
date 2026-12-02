@@ -1,12 +1,13 @@
 from typing import Literal  # 限定邀请授予的角色
 from uuid import UUID  # 用户和空间编号的类型
 
-from sqlalchemy import select, update  # 构造查询和更新语句
+from sqlalchemy import func, select, update  # 构造查询和更新语句
 from sqlalchemy.dialects.postgresql import insert  # PostgreSQL 专用插入，支持冲突处理
 from sqlalchemy.engine import RowMapping  # 一行查询结果，可以按字段名称取值
 from sqlalchemy.orm import Session  # 数据库会话
 
 from app.modules.auth.models.user import User  # 用户表，用来取得成员的邮箱
+from app.modules.workspaces.models.audit import WorkspaceAuditLog
 from app.modules.workspaces.models.membership import Membership  # 空间成员模型
 from app.modules.workspaces.models.workspace import Workspace  # 工作空间模型
 
@@ -40,7 +41,10 @@ def list_workspaces_for_user(session: Session, *, user_id: UUID) -> list[Workspa
 
     # 只查询当前用户的有效成员关系，并排除已归档空间。
     statement = statement.where(
-        Membership.user_id == user_id, Membership.status == "active", Workspace.status == "active"
+        Membership.user_id == user_id,
+        Membership.status == "active",
+        Workspace.status == "active",
+        Workspace.deleted_at.is_(None),
     )
 
     # 按创建时间排序；时间相同时按编号排序，保证顺序稳定。
@@ -65,6 +69,7 @@ def get_active_membership(session: Session, *, workspace_id: UUID, user_id: UUID
         Membership.user_id == user_id,
         Membership.status == "active",
         Workspace.status == "active",
+        Workspace.deleted_at.is_(None),
     )
 
     # 找到返回成员对象，找不到返回 None。
@@ -162,3 +167,29 @@ def remove_member(session: Session, *, workspace_id: UUID, user_id: UUID) -> UUI
     statement = statement.returning(Membership.user_id)  # 返回实际修改的用户编号
 
     return session.scalar(statement)  # 未找到符合条件的成员时返回 None
+
+
+def append_workspace_audit(
+    session: Session, *, workspace_id: UUID, actor_id: UUID, target_id: UUID, action: str, changes: dict
+) -> None:
+    """在调用方事务内追加审计，失败则由业务事务整体回滚。"""
+    session.add(
+        WorkspaceAuditLog(
+            workspace_id=workspace_id, actor_id=actor_id, target_id=target_id, action=action, changes=changes
+        )
+    )
+    session.flush()
+
+
+def list_workspace_audits(session: Session, *, workspace_id: UUID, page: int, page_size: int):
+    """计数与分页都限定空间，时间相同按编号稳定排序。"""
+    scope = WorkspaceAuditLog.workspace_id == workspace_id
+    total = session.scalar(select(func.count()).select_from(WorkspaceAuditLog).where(scope)) or 0
+    records = session.scalars(
+        select(WorkspaceAuditLog)
+        .where(scope)
+        .order_by(WorkspaceAuditLog.created_at.desc(), WorkspaceAuditLog.id.desc())
+        .offset((page - 1) * page_size)
+        .limit(page_size)
+    ).all()
+    return total, records
