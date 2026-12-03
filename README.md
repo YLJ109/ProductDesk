@@ -31,7 +31,7 @@ ProductDesk 面向客服、售后、技术支持与资料管理员，将产品�
 
 ```mermaid
 flowchart LR
-    Browser[Vue 工作台] --> Gateway[Caddy]
+    Browser[Vue 工作台] --> Gateway[Nginx]
     Gateway --> API[FastAPI]
     API --> SQL[(PostgreSQL)]
     API --> Redis[(Redis)]
@@ -53,7 +53,7 @@ flowchart LR
 | 数据     | PostgreSQL；业务记录、文档父正文、版本、审计和检查点                |
 | 检索     | Milvus；子片段向量与关键词索引，混合检索与排名融合                  |
 | 异步处理 | Celery、Redis；任务投递、会话、文档处理与周期维护                   |
-| 服务入口 | Caddy；静态资源、同源代理、流式转发与 TLS                           |
+| 服务入口 | Nginx；静态资源、同源代理、流式转发与 TLS                           |
 
 ### 关键业务边界
 
@@ -147,7 +147,7 @@ uv run python -m app.jobs.beat
 
 ## 部署与运维
 
-提供 Linux 镜像与 Docker Compose，包含 Web、API、两类 Worker、单实例 Beat、PostgreSQL、Redis 及单次迁移任务。Milvus、模型、邮件与解析服务按目标环境接入。
+提供 Linux 镜像与 Docker Compose，包含 Web、API、两类 Worker、单实例 Beat、PostgreSQL、Redis 及单次迁移任务。Milvus、模型、邮件与解析服务按目标环境接入。默认HTTP开发入口由Nginx提供；生产HTTPS通过独立Compose覆盖配置挂载证书，证书签发和续期由企业证书平台或ACME客户端负责。
 
 - [部署指南](deploy/app/README.md)：环境变量、镜像构建、编排、同源代理与 HTTPS。
 - [运维手册](docs/operations-runbook.md)：发布前检查、备份、恢复、回滚及故障处置。

@@ -5,6 +5,7 @@ COPY frontend/package.json frontend/pnpm-lock.yaml ./
 RUN pnpm install --frozen-lockfile
 COPY frontend/ ./
 RUN pnpm build
-FROM caddy:2.10.2-alpine
-COPY --from=build /app/dist /srv
-COPY deploy/app/Caddyfile /etc/caddy/Caddyfile
+FROM nginx:1.30.8-alpine
+COPY --from=build /app/dist /usr/share/nginx/html
+COPY deploy/app/nginx/default.conf.template /etc/nginx/templates/default.conf.template
+COPY deploy/app/nginx/locations.conf /etc/nginx/productdesk/locations.conf

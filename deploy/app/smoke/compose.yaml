@@ -5,13 +5,16 @@ services:
     volumes:
       - ./probe.py:/probe.py:ro
   web:
-    image: caddy:2.10.2-alpine
+    image: nginx:1.30.8-alpine
     environment:
-      SITE_ADDRESS: http://localhost
+      SERVER_NAME: localhost
+      HTTPS_PORT: "443"
+      NGINX_ENVSUBST_FILTER: "^(SERVER_NAME|HTTPS_PORT)$"
     ports:
       - "127.0.0.1:8089:80"
     volumes:
-      - ../Caddyfile:/etc/caddy/Caddyfile:ro
-      - ./index.html:/srv/index.html:ro
+      - ../nginx/default.conf.template:/etc/nginx/templates/default.conf.template:ro
+      - ../nginx/locations.conf:/etc/nginx/productdesk/locations.conf:ro
+      - ./index.html:/usr/share/nginx/html/index.html:ro
     depends_on:
       - api

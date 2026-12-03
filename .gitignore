@@ -32,3 +32,6 @@ coverage/
 /backups/
 .coverage
 htmlcov/
+
+# 部署证书与私钥只挂载，不进入源码或镜像
+/deploy/app/certs/

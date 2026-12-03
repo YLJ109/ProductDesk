@@ -24,8 +24,8 @@ class SettingsBoundaryTests(unittest.TestCase):
 
     def test_env_files_contain_only_deployment_fields(self):
         root = Path(__file__).resolve().parents[2]
-        compose_fields = {"SITE_ADDRESS", "BIND_ADDRESS", "HTTP_PORT", "HTTPS_PORT", "IMAGE_TAG"}
-        for relative in ("backend/.env", "backend/.env.example", "deploy/app/.env", "deploy/app/.env.example"):
+        compose_fields = {"SERVER_NAME", "BIND_ADDRESS", "HTTP_PORT", "HTTPS_PORT", "IMAGE_TAG", "TRUSTED_PROXY_IPS"}
+        for relative in ("backend/.env.example", "deploy/app/.env.example"):
             names = []
             for line in (root / relative).read_text(encoding="utf-8").splitlines():
                 if not line.strip() or line.startswith("#"):

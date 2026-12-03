@@ -1,69 +1,54 @@
-# ProductDesk 容器部署
+# ProductDesk Nginx容器部署
 
-本批提供 Linux 镜像、独立数据库/队列、应用服务编排、同源前端与 API 代理。Milvus 为外部依赖，模型、PDF 解析和邮件须配置自己的服务；就绪检查仅覆盖 PostgreSQL 与 Redis。
+## 服务与前提
 
-## 服务分工
+Web镜像使用Nginx托管Vue产物，并将/api与/health原路径代理到API。编排还包括PostgreSQL、Redis、两类Worker、单实例Beat及迁移任务。Milvus、对话/向量模型、解析与SMTP按环境配置。
 
-| 服务 | 作用 |
-| --- | --- |
-| web | Caddy 托管 Vue 构建产物；保持 /api 原路径代理至 API |
-| api | Uvicorn 应用进程，非 root，无宿主机公开端口 |
-| worker | 资料解析/索引，Linux prefork 子进程 |
-| maintenance | 独立维护队列，处理过期任务 |
-| beat | 唯一定时调度进程，不要扩容成多个副本 |
-| migrate | 单次 Alembic 迁移及 LangGraph 检查点初始化，成功后才启动应用 |
-| postgres / redis | 独立命名卷，均不暴露宿主端口 |
+## 本地HTTP
 
-上传文件由 API 和 Worker 共享 files 卷；数据库、队列、Beat 状态、TLS 证书分别持久化。镜像排除本机 .env、上传数据、测试产物和虚拟环境。API 信任代理头仅限本部署私有网络，不能额外将 API 端口公开。
-
-## 本地隔离验收
-
-在项目根目录将 `.env.example` 复制到 `deploy/app/.env`，填写随机数据库密码及至少 32 字符的认证密钥。不要复制开发数据库配置；默认创建独立 PostgreSQL。
+从仓库根目录执行，已有.env不要覆盖：
 
 ```powershell
-docker compose -p productdesk-p8 -f deploy/app/compose.yaml --env-file deploy/app/.env config --quiet
-docker compose -p productdesk-p8 -f deploy/app/compose.yaml --env-file deploy/app/.env build
-docker compose -p productdesk-p8 -f deploy/app/compose.yaml --env-file deploy/app/.env up -d
-docker compose -p productdesk-p8 -f deploy/app/compose.yaml --env-file deploy/app/.env ps -a
+if (!(Test-Path deploy/app/.env)) { Copy-Item deploy/app/.env.example deploy/app/.env }
+docker compose -p productdesk-app -f deploy/app/compose.yaml --env-file deploy/app/.env config --quiet
+docker compose -p productdesk-app -f deploy/app/compose.yaml --env-file deploy/app/.env build
+docker compose -p productdesk-app -f deploy/app/compose.yaml --env-file deploy/app/.env up -d
 ```
 
-本地使用 http://localhost:8088，必须与 SITE_ADDRESS、前端地址及可信来源保持一致；本配置以 localhost 匹配 Host。已有 5173/8000 开发服务不受影响。`.env` 中 IMAGE_TAG 如设为 p8，则构建及启动都会使用相同标签。构建完成后再启动，不能将尚未导出的本地镜像当成远端仓库镜像。
+模板默认SERVER_NAME=localhost、HTTP_PORT=8088、回环绑定，访问http://localhost:8088。先填随机数据库密码、足够长度的认证密钥和实际外部连接，不能直接使用占位值。开发5173/8000进程不属于该Compose项目。
 
-应用容器验收（backend 目录）：`uv run python -X utf8 -m scripts.check_deployment_live --fault`。该脚本固定只操作 productdesk-p8 项目；故障演练临时停止其 Redis/PostgreSQL，finally 恢复。不要将真实业务数据放入此验收项目后再无条件执行故障测试。
+默认不监听HTTPS，也不自动生成证书。Nginx模板通过受限envsubst只替换SERVER_NAME和HTTPS_PORT，保留Nginx自身变量。
 
-2026-12-02 实测：空库迁移及检查点成功，API 非 root、无内置 .env，两类 Worker 响应、共享卷读写通过；Redis 停机就绪 503 约 14.84 秒，PostgreSQL 停机约 1.02 秒，存活始终 200，恢复后就绪 200。DNS 重试已限制，但 Redis 客户端默认重试仍叠加等待；30 秒是验收脚本观察窗口，不是生产修复或接口时限保证。此问题保留待收紧，不能宣称故障响应已达到生产时延目标。
+## HTTPS与生产域名
 
-需要检查故障时只查看指定服务日志，不在共享终端输出完整 `compose config` 或容器环境变量，以免暴露配置凭据。
-
-## 流式代理验证
+1. 将SERVER_NAME设为真实域名，FRONTEND_BASE_URL/TRUSTED_ORIGINS设为实际HTTPS来源，COOKIE_SECURE=true。按目标网络设置BIND_ADDRESS、HTTP_PORT和HTTPS_PORT，通常为80/443。
+2. 由企业证书平台或ACME客户端准备完整证书链fullchain.pem和私钥privkey.pem，放在deploy/app/certs。该目录被Git和Docker构建忽略，不把密钥烘焙进镜像。
+3. 叠加HTTPS配置，只读挂载证书与TLS模板：
 
 ```powershell
-docker compose -p productdesk-proxy-check -f deploy/app/smoke/compose.yaml up -d
-cd backend
-uv run python -X utf8 -m scripts.check_deployment_proxy
+docker compose -p productdesk-app -f deploy/app/compose.yaml -f deploy/app/compose.https.yaml --env-file deploy/app/.env config --quiet
+docker compose -p productdesk-app -f deploy/app/compose.yaml -f deploy/app/compose.https.yaml --env-file deploy/app/.env up -d
 ```
 
-使用原 Caddyfile 和隔离的模拟上游，检查 SPA 深层路由、API 404 不被首页吞掉、Cookie/Origin/CSRF 传递、POST SSE 按间隔到达，以及客户端断开向上游传播。不是模型质量测试。完成后在项目根目录执行以下命令清理此专用夹具：
+HTTP以308保留方法、路径和查询重定向至外部HTTPS端口。HTTPS支持TLS1.2/1.3。证书缺失或不匹配时Nginx启动失败，不回退为无证书HTTPS。证书续期由外部体系负责，更新后在同一组Compose参数下执行`exec web nginx -t`再`exec web nginx -s reload`，并实测域名和证书到期时间。
 
-```powershell
-docker compose -p productdesk-proxy-check -f deploy/app/smoke/compose.yaml down
-```
+不要将私钥、完整环境、Compose展开配置或容器环境打印到公共日志。隔离演练自签证书不等于公网证书验收。
 
-Caddy 对 text/event-stream 自动即时刷新。本配置不使用负 flush_interval，避免改变请求取消语义；也不设置覆盖应用生成时限的总流超时。90 秒只限制等待响应头，响应体生成仍由应用预算管理。
+## 代理与边界
 
-## Linux 服务器配置差异
+- 静态深层路由回退首页；API/health错误保持上游状态，不返回SPA页面。
+- Nginx与API总请求体均21MiB，业务文档仍20MiB；413不靠放大限额解决。
+- SSE关闭响应缓冲、缓存和压缩，客户端断开向上游传播；写请求不自动重试。90秒代理读取限制是相邻读取的空闲上限。
+- Origin/Cookie/CSRF与Host保留，转发IP/协议由入口覆盖。API的TRUSTED_PROXY_IPS仅信任明确代理地址，不能配置为任意来源；已有外部网关时另验完整信任链。
+- Docker DNS动态解析API，API容器地址变化后不依赖旧解析结果永久生效。
+- 数据库、Redis、Milvus不直接公开，Linux内网地址不要假定存在host.docker.internal。
 
-- SITE_ADDRESS 设置为实际域名，例如 `support.example.com`（示例不是可用地址）；BIND_ADDRESS 改为服务器需要监听的地址，HTTP_PORT=80、HTTPS_PORT=443，域名解析和防火墙先准备好。
-- FRONTEND_BASE_URL 与 TRUSTED_ORIGINS 改为同一个实际 HTTPS 来源，COOKIE_SECURE=true。Caddy 自动证书须可访问 ACME 服务及验证端口；本地 HTTP 验收不能证明公网证书成功。
-- Linux 不默认提供 host.docker.internal。MILVUS_URI 必须填写容器可访问的内网 Milvus 地址并配置对应认证；不要将 Milvus、Redis 或 PostgreSQL 直接开放公网。现有 deploy/milvus 是本地开发配置，不当作已加固生产部署。
-- 配置真实 SMTP、模型和 MinerU 凭据后才可验收登录邮件、问答及 PDF。当前示例邮件值是占位，不应触发邮件业务。
-- 生产发布锁定实际验证的镜像摘要。现有基础镜像标签指定版本系列，标签仍可能更新；本批不等于供应链审计。数据库最小权限账号、备份恢复和升级回滚在 目标环境单独实施，不宣称已完成。
-- 升级前备份数据库及上传文件，单独执行 migrate 并核对成功后更新其他服务；不要在运行中的多实例应用启动钩子里并发执行迁移。切回旧镜像并不自动回滚数据库结构。
-- `down` 保留命名卷；`down -v` 会删除数据，不作为日常重启命令。
+## 验证与升级
 
-## 官方依据
+在backend运行`uv run python -m scripts.check_nginx_deployment`，创建随机隔离HTTP/HTTPS代理，检查路由、查询、安全头、21MiB限额、SSE和断开；不访问业务数据或真实模型。CI也执行该检查。
 
-- [Compose 启动依赖及完成条件](https://docs.docker.com/compose/how-tos/startup-order/)
-- [Caddy 反向代理、流式刷新与取消行为](https://caddyserver.com/docs/caddyfile/directives/reverse_proxy)
+完整应用镜像先构建，再显式运行`check_delivery_deployment --image-tag <同批标签>`。生产发布固定镜像摘要，备份后单次迁移；镜像回退不自动回退结构。`down`保留卷，删除卷不是日常重启方法。
 
-项目范围与未验收条件见[项目说明](../../docs/project.md)，运维和恢复见[运维手册](../../docs/operations-runbook.md)。
+详情见[运维手册](../../docs/operations-runbook.md)和[配置说明](../../docs/configuration.md)。
+
+官方依据：[Nginx代理与缓冲](https://nginx.org/en/docs/http/ngx_http_proxy_module.html)、[HTTPS配置](https://nginx.org/en/docs/http/configuring_https_servers.html)、[官方镜像](https://hub.docker.com/_/nginx)。

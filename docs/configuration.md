@@ -45,3 +45,9 @@ uv run python -m scripts.bootstrap_platform_admin --user-id <明确的用户UUID
 ```
 
 该入口用于首个平台管理员初始化，保留审计；不按邮箱猜测身份，不通过公开HTTP接口提权。其他管理操作遵循平台权限和会话/CSRF规则。
+
+## Nginx入口与证书
+
+Compose通过SERVER_NAME指定域名，HTTP_PORT/HTTPS_PORT映射外部端口。默认只启用HTTP；生产HTTPS叠加deploy/app/compose.https.yaml，挂载fullchain.pem和privkey.pem。Nginx不自动签发/续期证书，由企业证书平台或独立ACME客户端维护，更新后先nginx -t再reload。私钥不写入源码、镜像或示例。
+
+Nginx覆盖客户端提供的X-Forwarded-For、X-Real-IP与协议头；API仅信任TRUSTED_PROXY_IPS明确列出的代理，不能使用任意来源。容器内使用Docker DNS动态解析API，避免API容器地址变化后长期保留旧地址。已有外部网关时需按完整链路另行配置，不能盲目信任客户端转发头。

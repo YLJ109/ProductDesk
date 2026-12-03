@@ -13,3 +13,5 @@
 **/*.pyc
 .agents
 docs
+
+deploy/app/certs

@@ -12,13 +12,14 @@ from uuid import uuid4
 import httpx
 
 from scripts.backup_restore import ROOT, Deployment
+from scripts.tls_fixture import create_certificate
 
 
 def main():
     """仅清理本次随机 Compose 项目与 Milvus 数据库，不重启已有服务。"""
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--live", action="store_true")
-    parser.add_argument("--image-tag", default="delivery-20261202")
+    parser.add_argument("--image-tag", default="local")
     args = parser.parse_args()
     suffix = uuid4().hex[:10]
     project = f"pd-delivery-{suffix}"
@@ -96,7 +97,17 @@ def main():
     web = config["services"]["web"]
     web["image"] = f"productdesk-web:{args.image_tag}"
     web.pop("build", None)
-    web["environment"]["SITE_ADDRESS"] = "https://localhost"
+    certificate = create_certificate(output / "tls")
+    web["environment"].update(SERVER_NAME="localhost", HTTPS_PORT="18443")
+    web["volumes"] = [
+        {
+            "type": "bind",
+            "source": str(ROOT / "deploy/app/nginx/https.conf.template"),
+            "target": "/etc/nginx/templates/default.conf.template",
+            "read_only": True,
+        },
+        {"type": "bind", "source": str(output / "tls"), "target": "/etc/nginx/certs", "read_only": True},
+    ]
     web["ports"] = [
         {"target": 80, "published": "18088", "host_ip": "127.0.0.1"},
         {"target": 443, "published": "18443", "host_ip": "127.0.0.1"},
@@ -118,8 +129,7 @@ def main():
             vector_client.create_database(vector_database)
             vector_created = True
         deployment.run("up", "-d", "--wait", "--wait-timeout", "100")
-        ca = deployment.run("exec", "-T", "web", "cat", "/data/caddy/pki/authorities/local/root.crt")
-        context = ssl.create_default_context(cadata=ca.decode())
+        context = ssl.create_default_context(cadata=certificate.decode())
         transport = httpx.HTTPTransport(verify=context, trust_env=False, local_address="127.0.0.1")
         with httpx.Client(
             base_url=origin, transport=transport, trust_env=False, timeout=90, headers={"Origin": origin}
@@ -308,6 +318,7 @@ else:
         )
         cleanup("compose", lambda: deployment.run("down", "--volumes", "--remove-orphans"))
         cleanup("private_config", lambda: compose.unlink(missing_ok=True))
+        cleanup("fixture_key", lambda: (output / "tls/privkey.pem").unlink(missing_ok=True))
         if vector_client is not None:
             if vector_created:
 

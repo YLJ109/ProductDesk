@@ -100,3 +100,17 @@ jobs:
         working-directory: backend
       - run: uv run pytest tests/integration --integration -q
         working-directory: backend
+
+  proxy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v7
+        with:
+          python-version: '3.12'
+      - run: uv sync --locked --dev
+        working-directory: backend
+      - name: Nginx HTTP and HTTPS regression with isolated upstream
+        run: uv run python -X utf8 -m scripts.check_nginx_deployment
+        working-directory: backend
