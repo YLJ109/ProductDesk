@@ -25,6 +25,15 @@ jobs:
         working-directory: backend
       - run: pnpm install --frozen-lockfile
         working-directory: frontend
+      - name: Audit locked runtime dependencies
+        working-directory: backend
+        run: |
+          uv export --frozen --no-dev --no-hashes --no-emit-project --output-file /tmp/productdesk-requirements.txt > /dev/null
+          uvx pip-audit==2.10.1 -r /tmp/productdesk-requirements.txt --no-deps --disable-pip
+      - run: pnpm audit --prod --audit-level high --registry https://registry.npmjs.org
+        working-directory: frontend
+      - run: uv run python -X utf8 -m scripts.check_repository_secrets
+        working-directory: backend
       - run: uv run python -X utf8 -m scripts.check_code_quality
         working-directory: backend
       - run: uv run playwright install --with-deps chromium
@@ -43,6 +52,7 @@ jobs:
           done
           cd backend
           uv run python -X utf8 -m scripts.check_frontend_states_ui
+          uv run python -X utf8 -m tests.ui.check_select
   integration:
     runs-on: ubuntu-latest
     timeout-minutes: 15

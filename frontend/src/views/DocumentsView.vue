@@ -1,4 +1,7 @@
 <script setup lang="ts">
+import TableSearch from '../components/common/TableSearch.vue'
+
+import { isUnauthorizedRecovery } from '../api/http'
 import ResourceActions from '../components/common/ResourceActions.vue'
 import TablePagination from '../components/common/TablePagination.vue'
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
@@ -14,6 +17,8 @@ import { requestError } from '../utils/requestError'
 import AppIcon from '../components/common/AppIcon.vue'
 import DocumentUploadDialog from '../components/knowledge/DocumentUploadDialog.vue'
 import DocumentPreviewDialog from '../components/knowledge/DocumentPreviewDialog.vue'
+
+const keyword = ref('')
 
 const route = useRoute()
 const emit = defineEmits<{ busyChange: [busy: boolean] }>()
@@ -48,7 +53,7 @@ async function load(targetPage = page.value): Promise<void> {
   name.value = ''
   try {
     const [result, bases, user, members] = await Promise.all([
-      listDocuments(wid, kid, { page: targetPage, page_size: pageSize }),
+      listDocuments(wid, kid, { page: targetPage, page_size: pageSize, q: keyword.value.trim() || undefined }),
       listKnowledgeBases(wid),
       getCurrentUser(),
       listWorkspaceMembers(wid).catch((cause: unknown) => {
@@ -100,7 +105,7 @@ watch(
   { immediate: true },
 )
 watch(saving, (busy) => emit('busyChange', busy), { flush: 'sync' })
-onBeforeRouteLeave(() => !saving.value)
+onBeforeRouteLeave(() => isUnauthorizedRecovery() || !saving.value)
 onBeforeRouteUpdate(() => !saving.value)
 onBeforeUnmount(() => {
   disposed = true
@@ -117,6 +122,7 @@ onBeforeUnmount(() => {
         <RouterLink :to="{ name: 'workspace-knowledge', params: { workspaceId } }">知识库</RouterLink
         ><span aria-hidden="true">/</span><strong>{{ name || '文档' }}</strong>
       </div>
+      <TableSearch v-model="keyword" label="搜索文档名称" :disabled="loading || saving" @search="load(1)" />
       <div class="actions">
         <button :disabled="loading || saving" aria-label="刷新文档" @click="load()"><AppIcon name="refresh" /></button>
         <button v-if="canUpload" class="primary" :disabled="loading || saving" @click="showUpload = true">

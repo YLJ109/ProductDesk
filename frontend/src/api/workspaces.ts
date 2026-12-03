@@ -55,10 +55,10 @@ export interface ManagedInvitation {
   expires_at: string
   created_at: string
 }
-export async function listInvitations(id: string, page = 1) {
+export async function listInvitations(id: string, page = 1, q = '') {
   return (
     await http.get<{ items: ManagedInvitation[]; total: number }>(`/workspaces/${encodeURIComponent(id)}/invitations`, {
-      params: { page, page_size: 20 },
+      params: { page, page_size: 20, q: q || undefined },
     })
   ).data
 }

@@ -8,6 +8,7 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from app.api.health import router as health_router
 from app.api.router import api_router
+from app.common.web.body_limit import RequestBodyLimitMiddleware
 from app.common.web.exception_handlers import register_exception_handlers
 from app.core.config import get_settings
 from app.core.logging import configure_logging, request_id
@@ -30,7 +31,13 @@ async def lifespan(app: FastAPI):
             del app.state.checkpointer
 
 
-app = FastAPI(title=settings.app_name, debug=settings.debug, lifespan=lifespan)
+app = FastAPI(
+    title=settings.app_name,
+    debug=settings.debug,
+    lifespan=lifespan,
+    form_limits={"max_files": 1, "max_fields": 2, "max_part_size": 65536},
+)
+app.add_middleware(RequestBodyLimitMiddleware, max_bytes=settings.max_request_body_bytes)
 
 app.add_middleware(
     CORSMiddleware,

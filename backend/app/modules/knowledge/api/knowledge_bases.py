@@ -1,28 +1,19 @@
-import json
-import logging
-from contextlib import aclosing
 from uuid import UUID  # 工作空间编号的类型
 
-from fastapi import APIRouter, Response, status
-from fastapi.responses import StreamingResponse
-from starlette.concurrency import run_in_threadpool
+from fastapi import APIRouter, HTTPException, Response, status
 
 from app.common.web.dependencies import CurrentUserDep, SessionDep
-from app.db.session import SessionLocal
 from app.modules.knowledge.schemas.knowledge_base import (
-    KnowledgeBaseAnswerResponse,
     KnowledgeBaseCreate,
     KnowledgeBaseRead,
     KnowledgeBaseSearchHit,
     KnowledgeBaseSearchRequest,
+    SourceContext,
 )
 from app.modules.knowledge.services import knowledge_base as knowledge_base_service
 from app.modules.knowledge.services import retrieval as retrieval_service
 from app.modules.knowledge.services.management import manage_resource
-from app.modules.rag.answer import stream_answer
 from app.modules.workspaces.schemas.workspace import WorkspaceCreate
-
-logger = logging.getLogger(__name__)
 
 router = APIRouter(
     prefix="/workspaces/{workspace_id}/knowledge-bases",  # URL 使用连字符 -
@@ -72,76 +63,14 @@ def search_knowledge_base(
     return [KnowledgeBaseSearchHit.model_validate(parent) for parent in parents]
 
 
-@router.post("/{knowledge_base_id}/ask", response_model=KnowledgeBaseAnswerResponse, summary="知识库问答")
-def ask_knowledge_base(
-    workspace_id: UUID,
-    knowledge_base_id: UUID,
-    data: KnowledgeBaseSearchRequest,
-    session: SessionDep,
-    current_user: CurrentUserDep,
-) -> KnowledgeBaseAnswerResponse:
-    return retrieval_service.answer_knowledge_base(
-        session,
-        workspace_id=workspace_id,
-        knowledge_base_id=knowledge_base_id,
-        user_id=current_user.id,
-        query=data.query,
-        top_k=data.top_k,
-        **({"product_id": data.product_id} if data.product_id else {}),
-    )
-
-
-def sse_event(event: str, data: object) -> str:
-    """将数据编码为一个 SSE 事件。"""
-    return f"event: {event}\ndata: {json.dumps(data, ensure_ascii=False)}\n\n"
-
-
-@router.post("/{knowledge_base_id}/ask/stream", summary="流式知识库问答")
-def ask_knowledge_base_stream(
-    workspace_id: UUID,
-    knowledge_base_id: UUID,
-    data: KnowledgeBaseSearchRequest,
-    session: SessionDep,
-    current_user: CurrentUserDep,
-) -> StreamingResponse:
-    sources = retrieval_service.prepare_answer_sources(
-        session,
-        workspace_id=workspace_id,
-        knowledge_base_id=knowledge_base_id,
-        user_id=current_user.id,
-        query=data.query,
-        top_k=data.top_k,
-        **({"product_id": data.product_id} if data.product_id else {}),
-    )
-
-    context = retrieval_service.format_sources(sources)
-
-    def check_current_sources() -> None:
-        with SessionLocal() as check_session:
-            retrieval_service.check_answer_sources(
-                check_session,
-                workspace_id=workspace_id,
-                knowledge_base_id=knowledge_base_id,
-                user_id=current_user.id,
-                sources=sources,
-            )
-
-    async def events():
-        try:
-            yield sse_event("sources", [source.model_dump(mode="json") for source in sources])
-
-            async with aclosing(stream_answer(data.query, context)) as chunks:
-                async for text in chunks:
-                    yield sse_event("delta", {"text": text})
-
-            await run_in_threadpool(check_current_sources)
-            yield sse_event("done", {})
-        except Exception:
-            logger.exception("knowledge stream failed workspace_id=%s", workspace_id)
-            yield sse_event("error", {"message": "回答未完成或参考资料已变化，请重新提问。"})
-
-    return StreamingResponse(
-        events(), media_type="text/event-stream", headers={"Cache-Control": "no-store", "X-Accel-Buffering": "no"}
+@router.post("/{knowledge_base_id}/ask", status_code=410, deprecated=True, summary="已停用：请使用会话问答")
+@router.post("/{knowledge_base_id}/ask/stream", status_code=410, deprecated=True, summary="已停用：请使用会话流式问答")
+async def retired_knowledge_answer(workspace_id: UUID, knowledge_base_id: UUID, current_user: CurrentUserDep):
+    """旧入口不再调用检索或模型；保留认证/CSRF和明确的迁移响应。"""
+    raise HTTPException(
+        status_code=410,
+        detail="此问答接口已停用，请创建知识库会话并使用会话消息接口。",
+        headers={"Cache-Control": "no-store"},
     )
 
 
@@ -170,7 +99,7 @@ def delete_knowledge_base(
     return Response(status_code=204)
 
 
-@router.get("/{knowledge_base_id}/sources/{parent_id}", summary="定位引用正文和相邻章节")
+@router.get("/{knowledge_base_id}/sources/{parent_id}", response_model=SourceContext, summary="定位引用正文和相邻章节")
 def read_source_context(
     workspace_id: UUID,
     knowledge_base_id: UUID,

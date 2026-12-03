@@ -10,8 +10,7 @@ from unittest.mock import patch
 from uuid import uuid4
 
 from app.integrations import storage
-from app.integrations.exceptions import FileStorageError
-from app.modules.knowledge.exceptions import UploadTooLargeError, UploadValidationError
+from app.integrations.exceptions import EmptyStoredFileError, FileStorageError, StoredFileTooLargeError
 
 
 def main() -> None:
@@ -67,9 +66,9 @@ def main() -> None:
             exact = storage.save_upload(BytesIO(b"abc"))
             check(exact.size_bytes == 3, "大小恰好等于限制时允许保存")
             before = files()
-            denied(lambda: storage.save_upload(BytesIO(b"abcd")), UploadTooLargeError, "超过限制时抛出大小错误")
+            denied(lambda: storage.save_upload(BytesIO(b"abcd")), StoredFileTooLargeError, "超过限制时抛出大小错误")
             check(files() == before, "超限文件被清理")
-            denied(lambda: storage.save_upload(BytesIO()), UploadValidationError, "空文件被拒绝")
+            denied(lambda: storage.save_upload(BytesIO()), EmptyStoredFileError, "空文件被拒绝")
             check(files() == before, "空文件没有残留")
 
             class ReadFailure(BytesIO):

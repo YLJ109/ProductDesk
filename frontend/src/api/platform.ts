@@ -7,9 +7,11 @@ export interface PlatformUser {
   is_platform_admin: boolean
   session_version: number
 }
-export async function listPlatformUsers(page: number) {
+export async function listPlatformUsers(page: number, q = '', status = '') {
   return (
-    await http.get<{ items: PlatformUser[]; total: number }>('/platform/users', { params: { page, page_size: 20 } })
+    await http.get<{ items: PlatformUser[]; total: number }>('/platform/users', {
+      params: { page, page_size: 20, q: q || undefined, status: status || undefined },
+    })
   ).data
 }
 export async function setPlatformUserStatus(user: PlatformUser, reason: string) {
@@ -37,17 +39,17 @@ export interface PlatformTask {
   created_at: string
   updated_at: string
 }
-export async function listPlatformWorkspaces(page: number) {
+export async function listPlatformWorkspaces(page: number, q = '', status = '') {
   return (
     await http.get<{ items: PlatformWorkspace[]; total: number }>('/platform/workspaces', {
-      params: { page, page_size: 20 },
+      params: { page, page_size: 20, q: q || undefined, status: status || undefined },
     })
   ).data
 }
-export async function listPlatformTasks(kind: PlatformTaskKind, page: number) {
+export async function listPlatformTasks(kind: PlatformTaskKind, page: number, q = '', status = '') {
   return (
     await http.get<{ kind: PlatformTaskKind; items: PlatformTask[]; total: number }>('/platform/tasks', {
-      params: { kind, page, page_size: 20 },
+      params: { kind, page, page_size: 20, q: q || undefined, status: status || undefined },
     })
   ).data
 }
@@ -60,9 +62,11 @@ export interface PlatformAudit {
   reason: string
   created_at: string
 }
-export async function listPlatformAudits(page: number) {
+export async function listPlatformAudits(page: number, q = '', status = '') {
   return (
-    await http.get<{ items: PlatformAudit[]; total: number }>('/platform/audits', { params: { page, page_size: 20 } })
+    await http.get<{ items: PlatformAudit[]; total: number }>('/platform/audits', {
+      params: { page, page_size: 20, q: q || undefined, status: status || undefined },
+    })
   ).data
 }
 

@@ -10,6 +10,12 @@ import ConversationsView from '../views/ConversationsView.vue'
 // 页面地址与布局配置；登录检查统一放在 index.ts。
 export const routes: RouteRecordRaw[] = [
   {
+    path: '/auth-unavailable',
+    name: 'auth-unavailable',
+    component: () => import('../views/AuthUnavailableView.vue'),
+    meta: { title: '连接失败' },
+  },
+  {
     path: '/platform/models',
     name: 'platform-models',
     component: () => import('../views/PlatformModelsView.vue'),

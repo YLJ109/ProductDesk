@@ -1,0 +1,63 @@
+{
+  "version": 1,
+  "mode": "worktree",
+  "project_root": "G:/PracticalProject/productdesk",
+  "base_ref": "HEAD",
+  "head_ref": null,
+  "base": "0214a27b0490994754368f962986f311512cfcfd",
+  "head": "0214a27b0490994754368f962986f311512cfcfd",
+  "excludes": [
+    "docs/work"
+  ],
+  "files": [
+    {
+      "path": "backend/app/modules/conversations/budget.py",
+      "sha256": "b264a8495d3be4794ba3e46a9f26a6c1de4a66be33d1473f5312aec25bfffeb2"
+    },
+    {
+      "path": "backend/app/modules/conversations/usage.py",
+      "sha256": "6a5df5de23bf0b4e0ad9693a9cf65b7dd66b87692878c0046cfb8cc666aa4762"
+    },
+    {
+      "path": "backend/evals/README.md",
+      "sha256": "deefa8be754e7e201f45c76db42affc7258035008a2be55b2bab1bf2ab87d6fa"
+    },
+    {
+      "path": "backend/tests/unit/test_evaluation_budget.py",
+      "sha256": "b6a51a92986d72db82b254db7d2e540aa94b5f5c8c8e3904856b49b74eb0c683"
+    },
+    {
+      "path": "deploy/app/backend.Dockerfile",
+      "sha256": "2d29dcd72d93ec2f616fcdc68bfa1ea3e6d55f1f293de8defbfdabd3b2c88c5a"
+    },
+    {
+      "path": "docs/assets/project-guide/05-p8-detail.png",
+      "sha256": "8a9cd3a6a7880fc5700784b95f6bc1ef601ad2d0edfd62a1136eb6f25b7548f5"
+    },
+    {
+      "path": "docs/assets/project-guide/05-p8-prompt.md",
+      "sha256": "306f861299b0a80d89b51250b3142f65d91a3e574ab2378825caef3e6052baf0"
+    },
+    {
+      "path": "docs/p8-learning-progress.md",
+      "sha256": "218b6752a77f06caded4e70955b4da344e0e8cbe3dd6bab3a8ed82c61045583e"
+    },
+    {
+      "path": "docs/p9-optimization-progress.md",
+      "sha256": "ced2548071cb2fee506850947a57f2d20f35fd162a8a791f576135df0d57d4ba"
+    },
+    {
+      "path": "frontend/src/composables/useConversationSession.ts",
+      "sha256": "80aae1109c0f8abb498ef1162b9f32da4e8023798b54c97a2e9a16620b763c8a"
+    },
+    {
+      "path": "frontend/src/utils/requestId.ts",
+      "sha256": "1c28d314993347af1a96c7fa4ae3e4a00af316a1613d334b269b477f49e5c75e"
+    },
+    {
+      "path": "frontend/tests/requestId.test.mjs",
+      "sha256": "e19abd13b92c23f08aa70dff3be289a5b8ad23b884beb17fd1c8e1124b3b2c0f"
+    }
+  ],
+  "snapshot_id": "sha256:cefa36b1f1a09e093debd992b79028c276e5cb836162061282419640e5ab8757"
+}

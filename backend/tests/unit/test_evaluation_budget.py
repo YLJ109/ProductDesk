@@ -1,5 +1,6 @@
 """评测口径和调用前预算的可重复边界验证。"""
 
+import asyncio
 import json
 from concurrent.futures import ThreadPoolExecutor
 from decimal import Decimal
@@ -8,6 +9,8 @@ from uuid import uuid4
 
 import pytest
 from langchain_core.language_models.fake_chat_models import FakeListChatModel
+from langchain_core.messages import AIMessage, HumanMessage, ToolMessage
+from langchain_core.tools import tool
 
 from app.modules.conversations.budget import CallBudget, ModelBudgetExceeded, reported_cost
 from app.modules.conversations.usage import ModelUsageRecorder
@@ -127,6 +130,94 @@ def test_bound_output_limit_is_reserved():
             {}, [[HumanMessage(content="x")]], run_id=uuid4(), invocation_params={"max_tokens": 1024}
         )
     assert budget.units == 0
+
+
+def test_tool_artifacts_do_not_consume_model_input_budget():
+    """同样的模型可见正文，附带完整引用正文不应导致预算提前耗尽。"""
+    budget = CallBudget(4000)
+    recorder = ModelUsageRecorder("test", "fake", budget=budget, max_output_tokens=256)
+    question = HumanMessage(content="请整理卡纸工单")
+    answer = AIMessage(content="", tool_calls=[{"name": "search_knowledge", "args": {"query": "卡纸"}, "id": "call-1"}])
+    result = ToolMessage(content="[1] 卡纸时先确认位置。", tool_call_id="call-1")
+    recorder.on_chat_model_start({}, [[question, answer, result]], run_id=uuid4())
+    first_units = budget.units
+    result.artifact = {"sources": [{"content": "仅供引用预览的长正文" * 4000}]}
+    result.response_metadata = {"internal": "不发送给模型的调试信息" * 1000}
+    recorder.on_chat_model_start({}, [[question, answer, result]], run_id=uuid4())
+    assert budget.units == first_units * 2
+
+
+def test_model_visible_tool_content_and_definitions_still_consume_budget():
+    """不能为了去掉附加结果而漏算正文、工具定义及中文UTF-8字节。"""
+    for messages, params in (
+        ([ToolMessage(content="卡纸" * 2000, tool_call_id="call-1")], {}),
+        ([HumanMessage(content="你好")], {"tools": [{"description": "工具说明" * 2000}]}),
+        ([AIMessage(content="", tool_calls=[{"name": "tool", "args": {"text": "卡纸" * 2000}, "id": "1"}])], {}),
+    ):
+        budget = CallBudget(4000)
+        recorder = ModelUsageRecorder("test", "fake", budget=budget, max_output_tokens=256)
+        with pytest.raises(ModelBudgetExceeded):
+            recorder.on_chat_model_start({}, [messages], run_id=uuid4(), invocation_params=params)
+        assert budget.units == 0
+
+
+def test_budget_rejection_logs_counts_without_message_content(caplog):
+    """超限可定位到累计量与下一次预留，不泄露输入正文。"""
+    budget = CallBudget(100)
+    recorder = ModelUsageRecorder("test", "fake", budget=budget, max_output_tokens=256)
+    with pytest.raises(ModelBudgetExceeded, match="累计处理量"):
+        recorder.on_chat_model_start({}, [[HumanMessage(content="private-question")]], run_id=uuid4())
+    assert "model_budget_rejected" in caplog.text
+    assert "next_input_bytes=" in caplog.text and "max_units=100" in caplog.text
+    assert "private-question" not in caplog.text
+    assert budget.units == 0 and not recorder.finish()
+
+
+def test_agent_tool_loop_keeps_artifact_without_false_budget_rejection():
+    """真实图和工具回调链：大引用附件仍返回前端，但不挤占最终回复预算。"""
+    from app.modules.agent import graph, service
+    from tests.unit.legacy.check_agent_stream import RoutedTestModel
+
+    source = {"number": 1, "id": str(uuid4()), "content": "用于引用预览的内部正文" * 4000}
+
+    @tool(response_format="content_and_artifact")
+    def search_knowledge(query: str) -> tuple[str, dict]:
+        """检索测试卡纸依据。"""
+        return "[1] 先确认卡纸位置。", {"sources": [source]}
+
+    model = RoutedTestModel(
+        route_intent="knowledge",
+        responses=[
+            AIMessage(content="", tool_calls=[{"name": "search_knowledge", "args": {"query": "卡纸"}, "id": "s1"}]),
+            AIMessage(content="请提供卡纸位置和屏幕提示。[1]"),
+        ],
+    )
+    budget = CallBudget(64000)
+    recorder = ModelUsageRecorder("test", "fake", budget=budget, max_output_tokens=2048)
+
+    async def collect():
+        return [
+            event
+            async for event in service.stream_agent(
+                "设备反复卡纸",
+                workspace_id=uuid4(),
+                user_id=uuid4(),
+                knowledge_base_id=uuid4(),
+                usage_callback=recorder,
+            )
+        ]
+
+    with (
+        patch.object(service, "create_chat_model", return_value=model),
+        patch.object(graph, "create_chat_model", return_value=model),
+        patch.object(service, "create_knowledge_tools", return_value=[search_knowledge]),
+    ):
+        events = asyncio.run(collect())
+    assert ("sources", [source]) in events
+    # 预算通过不代表自由回答通过依据校验；不把附件预览冒充模型实际依据。
+    assert "暂未生成可核验" in "".join(data["text"] for name, data in events if name == "delta")
+    assert len(recorder.finish()) == 2
+    assert 0 < budget.units < 64000
 
 
 def test_citation_bounds_do_not_claim_semantic_accuracy():

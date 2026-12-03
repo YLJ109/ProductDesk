@@ -1,0 +1,132 @@
+{
+  "scope": "P9本地四项优化收尾；不是生产SLA、独立人工准确率或虚拟机发布验收",
+  "files": {
+    "v4": {
+      "path": "evals\\results\\model_c903ce2e94bd4814a9bd3f81c6f65566\\result.json",
+      "sha256": "9835c927c697c8aae30f3fa24e77e2b709f5d54a5d1ead8e47038c644e316f8b"
+    },
+    "v5": {
+      "path": "evals\\results\\model_e5bd03e2cece4b6f8f32ba1e72fc4fe8\\result.json",
+      "sha256": "c4f3d6d3024ee2873628254948886e66648bdd6a12007e03acd890eeea53e6da"
+    },
+    "final": {
+      "path": "evals\\results\\model_15d3bca4818a4e3c81c04aef80782501\\result.json",
+      "sha256": "ab78d44099fa9741943d388b600f643e1519f89f9e7903bdaca3137689f6c419"
+    },
+    "retrieval": {
+      "path": "evals\\results\\eval_aa5091982d6b4d54a20316365299e46d\\result.json",
+      "sha256": "911fa2007fb746098002f95cc1962f3b78060f4bcf0b4a9832932e158952281b"
+    },
+    "agent": {
+      "path": "evals\\results\\agent_grounding_a6960c27b80c42fe9ccb97451fa00f03\\result.json",
+      "sha256": "6c6e6f9850b07ada36760047f661abf571f228080f51d4bc70b22ba20aef29f8"
+    },
+    "recovery": {
+      "path": "test-artifacts\\recovery\\b27934e46417\\result.json",
+      "sha256": "125414d69b12e7e3103b73a707c72856ae3e94c2bfeb8a0c5c6983445612bc30"
+    }
+  },
+  "final_samples": 6,
+  "completed": 6,
+  "verified_excerpts": 5,
+  "safe_refusals": 1,
+  "p50_ms": 6665.790000000001,
+  "sample_p95_ms": 8303.29,
+  "input_tokens": 8468,
+  "output_tokens": 598,
+  "citation_indices_valid": true,
+  "independent_human_review": "pending",
+  "price_scenarios": {
+    "non_thinking": {
+      "estimated_amount": "0.0079704",
+      "known_usage_subtotal": "0.0079704",
+      "unknown_records_or_samples": 0,
+      "currency": "CNY",
+      "assumed_mode": "non_thinking",
+      "assumed_region": "China (Beijing)",
+      "price_source": "https://help.aliyun.com/zh/model-studio/model-pricing",
+      "price_verified_on": "2026-12-03",
+      "scope": "北京低输入档实时API公开标价；不是国际区、Batch、缓存折扣、免费额度或账户账单。需显式选择思考模式，不自动写入生产价格。",
+      "actual_invoice_amount": null,
+      "embedding_included": false
+    },
+    "thinking": {
+      "estimated_amount": "0.0115584",
+      "known_usage_subtotal": "0.0115584",
+      "unknown_records_or_samples": 0,
+      "currency": "CNY",
+      "assumed_mode": "thinking",
+      "assumed_region": "China (Beijing)",
+      "price_source": "https://help.aliyun.com/zh/model-studio/model-pricing",
+      "price_verified_on": "2026-12-03",
+      "scope": "北京低输入档实时API公开标价；不是国际区、Batch、缓存折扣、免费额度或账户账单。需显式选择思考模式，不自动写入生产价格。",
+      "actual_invoice_amount": null,
+      "embedding_included": false
+    }
+  },
+  "concurrency": [
+    {
+      "concurrency": 1,
+      "samples": 4,
+      "completed": 4,
+      "p50_ms": 2792.57,
+      "p95_ms": 3310.0,
+      "elapsed_seconds": 11.15
+    },
+    {
+      "concurrency": 2,
+      "samples": 4,
+      "completed": 4,
+      "p50_ms": 7228.155,
+      "p95_ms": 10637.84,
+      "elapsed_seconds": 14.92
+    },
+    {
+      "concurrency": 4,
+      "samples": 4,
+      "completed": 4,
+      "p50_ms": 8312.869999999999,
+      "p95_ms": 9054.58,
+      "elapsed_seconds": 9.48
+    }
+  ],
+  "agent_graph_completed": true,
+  "recovery": {
+    "backup_seconds": 3.03,
+    "restore_seconds": 15.871,
+    "total_seconds": 30.494,
+    "lost_committed_fixture_records": 0,
+    "scope": "PostgreSQL16 schema/checkpoint fixtures + optional corpus JSON snapshot/files; no Milvus/model/browser; complete restored corpus parent-vector metadata rebuild in isolated Milvus",
+    "target_rto_seconds": 120,
+    "target_rpo_records": 0,
+    "actual_corpus": {
+      "documents": 42,
+      "parents": 144,
+      "files": 84,
+      "file_bytes": 768613,
+      "parent_utf8_bytes": 370281,
+      "database_digest_verified": true,
+      "all_file_hashes_verified": true
+    },
+    "vectors": {
+      "parents": 144,
+      "children": 476,
+      "metadata_verified": true,
+      "database": "recovery_9a8004ace39d4f6391e827c5e379f14f",
+      "elapsed_seconds": 141.108
+    }
+  },
+  "recovery_timing_clarification": "原恢复报告total_seconds=30.494只计SQL/文件阶段，向量另计141.108秒；不能称全量30秒或全量达120秒。当前脚本已补包含向量的总耗时字段；原报告不回写。",
+  "acceptance": "pipeline_prevents_unverified_knowledge_text; 5 verified answers + 1 blocked nonconforming multiline excerpt; semantic relevance pending independent human review",
+  "checks": {
+    "offline_pytest": 416,
+    "subtests": 79,
+    "quality_command": "scripts.check_code_quality",
+    "quality_passed": true,
+    "real_integration_tests": 7,
+    "integration_redis": "temporary isolated container; native Redis6380 unavailable; original config untouched",
+    "owned_resources_cleanup_verified": true,
+    "actual_frontend_citation_renderer_cases": 3,
+    "false_citations_in_renderer_check": 0
+  }
+}

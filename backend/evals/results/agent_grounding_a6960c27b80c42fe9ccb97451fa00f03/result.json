@@ -1,0 +1,58 @@
+{
+  "scope": "real model + graph + tool wrapper; simulated public retrieval, not DB/HTTP/RBAC/ticket acceptance",
+  "completed": true,
+  "retrieval_calls": 1,
+  "answer": "本次资料原文：\n\n> 看不清卡纸位置或无法取出时，应停止自行操作并转技术支持。 [1]\n\n未提供的细节不作推断，请结合资料适用范围核对。",
+  "events": [
+    [
+      "sources",
+      [
+        {
+          "id": "f23256ba-cea2-4839-be78-6cecdb72923d",
+          "version_id": "0f2f7f8d-5d63-49a4-aac8-cf8c05e57c42",
+          "title": "公开演示卡纸分类",
+          "content": "看不清卡纸位置或无法取出时，应停止自行操作并转技术支持。",
+          "number": 1
+        }
+      ]
+    ],
+    [
+      "delta",
+      {
+        "text": "本次资料原文：\n\n> 看不清卡纸位置或无法取出时，应停止自行操作并转技术支持。 [1]\n\n未提供的细节不作推断，请结合资料适用范围核对。"
+      }
+    ]
+  ],
+  "usage": [
+    {
+      "run_id": "01a23b90-2df0-7073-b219-d39ae4cf9f0d",
+      "provider": "bailian",
+      "model": "qwen-plus",
+      "status": "completed",
+      "duration_ms": 3243,
+      "input_tokens": 179,
+      "output_tokens": 6,
+      "total_tokens": 185
+    },
+    {
+      "run_id": "01a23b90-3c3e-706f-ae32-b90620a9faca",
+      "provider": "bailian",
+      "model": "qwen-plus",
+      "status": "completed",
+      "duration_ms": 2755,
+      "input_tokens": 791,
+      "output_tokens": 33,
+      "total_tokens": 824
+    },
+    {
+      "run_id": "01a23b90-470b-7772-b333-2f24279dcd1f",
+      "provider": "bailian",
+      "model": "qwen-plus",
+      "status": "completed",
+      "duration_ms": 1894,
+      "input_tokens": 924,
+      "output_tokens": 31,
+      "total_tokens": 955
+    }
+  ]
+}

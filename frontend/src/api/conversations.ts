@@ -1,6 +1,6 @@
 import { responseError } from '../utils/requestError'
 import { fetchEventSource } from '@microsoft/fetch-event-source'
-import { http } from './http'
+import { http, notifyUnauthorized } from './http'
 import type { AgentRun, TicketDraft } from '../types/agent'
 import type { CsrfTokenResponse } from '../types/auth'
 import type { Conversation, ConversationTurn, ExecutionTrace, StoredMessage } from '../types/conversation'
@@ -88,6 +88,7 @@ export async function streamConversation(
         content,
       }),
       async onopen(response) {
+        if (response.status === 401) notifyUnauthorized()
         if (!response.ok) {
           const body = await response.json().catch(() => null)
           throw new Error(responseError(body?.detail, `请求失败：${response.status}`))

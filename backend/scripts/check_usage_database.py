@@ -32,7 +32,7 @@ from app.modules.knowledge.models.knowledge_base import KnowledgeBase
 from app.modules.rag import answer
 from app.modules.workspaces.models.membership import Membership
 from app.modules.workspaces.models.workspace import Workspace
-from scripts.check_agent_stream import RoutedTestModel
+from tests.unit.legacy.check_agent_stream import RoutedTestModel
 
 
 def main():

@@ -4,6 +4,10 @@ from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field
 
+from app.modules.knowledge.schemas.document import DocumentRead
+from app.modules.knowledge.schemas.knowledge_base import KnowledgeBaseRead
+from app.modules.tickets.schemas import TicketDetail
+
 
 class ProductCreate(BaseModel):
     model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
@@ -51,3 +55,15 @@ class ProductArchive(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     version: int = Field(ge=1, description="上次读取产品时获取的版本号")
+
+
+class ProductSupportInfo(BaseModel):
+    """当前权限内的关联资料与工单窗口。"""
+
+    bases: list[KnowledgeBaseRead]
+    documents: list[DocumentRead]
+    document_total: int
+    tickets: list[TicketDetail]
+    ticket_total: int
+    page: int
+    page_size: int

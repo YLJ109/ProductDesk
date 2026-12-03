@@ -2,7 +2,6 @@
 
 import argparse
 import hashlib
-import io
 import json
 import os
 import subprocess
@@ -11,10 +10,10 @@ import tarfile
 from time import perf_counter
 from uuid import uuid4
 
-from scripts.backup_restore import ROOT, Deployment, backup, restore
+from scripts.backup_restore import ROOT, Deployment, backup, digest, restore
 
 
-def current_corpus():
+def current_corpus(archive_path):
     """只读快照当前已发布父正文和不可变版本文件，不复制凭据或用户会话。"""
     from sqlalchemy import select, text
 
@@ -57,32 +56,56 @@ def current_corpus():
                 raise ValueError("当前资料文件缺失或路径不安全，拒绝伪造完整恢复证据")
             files[f"corpus/{row[1]}/{kind}"] = target
     byte_count = sum(p.stat().st_size for p in files.values())
-    if byte_count > 512 * 1024 * 1024:
-        raise ValueError("本次演练内存预算512MiB，需先改为流式导出再测试更大资料")
-    payload = io.BytesIO()
+    hashes = write_corpus_archive(files, archive_path)
+    return records, archive_path, hashes, byte_count
+
+
+def write_corpus_archive(files, archive_path):
+    """文件逐个流入磁盘归档；前后hash校验拒绝读取期间变化的源文件。"""
     hashes = {}
-    with tarfile.open(fileobj=payload, mode="w:gz") as archive:
+    with tarfile.open(archive_path, mode="w:gz") as archive:
         for name, path in files.items():
-            value = path.read_bytes()
-            hashes[name] = hashlib.sha256(value).hexdigest()
-            member = tarfile.TarInfo(name)
-            member.size = len(value)
-            archive.addfile(member, io.BytesIO(value))
-    return records, payload.getvalue(), hashes, byte_count
+            if not path.is_file() or path.is_symlink():
+                raise ValueError("归档来源必须是普通文件")
+            expected = digest(path)
+            archive.add(path, arcname=name, recursive=False)
+            if digest(path) != expected:
+                raise ValueError("归档期间源文件已变化，拒绝继续")
+            hashes[name] = expected
+    # 以归档实际保存的字节为准，避免只检查源文件而漏掉归档错误。
+    if archive_hashes(archive_path) != hashes:
+        raise ValueError("归档内容与源文件不一致")
+    return hashes
+
+
+def archive_hashes(path):
+    """每个成员用流式摘要，不把压缩包或成员正文全部读入内存。"""
+    checked = {}
+    with tarfile.open(path, mode="r:gz") as archive:
+        for member in archive:
+            if member.isfile():
+                if member.name in checked:
+                    raise ValueError("归档成员重复")
+                with archive.extractfile(member) as source:
+                    checked[member.name] = hashlib.file_digest(source, "sha256").hexdigest()
+    return checked
 
 
 def main():
     """只删除本次随机命名项目的卷，不触碰已有部署。"""
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--current-corpus", action="store_true", help="只读复制当前真实资料到隔离演练库")
+    parser.add_argument("--rebuild-vectors", action="store_true", help="额外调用向量服务重建恢复快照的全部父正文")
     args = parser.parse_args()
-    corpus = current_corpus() if args.current_corpus else None
+    if args.rebuild_vectors and not args.current_corpus:
+        parser.error("向量演练需要 --current-corpus")
     suffix = uuid4().hex[:12]
     compose = ROOT / "deploy/recovery/compose.yaml"
     source = Deployment(f"pd-recovery-source-{suffix}", compose, file_service="files")
     target = Deployment(f"pd-recovery-target-{suffix}", compose, file_service="files")
     output = ROOT / "backend/test-artifacts/recovery" / suffix
     output.mkdir(parents=True)
+    corpus = current_corpus(output / "corpus.tar.gz") if args.current_corpus else None
     started = perf_counter()
     try:
         source.run("up", "-d", "--wait", "postgres")
@@ -142,7 +165,8 @@ def main():
                 connection.execute("CREATE TABLE recovery_corpus (data jsonb NOT NULL)")
                 with connection.cursor() as cursor:
                     cursor.executemany("INSERT INTO recovery_corpus(data) VALUES (%s)", [(Jsonb(r),) for r in records])
-            source.files("-xzf", "-", "-C", "/data/storage", stdin=archive)
+            with archive.open("rb") as archived_files:
+                source.files("-xzf", "-", "-C", "/data/storage", stdin=archived_files)
         snapshot = perf_counter()
         backup(source, output / "snapshot")
         backup_seconds = perf_counter() - snapshot
@@ -170,12 +194,10 @@ def main():
         if corpus:
             query = "SELECT md5(string_agg(data::text, '' ORDER BY data->>'parent_id')) FROM recovery_corpus"
             assert target.sql(query) == source.sql(query)
-            restored_files = target.files("-czf", "-", "-C", "/data/storage", "corpus")
-            checked = {}
-            with tarfile.open(fileobj=io.BytesIO(restored_files), mode="r:gz") as archive:
-                for member in archive:
-                    if member.isfile():
-                        checked[member.name] = hashlib.sha256(archive.extractfile(member).read()).hexdigest()
+            restored_path = output / "restored-corpus.tar.gz"
+            with restored_path.open("wb") as restored_files:
+                target.files("-czf", "-", "-C", "/data/storage", "corpus", stdout=restored_files)
+            checked = archive_hashes(restored_path)
             assert checked == hashes
             corpus_report = {
                 "documents": len({r["document_id"] for r in records}),
@@ -204,6 +226,21 @@ def main():
         }
         assert report["restore_seconds"] < 120
         (output / "result.json").write_text(json.dumps(report, indent=2), encoding="utf-8")
+        if args.rebuild_vectors:
+            from scripts.check_restored_vectors import check_vectors
+
+            # 从已经恢复的目标读取，而不是拿源端内存副本冒充恢复产物。
+            restored_records = json.loads(
+                target.sql("SELECT json_agg(data ORDER BY data->>'parent_id') FROM recovery_corpus")
+            )
+            report["vectors"] = check_vectors(restored_records)
+            report["scope"] = (
+                "PostgreSQL/checkpoint fixtures, corpus JSON snapshot/files and restored parent-vector metadata"
+            )
+            report["restore_including_vectors_seconds"] = round(perf_counter() - recovery, 3)
+            report["total_seconds"] = round(perf_counter() - started, 3)
+            report["target_rto_scope"] = "database_and_files_only; vector rebuild recorded separately"
+            (output / "result.json").write_text(json.dumps(report, indent=2), encoding="utf-8")
         print(json.dumps(report))
     finally:
         for deployment in (target, source):

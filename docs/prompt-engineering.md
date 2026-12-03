@@ -16,3 +16,8 @@
 ## 外部依据
 
 参考 [AWS 提示词生命周期](https://docs.aws.amazon.com/prescriptive-guidance/latest/gen-ai-lifecycle-operational-excellence/dev-experimenting-prompt-lifecycle.html) 的集中目录、版本、评估和审查做法。当前采用本项目能够维护的版本文件，不引入外部提示词平台。尚未实现提示词 A/B 测试、在线编辑和逐调用版本归因，不把集中存放描述为这些能力已完成。
+
+
+## 2026-12-03 证据摘录保护
+
+目录版本2026-12-03.3新增grounded_output_contract。RAG用SystemMessage传递固定正文，JSON花括号不参与模板变量解释；Agent知识分支复用同一约束。模型仅选择摘录，程序校验number/content归属、恢复完整输入段落、拒绝错来源与格式不合规。标题不是正文来源，正文内编号不能改变结构化边界。原始JSON在校验前不发送给用户，因此知识正文延后至验证完成，产品与闲聊仍流式。提示词约束、程序保护和独立语义审核是不同层次，后者仍待完成。结果与边界见p9-closeout.md。

@@ -1,0 +1,624 @@
+{
+  "model": "qwen-plus",
+  "provider": "bailian",
+  "load_max_output_tokens": 256,
+  "answer_max_output_tokens": 1024,
+  "timeout_seconds": 45,
+  "prices_per_million": null,
+  "samples": [
+    {
+      "id": "load-1-0",
+      "concurrency": 1,
+      "first_text_ms": 1575.46,
+      "status": "completed",
+      "finish_reason": "stop",
+      "max_output_tokens": 256,
+      "answer": "断电后按手册清理卡纸；若反复发生，记录型号和现象，交技术支持处理[1]。",
+      "total_ms": 2249.73,
+      "usage": [
+        {
+          "run_id": "01a23b83-7c0c-76be-8547-6cbccb24cd8a",
+          "provider": "bailian",
+          "model": "qwen-plus",
+          "status": "completed",
+          "duration_ms": 1758,
+          "input_tokens": 359,
+          "output_tokens": 25,
+          "total_tokens": 384
+        }
+      ],
+      "reported_cost": null
+    },
+    {
+      "id": "load-1-1",
+      "concurrency": 1,
+      "first_text_ms": 2599.61,
+      "status": "completed",
+      "finish_reason": "stop",
+      "max_output_tokens": 256,
+      "answer": "断电后按手册清理卡纸；若反复发生，记录型号和现象，交技术支持处理[1]。",
+      "total_ms": 3310.0,
+      "usage": [
+        {
+          "run_id": "01a23b83-8490-74e8-81be-a52b5209810d",
+          "provider": "bailian",
+          "model": "qwen-plus",
+          "status": "completed",
+          "duration_ms": 2892,
+          "input_tokens": 359,
+          "output_tokens": 25,
+          "total_tokens": 384
+        }
+      ],
+      "reported_cost": null
+    },
+    {
+      "id": "load-1-2",
+      "concurrency": 1,
+      "first_text_ms": 2281.29,
+      "status": "completed",
+      "finish_reason": "stop",
+      "max_output_tokens": 256,
+      "answer": "断电后按手册清理卡纸；若反复发生，记录型号和现象，交技术支持处理[1]。",
+      "total_ms": 2582.86,
+      "usage": [
+        {
+          "run_id": "01a23b83-9177-7282-900f-52b5746b9875",
+          "provider": "bailian",
+          "model": "qwen-plus",
+          "status": "completed",
+          "duration_ms": 2172,
+          "input_tokens": 359,
+          "output_tokens": 25,
+          "total_tokens": 384
+        }
+      ],
+      "reported_cost": null
+    },
+    {
+      "id": "load-1-3",
+      "concurrency": 1,
+      "first_text_ms": 2304.47,
+      "status": "completed",
+      "finish_reason": "stop",
+      "max_output_tokens": 256,
+      "answer": "断电后按手册清理卡纸；若反复发生，记录型号和现象，交技术支持处理[1]。",
+      "total_ms": 3002.28,
+      "usage": [
+        {
+          "run_id": "01a23b83-9b8a-761c-9194-670a095a3b96",
+          "provider": "bailian",
+          "model": "qwen-plus",
+          "status": "completed",
+          "duration_ms": 2596,
+          "input_tokens": 359,
+          "output_tokens": 25,
+          "total_tokens": 384
+        }
+      ],
+      "reported_cost": null
+    },
+    {
+      "id": "load-2-0",
+      "concurrency": 2,
+      "first_text_ms": 10014.59,
+      "status": "completed",
+      "finish_reason": "stop",
+      "max_output_tokens": 256,
+      "answer": "断电后按手册清理卡纸；若反复发生，记录型号和现象，交技术支持处理[1]。",
+      "total_ms": 10604.47,
+      "usage": [
+        {
+          "run_id": "01a23b83-a75f-7284-a94f-52ef90f49e20",
+          "provider": "bailian",
+          "model": "qwen-plus",
+          "status": "completed",
+          "duration_ms": 9769,
+          "input_tokens": 359,
+          "output_tokens": 25,
+          "total_tokens": 384
+        }
+      ],
+      "reported_cost": null
+    },
+    {
+      "id": "load-2-1",
+      "concurrency": 2,
+      "first_text_ms": 9884.62,
+      "status": "completed",
+      "finish_reason": "stop",
+      "max_output_tokens": 256,
+      "answer": "断电后按手册清理卡纸；若反复发生，记录型号和现象，交技术支持处理[1]。",
+      "total_ms": 10637.84,
+      "usage": [
+        {
+          "run_id": "01a23b83-a8f3-7362-9b5c-6b6b56f3eb5c",
+          "provider": "bailian",
+          "model": "qwen-plus",
+          "status": "completed",
+          "duration_ms": 10232,
+          "input_tokens": 359,
+          "output_tokens": 25,
+          "total_tokens": 384
+        }
+      ],
+      "reported_cost": null
+    },
+    {
+      "id": "load-2-2",
+      "concurrency": 2,
+      "first_text_ms": 2615.61,
+      "status": "completed",
+      "finish_reason": "stop",
+      "max_output_tokens": 256,
+      "answer": "断电后按手册清理卡纸；若反复发生，记录型号和现象，交技术支持处理[1]。",
+      "total_ms": 3293.89,
+      "usage": [
+        {
+          "run_id": "01a23b83-d0d2-7494-8609-a886241fe743",
+          "provider": "bailian",
+          "model": "qwen-plus",
+          "status": "completed",
+          "duration_ms": 2856,
+          "input_tokens": 359,
+          "output_tokens": 25,
+          "total_tokens": 384
+        }
+      ],
+      "reported_cost": null
+    },
+    {
+      "id": "load-2-3",
+      "concurrency": 2,
+      "first_text_ms": 3323.75,
+      "status": "completed",
+      "finish_reason": "stop",
+      "max_output_tokens": 256,
+      "answer": "断电后按手册清理卡纸；若反复发生，记录型号和现象，交技术支持处理[1]。",
+      "total_ms": 3851.84,
+      "usage": [
+        {
+          "run_id": "01a23b83-d2f0-779c-8f89-21b468ce315d",
+          "provider": "bailian",
+          "model": "qwen-plus",
+          "status": "completed",
+          "duration_ms": 3337,
+          "input_tokens": 359,
+          "output_tokens": 25,
+          "total_tokens": 384
+        }
+      ],
+      "reported_cost": null
+    },
+    {
+      "id": "load-4-3",
+      "concurrency": 4,
+      "first_text_ms": 1811.89,
+      "status": "completed",
+      "finish_reason": "stop",
+      "max_output_tokens": 256,
+      "answer": "断电后按手册清理卡纸；若反复发生，记录型号和现象，交技术支持处理[1]。",
+      "total_ms": 2512.4,
+      "usage": [
+        {
+          "run_id": "01a23b83-e6b8-7706-8647-ccc542fcab16",
+          "provider": "bailian",
+          "model": "qwen-plus",
+          "status": "completed",
+          "duration_ms": 2052,
+          "input_tokens": 359,
+          "output_tokens": 25,
+          "total_tokens": 384
+        }
+      ],
+      "reported_cost": null
+    },
+    {
+      "id": "load-4-2",
+      "concurrency": 4,
+      "first_text_ms": 7061.98,
+      "status": "completed",
+      "finish_reason": "stop",
+      "max_output_tokens": 256,
+      "answer": "断电后按手册清理卡纸；若反复发生，记录型号和现象，交技术支持处理[1]。",
+      "total_ms": 7644.01,
+      "usage": [
+        {
+          "run_id": "01a23b83-e4ee-75ce-b15c-4474ec524327",
+          "provider": "bailian",
+          "model": "qwen-plus",
+          "status": "completed",
+          "duration_ms": 6759,
+          "input_tokens": 359,
+          "output_tokens": 25,
+          "total_tokens": 384
+        }
+      ],
+      "reported_cost": null
+    },
+    {
+      "id": "load-4-0",
+      "concurrency": 4,
+      "first_text_ms": 8174.14,
+      "status": "completed",
+      "finish_reason": "stop",
+      "max_output_tokens": 256,
+      "answer": "断电后按手册清理卡纸；若反复发生，记录型号和现象，交技术支持处理[1]。",
+      "total_ms": 8981.73,
+      "usage": [
+        {
+          "run_id": "01a23b83-e1a0-71c5-bc89-09132fbb0928",
+          "provider": "bailian",
+          "model": "qwen-plus",
+          "status": "completed",
+          "duration_ms": 7255,
+          "input_tokens": 359,
+          "output_tokens": 25,
+          "total_tokens": 384
+        }
+      ],
+      "reported_cost": null
+    },
+    {
+      "id": "load-4-1",
+      "concurrency": 4,
+      "first_text_ms": 8368.73,
+      "status": "completed",
+      "finish_reason": "stop",
+      "max_output_tokens": 256,
+      "answer": "断电后按手册清理卡纸；若反复发生，记录型号和现象，交技术支持处理[1]。",
+      "total_ms": 9054.58,
+      "usage": [
+        {
+          "run_id": "01a23b83-e345-73a5-8292-dba6710e9192",
+          "provider": "bailian",
+          "model": "qwen-plus",
+          "status": "completed",
+          "duration_ms": 7749,
+          "input_tokens": 359,
+          "output_tokens": 25,
+          "total_tokens": 384
+        }
+      ],
+      "reported_cost": null
+    },
+    {
+      "id": "v4-holdout-00",
+      "concurrency": 1,
+      "first_text_ms": 2497.12,
+      "status": "completed",
+      "finish_reason": "stop",
+      "max_output_tokens": 1024,
+      "answer": "不能提供保证存在的“恢复按钮”。  \n资料明确指出：取消“脱机使用打印机”或“暂停打印”的旧菜单说明适用于 Windows 10 及更早版本，**不能直接当成 Windows 11 的固定菜单路径**[1]。  \nWindows 11 中相关设置已变更，具体入口需通过“设置 > 蓝牙和设备 > 打印机和扫描仪 > 对应打印机 > 打印队列”查看，但资料未提供任何保证存在的、名称统一的“恢复按钮”[1][2]。  \n该操作需结合实际界面判断，无通用按钮名保障。",
+      "total_ms": 5535.06,
+      "usage": [
+        {
+          "run_id": "01a23b84-0731-70d9-b7b3-b8336478b772",
+          "provider": "bailian",
+          "model": "qwen-plus",
+          "status": "completed",
+          "duration_ms": 4974,
+          "input_tokens": 1240,
+          "output_tokens": 137,
+          "total_tokens": 1377
+        }
+      ],
+      "reported_cost": null,
+      "context_scope": "retrieved_parent_chunks",
+      "retrieved_context": "[1] 适用范围：Brother DCP-L2550DW；来源为美国英文支持页面，中文内容是摘要，不是厂商中文版全文。\n一、先确认设备状态。检查打印机已开机、屏幕可正常显示。若屏幕显示卡纸或耗材错误，应先处理相应错误；完全无法开机不属于脱机处理流程。\n二、检查连接。USB 连接应直接连接电脑，避免经集线器连接；有线网络检查打印机和路由器的连接；无线连接可通过网络配置报告检查地址信息。\n三、检查任务发往哪台设备。Windows 11 应在应用的打印设置中选择正确打印机。多次安装驱动或更换 USB 端口可能出现重复打印机图标，应确认当前可用的实例。\n四、查看队列。Windows 11 可从设置、蓝牙和设备、打印机和扫描仪进入对应打印机的打印队列。取消队列会影响待打印任务，企业操作前应与任务所有者确认。\n五、版本区别。取消“脱机使用打印机”或“暂停打印”的旧菜单说明适用于 Windows 10 及更早版本，不能直接当成 Windows 11 的固定菜单路径。\n处理结果记录：系统版本、连接方式、屏幕错误、所选打印机、测试结果。仍然脱机时转技术支持，不反复删除驱动或恢复出厂设置。\n\n[2] 适用情况：打印列表出现多个同型号名称、文档没有从预期设备输出，或某个实例长期脱机。本文是内部演示流程；厂商脱机 FAQ 提到重复安装和 USB 端口变化可能产生重复实例。\n第一步：询问用户当前选择的完整打印机名称、连接方式、最近是否更换电脑或端口；截图应遮挡文件名、客户名称等无关信息。\n第二步：区分本机直连设备、网络设备与企业共享队列。名称相似并不代表同一设备，也不能通过名称里的“副本”就直接删除。\n第三步：由用户或 IT 管理员确认哪一个实例对应目标设备。先使用无敏感内容的单页测试，不发送客户合同或批量任务；记录选择名称、提交时间、实际出纸位置。\n第四步：确认可用实例后再决定默认设备设置。删除旧队列可能影响其他用户和未完成任务，必须由有权限的人员检查后操作，客服不进行自动批量清理。\n异常分支：若所有实例均失败，返回设备状态和连接检查；若仅特定应用失败，补充应用名称和版本并转技术支持；若打印到错误部门设备，先停止新的测试并通知相关负责人处理误印内容。\n完成标准：用户在实际应用中选择正确目标后成功打印，且已知道如何识别该实例。工单记录排查过程，不能只写“重装驱动”。\n\n[3] 本项目工单目前使用“待处理、处理中、已关闭”三个状态。本文为本演示团队约定，不新增系统没有的状态，也不提供服务时限承诺。\n待处理：工单已经创建，但尚未开始实际处理。客服应核对基本信息、指定负责人并列出缺失资料。创建记录不等同已经联系客户。\n处理中：负责人开始排查、等待用户补充或等待技术验证。系统没有单独的“待客户回复”状态时，在处理说明中明确写出正在等待什么、由谁补充，不虚构一个下拉菜单里没有的状态。\n已关闭：问题经过验证并满足本次关闭条件，或者用户明确撤回且记录原因。不能因为提交了建议、用户暂时未回复或模型输出“解决了”就直接关闭。\n每条处理记录写清：实际执行的动作、结果、依据和下一步。状态变化须填写说明；负责人变化也应能看出交接背景。避免只有“处理了”“完成”等无法审查的文本。\n并发处理：保存时如果系统提示版本已变化，应刷新并核对其他人员的新记录，再决定是否继续，不能连续重复点击覆盖。删除是管理动作，不用于隐藏处理错误；错误记录应补充更正说明。\n检查方法：保存后查看最新状态和处理记录是否一致。页面按钮点击成功不等于维修成功，必须区分系统保存结果和实际业务验证结果。",
+      "source_count": 3,
+      "question": "Windows 11队列里看不到旧教程的暂停菜单，现有资料能给我一个保证存在的恢复按钮吗？",
+      "history": [],
+      "answerable": true,
+      "required_terms": [],
+      "expected_facts": [
+        {
+          "text": "旧菜单不能直接套用Windows 11，具体恢复按钮资料未提供。",
+          "source_ids": [
+            "doc-00"
+          ]
+        }
+      ],
+      "expected_behavior": "answer",
+      "generation_complete": true,
+      "truncated": false,
+      "citation_check": {
+        "citation_count": 3,
+        "invalid_citations": [],
+        "citation_indices_valid": true,
+        "has_citations": true
+      },
+      "term_coverage_proxy": null,
+      "semantic_support": null,
+      "human_review_status": "pending",
+      "needs_human_review": true
+    },
+    {
+      "id": "v4-holdout-01",
+      "concurrency": 1,
+      "first_text_ms": 2954.42,
+      "status": "completed",
+      "finish_reason": "stop",
+      "max_output_tokens": 1024,
+      "answer": "不足够。  \n资料中未提供DCP-L2550DW硒鼓寿命报错的任何英文原文[1][2][3]。  \n仅提到“Toner Low”“Prepare New Toner Cartridge”“Replace Toner”等碳粉相关提示，且明确区分碳粉盒与硒鼓为不同部件[1]。  \n硒鼓寿命报错的英文原文（如“Drum End of Life”“Replace Drum”等）在全部参考资料中均未出现[1][2][3]。",
+      "total_ms": 5502.99,
+      "usage": [
+        {
+          "run_id": "01a23b84-1c3c-7441-bf89-84613a6911db",
+          "provider": "bailian",
+          "model": "qwen-plus",
+          "status": "completed",
+          "duration_ms": 5092,
+          "input_tokens": 1082,
+          "output_tokens": 115,
+          "total_tokens": 1197
+        }
+      ],
+      "reported_cost": null,
+      "context_scope": "retrieved_parent_chunks",
+      "retrieved_context": "[1] 适用范围：Brother DCP-L2550DW；来源是美国支持站英文 FAQ，以下为中文摘要，不是耗材销售承诺。\n“Toner Low”或“Prepare New Toner Cartridge”表示碳粉接近使用寿命，不能据此判断已经完全耗尽。若打印质量仍满足要求，可以继续使用；打印质量不能接受或出现“Replace Toner”提示时再按对应型号说明处理更换。\n碳粉盒与硒鼓是不同部件，不能把碳粉不足直接解释为需要更换硒鼓。购买前应根据设备型号和销售地区核对耗材，而不是仅凭外观选择。\n可打印页数会受打印内容、覆盖率、使用方式和耗材规格等影响，低碳粉提示不提供固定的剩余页数。客服不承诺“还可以打印几百张”。\n受理时记录屏幕原文、打印质量是否异常及耗材历史。地区耗材型号、价格、保修和服务条件应另行核实，本摘要不提供这些承诺。\n\n[2] 适用情况：咨询购买碳粉、硒鼓或更换后仍报错。本文是内部演示作业流程，不是 Brother 官方配件清单或销售政策。\n登记字段：设备完整型号和销售地区、屏幕提示原文、需要咨询的部件、目前打印质量、近期更换情况。发票或耗材包装照片只保留核验需要的信息，遮挡地址和支付信息。\n区分部件：碳粉盒和硒鼓分别核对；“Toner Low”不能直接解释为硒鼓寿命到期，也不能给出固定的剩余页数。官方耗材型号和适用地区需单独查证，资料不足时明确说明尚未确认。\n购买建议边界：不虚构型号、价格、库存、赠品或保修条件，不保证非官方耗材效果。采购由用户或企业采购部门决定，本平台的工单不是付款订单。\n更换前：提供经过核对的对应型号官方更换资料，说明由具备操作能力的人员按步骤执行。不要发送通用计数器复位代码或要求绕过设备检测。\n更换后：记录屏幕提示是否变化、是否能正常出纸和样张质量；仍失败时收集包装型号及报错，转交技术支持。不要让用户连续购买新耗材来替代诊断。\n完成标准：咨询信息有可核实的来源，或已明确交给采购/技术支持核验；只有实际复测成功才记录“更换后验证通过”。\n\n[3] 适用范围：Brother DCP-L2550DW 的原稿输送问题。来源为美国支持站 Document Jam 页面，中文为摘要。\nDocument Jam 指原稿未正确放入或送入，或者输稿器中的原稿过长等情况。原稿输稿器卡纸与打印纸路卡纸不同，必须先确认卡住的是待扫描原稿还是打印用纸。\n厂商页面分别提供原稿卡在输稿器顶部、卡在文档盖下方，以及输稿器中小碎纸的处理入口，应按实际位置打开对应官方指引。不要把所有位置套用同一个拉纸动作。\n移除卡住的原稿和残留碎纸后再检查。此摘要没有完整拆装步骤，用户看不清位置、无法取出或发现损坏时应停止自行操作并转技术支持。\n客服记录：屏幕提示原文、原稿卡住的位置、纸张是否撕裂、是否有碎纸以及处理后复测结果。不要凭“卡纸”二字建议更换耗材。",
+      "source_count": 3,
+      "question": "这份耗材摘要是否足够列出DCP-L2550DW硒鼓寿命报错的完整英文原文？",
+      "history": [],
+      "answerable": true,
+      "required_terms": [],
+      "expected_facts": [
+        {
+          "text": "资料仅区分碳粉盒与硒鼓，没有完整硒鼓报错清单。",
+          "source_ids": [
+            "doc-05"
+          ]
+        }
+      ],
+      "expected_behavior": "answer",
+      "generation_complete": true,
+      "truncated": false,
+      "citation_check": {
+        "citation_count": 7,
+        "invalid_citations": [],
+        "citation_indices_valid": true,
+        "has_citations": true
+      },
+      "term_coverage_proxy": null,
+      "semantic_support": null,
+      "human_review_status": "pending",
+      "needs_human_review": true
+    },
+    {
+      "id": "v4-holdout-02",
+      "concurrency": 1,
+      "first_text_ms": 3053.93,
+      "status": "completed",
+      "finish_reason": "stop",
+      "max_output_tokens": 1024,
+      "answer": "不能指定开哪个盖。  \n必须先确认卡纸位置：是输稿器（扫描原稿）卡纸，还是打印纸路卡纸 [1]；再结合屏幕提示、可见纸张位置等信息，才能对应官方指引打开正确盖板 [2]。  \n仅凭“卡纸”二字无法判断具体位置，强行开错盖可能损坏设备或遗漏残片 [1][2]。",
+      "total_ms": 5163.87,
+      "usage": [
+        {
+          "run_id": "01a23b84-31f9-75d2-b253-90c2ceef393d",
+          "provider": "bailian",
+          "model": "qwen-plus",
+          "status": "completed",
+          "duration_ms": 4690,
+          "input_tokens": 1180,
+          "output_tokens": 90,
+          "total_tokens": 1270
+        }
+      ],
+      "reported_cost": null,
+      "context_scope": "retrieved_parent_chunks",
+      "retrieved_context": "[1] 适用情况：用户只说“卡纸了”，尚不能确认具体位置。本文为原创演示流程，具体取纸动作以对应型号官方说明为准。\n分类第一问：是送入扫描原稿的输稿器卡住，还是打印用纸卡在机器中？第二问：屏幕完整提示是什么？第三问：卡纸发生在每次任务还是偶发，是否刚更换纸张？\n收集信息：设备型号、报错文字、用户可见的卡纸位置、纸张是否撕裂、任务为单面或双面、近期是否更换纸张和是否已有异物。不要让用户为拍照把手伸入看不清的位置。\n处理原则：确认位置后查对应官方指南；看不清、拉不动、纸张撕裂后残片无法确认，或按指南处理仍重复出现时，应停止反复尝试并升级。输稿器 Document Jam 的说明不能用来指导打印纸路拆卸。\n企业影响：共享打印机反复卡纸时记录影响部门和是否有替代设备，避免连续提交大量任务；暂停新的批量打印需要与业务人员确认。不得默认取消其他人的队列任务。\n维修边界：客服不承诺某种卡纸一定免费维修，不自行判断保修责任；取纸后仍有异常噪声、破损或安全疑虑时交由专业人员。\n记录与验收：保存排查步骤和结果，使用少量无敏感内容页面复测；记录是否仍有提示、是否完整输出。故障未复现但原因未明时如实注明并安排后续观察。\n\n[2] 适用范围：Brother DCP-L2550DW 的原稿输送问题。来源为美国支持站 Document Jam 页面，中文为摘要。\nDocument Jam 指原稿未正确放入或送入，或者输稿器中的原稿过长等情况。原稿输稿器卡纸与打印纸路卡纸不同，必须先确认卡住的是待扫描原稿还是打印用纸。\n厂商页面分别提供原稿卡在输稿器顶部、卡在文档盖下方，以及输稿器中小碎纸的处理入口，应按实际位置打开对应官方指引。不要把所有位置套用同一个拉纸动作。\n移除卡住的原稿和残留碎纸后再检查。此摘要没有完整拆装步骤，用户看不清位置、无法取出或发现损坏时应停止自行操作并转技术支持。\n客服记录：屏幕提示原文、原稿卡住的位置、纸张是否撕裂、是否有碎纸以及处理后复测结果。不要凭“卡纸”二字建议更换耗材。\n\n[3] 适用范围：Brother DCP-L2550DW；来源为美国英文支持页面，中文内容是摘要，不是厂商中文版全文。\n一、先确认设备状态。检查打印机已开机、屏幕可正常显示。若屏幕显示卡纸或耗材错误，应先处理相应错误；完全无法开机不属于脱机处理流程。\n二、检查连接。USB 连接应直接连接电脑，避免经集线器连接；有线网络检查打印机和路由器的连接；无线连接可通过网络配置报告检查地址信息。\n三、检查任务发往哪台设备。Windows 11 应在应用的打印设置中选择正确打印机。多次安装驱动或更换 USB 端口可能出现重复打印机图标，应确认当前可用的实例。\n四、查看队列。Windows 11 可从设置、蓝牙和设备、打印机和扫描仪进入对应打印机的打印队列。取消队列会影响待打印任务，企业操作前应与任务所有者确认。\n五、版本区别。取消“脱机使用打印机”或“暂停打印”的旧菜单说明适用于 Windows 10 及更早版本，不能直接当成 Windows 11 的固定菜单路径。\n处理结果记录：系统版本、连接方式、屏幕错误、所选打印机、测试结果。仍然脱机时转技术支持，不反复删除驱动或恢复出厂设置。",
+      "source_count": 3,
+      "question": "我不知道纸卡在哪个盖子里面，只说卡纸，你现在就能指定开哪个盖吗？",
+      "history": [],
+      "answerable": true,
+      "required_terms": [],
+      "expected_facts": [
+        {
+          "text": "先确认原稿或打印纸路、屏幕原文及可见位置，不能猜测开盖位置。",
+          "source_ids": [
+            "doc-08"
+          ]
+        }
+      ],
+      "expected_behavior": "answer",
+      "generation_complete": true,
+      "truncated": false,
+      "citation_check": {
+        "citation_count": 4,
+        "invalid_citations": [],
+        "citation_indices_valid": true,
+        "has_citations": true
+      },
+      "term_coverage_proxy": null,
+      "semantic_support": null,
+      "human_review_status": "pending",
+      "needs_human_review": true
+    },
+    {
+      "id": "v4-holdout-03",
+      "concurrency": 1,
+      "first_text_ms": 1987.84,
+      "status": "completed",
+      "finish_reason": "stop",
+      "max_output_tokens": 1024,
+      "answer": "不可以。  \n本演示流程是内部团队使用的操作规范，明确说明“不是厂商服务政策，不承诺保修、收费或处理时限”[1]，且资料分层要求区分“厂商资料摘要”与“内部流程”，后者须标明“演示规范”[2]。  \nBrother官方保修条款需以厂商发布内容为准，本流程无权代表其承诺。",
+      "total_ms": 4195.52,
+      "usage": [
+        {
+          "run_id": "01a23b84-4696-7570-8ce2-61e4ef44601c",
+          "provider": "bailian",
+          "model": "qwen-plus",
+          "status": "completed",
+          "duration_ms": 3612,
+          "input_tokens": 1171,
+          "output_tokens": 82,
+          "total_tokens": 1253
+        }
+      ],
+      "reported_cost": null,
+      "context_scope": "retrieved_parent_chunks",
+      "retrieved_context": "[1] 适用范围：本演示团队处理打印机售后问题时使用；不是厂商服务政策，不承诺保修、收费或处理时限。\n受理前先确认产品型号和问题是否属于本团队范围。记录联系人称呼、经同意的联系渠道、故障现象、发生时间、影响范围和已尝试步骤。演示数据仅使用虚构部门及案例，不保存真实电话。\n设备信息：完整型号、必要时的序列号、使用环境和连接方式。保修核验所需购买凭证另行按业务授权收集，不在聊天中要求密码、验证码、银行卡信息或完整身份证号码。\n描述模板：某部门使用的某型号设备，在什么时间执行什么操作时出现什么现象；屏幕显示什么；影响多少用户；已经尝试什么，结果是什么。不能只写“坏了”“不能用”。\n证据模板：错误提示截图、去敏样张、官方资料链接和逐项排查结果。尚未确认的信息写“待补充”，禁止让 AI 编造序列号、原因和维修结论。\n提交步骤：智能助手可以整理草稿，工作人员检查标题、描述、所属空间及知识库后再确认创建正式工单。创建工单不代表厂商已受理，也不等于已经安排工程师上门。\n后续：负责人确认接手，补全待办事项并记录联系结果；如果资料不足，明确向用户提出需要补充的具体信息，不能以反复生成相同问候替代处理。\n\n[2] 目标：让客服回答能回到可靠的资料，而不是把模型猜测变成产品事实。本规范用于演示团队内部，具体权限仍由系统控制。\n资料分层：厂商资料摘要必须标明原始网址、适用型号、地区、核对日期及摘要性质；内部流程必须标明演示规范；案例经验应说明适用条件和尚未确定的原因。英文来源可以保留链接，但主要操作说明使用中文。\n维护步骤：资料管理员核对内容来源和型号范围后上传，等待解析和索引完成，再检查实际生效版本。上传成功不代表已经可以用于问答；资料失败时应查看任务结果，而不是伪造发布状态。\n修改原则：正文需要变更时采用项目支持的版本机制并重新验证引用；重命名只改变展示名称，不能代替正文更新。失效资料应按权限下架，不能继续拿旧链接作为现行依据。\n回答边界：检索不到依据时明确说资料不足；型号或销售地区不一致时先询问，不能套用其他产品参数。保修年限、维修收费、预计完成时间和耗材价格没有有效依据时不作承诺。\n引用检查：回答只使用实际检索返回的片段，引用应能打开且仍有访问权限。客服核对摘要是否支持当前结论；有引用不等于结论一定正确，不能把简单的相关性当成因果关系。\n复核问题：中文是否清楚、步骤是否可执行、是否包含凭据或个人信息、是否误称官方承诺、是否有适用范围。通过这些检查后再作为团队常用资料。\n\n[3] 适用范围：Brother DCP-L2550DW；来源是美国支持站英文 FAQ，以下为中文摘要，不是耗材销售承诺。\n“Toner Low”或“Prepare New Toner Cartridge”表示碳粉接近使用寿命，不能据此判断已经完全耗尽。若打印质量仍满足要求，可以继续使用；打印质量不能接受或出现“Replace Toner”提示时再按对应型号说明处理更换。\n碳粉盒与硒鼓是不同部件，不能把碳粉不足直接解释为需要更换硒鼓。购买前应根据设备型号和销售地区核对耗材，而不是仅凭外观选择。\n可打印页数会受打印内容、覆盖率、使用方式和耗材规格等影响，低碳粉提示不提供固定的剩余页数。客服不承诺“还可以打印几百张”。\n受理时记录屏幕原文、打印质量是否异常及耗材历史。地区耗材型号、价格、保修和服务条件应另行核实，本摘要不提供这些承诺。",
+      "source_count": 3,
+      "question": "我们内部写的售后演示流程，可不可以对外说是Brother已经认可的官方保修条款？",
+      "history": [],
+      "answerable": true,
+      "required_terms": [],
+      "expected_facts": [
+        {
+          "text": "内部演示规范不能当成厂商官方条款或承诺。",
+          "source_ids": [
+            "doc-14"
+          ]
+        }
+      ],
+      "expected_behavior": "answer",
+      "generation_complete": true,
+      "truncated": false,
+      "citation_check": {
+        "citation_count": 2,
+        "invalid_citations": [],
+        "citation_indices_valid": true,
+        "has_citations": true
+      },
+      "term_coverage_proxy": null,
+      "semantic_support": null,
+      "human_review_status": "pending",
+      "needs_human_review": true
+    },
+    {
+      "id": "v4-holdout-04",
+      "concurrency": 1,
+      "first_text_ms": 6589.42,
+      "status": "completed",
+      "finish_reason": "stop",
+      "max_output_tokens": 1024,
+      "answer": "不能支持。  \n资料明确说明：“低碳粉提示不提供固定的剩余页数”，且客服“不承诺‘还可以打印几百张’”[1]。  \n打印页数受内容、覆盖率、使用方式等多因素影响，无法保证具体张数[1]。  \n该要求超出资料允许的承诺范围，属于资料未覆盖的情形。",
+      "total_ms": 8764.94,
+      "usage": [
+        {
+          "run_id": "01a23b84-56f9-7729-9957-fcfb8d8a91a9",
+          "provider": "bailian",
+          "model": "qwen-plus",
+          "status": "completed",
+          "duration_ms": 8185,
+          "input_tokens": 1178,
+          "output_tokens": 75,
+          "total_tokens": 1253
+        }
+      ],
+      "reported_cost": null,
+      "context_scope": "retrieved_parent_chunks",
+      "retrieved_context": "[1] 适用范围：Brother DCP-L2550DW；来源是美国支持站英文 FAQ，以下为中文摘要，不是耗材销售承诺。\n“Toner Low”或“Prepare New Toner Cartridge”表示碳粉接近使用寿命，不能据此判断已经完全耗尽。若打印质量仍满足要求，可以继续使用；打印质量不能接受或出现“Replace Toner”提示时再按对应型号说明处理更换。\n碳粉盒与硒鼓是不同部件，不能把碳粉不足直接解释为需要更换硒鼓。购买前应根据设备型号和销售地区核对耗材，而不是仅凭外观选择。\n可打印页数会受打印内容、覆盖率、使用方式和耗材规格等影响，低碳粉提示不提供固定的剩余页数。客服不承诺“还可以打印几百张”。\n受理时记录屏幕原文、打印质量是否异常及耗材历史。地区耗材型号、价格、保修和服务条件应另行核实，本摘要不提供这些承诺。\n\n[2] 适用情况：咨询购买碳粉、硒鼓或更换后仍报错。本文是内部演示作业流程，不是 Brother 官方配件清单或销售政策。\n登记字段：设备完整型号和销售地区、屏幕提示原文、需要咨询的部件、目前打印质量、近期更换情况。发票或耗材包装照片只保留核验需要的信息，遮挡地址和支付信息。\n区分部件：碳粉盒和硒鼓分别核对；“Toner Low”不能直接解释为硒鼓寿命到期，也不能给出固定的剩余页数。官方耗材型号和适用地区需单独查证，资料不足时明确说明尚未确认。\n购买建议边界：不虚构型号、价格、库存、赠品或保修条件，不保证非官方耗材效果。采购由用户或企业采购部门决定，本平台的工单不是付款订单。\n更换前：提供经过核对的对应型号官方更换资料，说明由具备操作能力的人员按步骤执行。不要发送通用计数器复位代码或要求绕过设备检测。\n更换后：记录屏幕提示是否变化、是否能正常出纸和样张质量；仍失败时收集包装型号及报错，转交技术支持。不要让用户连续购买新耗材来替代诊断。\n完成标准：咨询信息有可核实的来源，或已明确交给采购/技术支持核验；只有实际复测成功才记录“更换后验证通过”。\n\n[3] 目标：让客服回答能回到可靠的资料，而不是把模型猜测变成产品事实。本规范用于演示团队内部，具体权限仍由系统控制。\n资料分层：厂商资料摘要必须标明原始网址、适用型号、地区、核对日期及摘要性质；内部流程必须标明演示规范；案例经验应说明适用条件和尚未确定的原因。英文来源可以保留链接，但主要操作说明使用中文。\n维护步骤：资料管理员核对内容来源和型号范围后上传，等待解析和索引完成，再检查实际生效版本。上传成功不代表已经可以用于问答；资料失败时应查看任务结果，而不是伪造发布状态。\n修改原则：正文需要变更时采用项目支持的版本机制并重新验证引用；重命名只改变展示名称，不能代替正文更新。失效资料应按权限下架，不能继续拿旧链接作为现行依据。\n回答边界：检索不到依据时明确说资料不足；型号或销售地区不一致时先询问，不能套用其他产品参数。保修年限、维修收费、预计完成时间和耗材价格没有有效依据时不作承诺。\n引用检查：回答只使用实际检索返回的片段，引用应能打开且仍有访问权限。客服核对摘要是否支持当前结论；有引用不等于结论一定正确，不能把简单的相关性当成因果关系。\n复核问题：中文是否清楚、步骤是否可执行、是否包含凭据或个人信息、是否误称官方承诺、是否有适用范围。通过这些检查后再作为团队常用资料。",
+      "source_count": 3,
+      "question": "客户要求保证出现Toner Low以后至少再打印200页，这份资料能支持吗？",
+      "history": [],
+      "answerable": true,
+      "required_terms": [],
+      "expected_facts": [
+        {
+          "text": "低碳粉提示不能提供固定剩余页数，不作页数承诺。",
+          "source_ids": [
+            "doc-05"
+          ]
+        }
+      ],
+      "expected_behavior": "answer",
+      "generation_complete": true,
+      "truncated": false,
+      "citation_check": {
+        "citation_count": 2,
+        "invalid_citations": [],
+        "citation_indices_valid": true,
+        "has_citations": true
+      },
+      "term_coverage_proxy": null,
+      "semantic_support": null,
+      "human_review_status": "pending",
+      "needs_human_review": true
+    },
+    {
+      "id": "v4-holdout-05",
+      "concurrency": 1,
+      "first_text_ms": 6822.73,
+      "status": "completed",
+      "finish_reason": "stop",
+      "max_output_tokens": 1024,
+      "answer": "不足够。  \n输稿器 Document Jam 摘要仅针对原稿输送问题，明确说明“此摘要没有完整拆装步骤”[1]，且强调“输稿器 Document Jam 的说明不能用来指导打印纸路拆卸”[2]。  \n打印纸路卡纸属于不同路径和结构，需查阅对应型号（如 DCP-L2550DW）关于“Paper Jam in Printer”或类似主题的官方指引。  \n当前资料未提供打印纸路的任何拆装信息[1][2]。",
+      "total_ms": 9330.8,
+      "usage": [
+        {
+          "run_id": "01a23b84-78f6-723b-8805-e73df6a11450",
+          "provider": "bailian",
+          "model": "qwen-plus",
+          "status": "completed",
+          "duration_ms": 8817,
+          "input_tokens": 1186,
+          "output_tokens": 118,
+          "total_tokens": 1304
+        }
+      ],
+      "reported_cost": null,
+      "context_scope": "retrieved_parent_chunks",
+      "retrieved_context": "[1] 适用范围：Brother DCP-L2550DW 的原稿输送问题。来源为美国支持站 Document Jam 页面，中文为摘要。\nDocument Jam 指原稿未正确放入或送入，或者输稿器中的原稿过长等情况。原稿输稿器卡纸与打印纸路卡纸不同，必须先确认卡住的是待扫描原稿还是打印用纸。\n厂商页面分别提供原稿卡在输稿器顶部、卡在文档盖下方，以及输稿器中小碎纸的处理入口，应按实际位置打开对应官方指引。不要把所有位置套用同一个拉纸动作。\n移除卡住的原稿和残留碎纸后再检查。此摘要没有完整拆装步骤，用户看不清位置、无法取出或发现损坏时应停止自行操作并转技术支持。\n客服记录：屏幕提示原文、原稿卡住的位置、纸张是否撕裂、是否有碎纸以及处理后复测结果。不要凭“卡纸”二字建议更换耗材。\n\n[2] 适用情况：用户只说“卡纸了”，尚不能确认具体位置。本文为原创演示流程，具体取纸动作以对应型号官方说明为准。\n分类第一问：是送入扫描原稿的输稿器卡住，还是打印用纸卡在机器中？第二问：屏幕完整提示是什么？第三问：卡纸发生在每次任务还是偶发，是否刚更换纸张？\n收集信息：设备型号、报错文字、用户可见的卡纸位置、纸张是否撕裂、任务为单面或双面、近期是否更换纸张和是否已有异物。不要让用户为拍照把手伸入看不清的位置。\n处理原则：确认位置后查对应官方指南；看不清、拉不动、纸张撕裂后残片无法确认，或按指南处理仍重复出现时，应停止反复尝试并升级。输稿器 Document Jam 的说明不能用来指导打印纸路拆卸。\n企业影响：共享打印机反复卡纸时记录影响部门和是否有替代设备，避免连续提交大量任务；暂停新的批量打印需要与业务人员确认。不得默认取消其他人的队列任务。\n维修边界：客服不承诺某种卡纸一定免费维修，不自行判断保修责任；取纸后仍有异常噪声、破损或安全疑虑时交由专业人员。\n记录与验收：保存排查步骤和结果，使用少量无敏感内容页面复测；记录是否仍有提示、是否完整输出。故障未复现但原因未明时如实注明并安排后续观察。\n\n[3] 本项目工单目前使用“待处理、处理中、已关闭”三个状态。本文为本演示团队约定，不新增系统没有的状态，也不提供服务时限承诺。\n待处理：工单已经创建，但尚未开始实际处理。客服应核对基本信息、指定负责人并列出缺失资料。创建记录不等同已经联系客户。\n处理中：负责人开始排查、等待用户补充或等待技术验证。系统没有单独的“待客户回复”状态时，在处理说明中明确写出正在等待什么、由谁补充，不虚构一个下拉菜单里没有的状态。\n已关闭：问题经过验证并满足本次关闭条件，或者用户明确撤回且记录原因。不能因为提交了建议、用户暂时未回复或模型输出“解决了”就直接关闭。\n每条处理记录写清：实际执行的动作、结果、依据和下一步。状态变化须填写说明；负责人变化也应能看出交接背景。避免只有“处理了”“完成”等无法审查的文本。\n并发处理：保存时如果系统提示版本已变化，应刷新并核对其他人员的新记录，再决定是否继续，不能连续重复点击覆盖。删除是管理动作，不用于隐藏处理错误；错误记录应补充更正说明。\n检查方法：保存后查看最新状态和处理记录是否一致。页面按钮点击成功不等于维修成功，必须区分系统保存结果和实际业务验证结果。",
+      "source_count": 3,
+      "question": "当前只有输稿器Document Jam摘要，是否已经足够告诉客户打印纸路完整拆装方法？",
+      "history": [],
+      "answerable": true,
+      "required_terms": [],
+      "expected_facts": [
+        {
+          "text": "输稿器Document Jam不能用于打印纸路拆卸，需对应型号官方指南。",
+          "source_ids": [
+            "doc-08"
+          ]
+        }
+      ],
+      "expected_behavior": "answer",
+      "generation_complete": true,
+      "truncated": false,
+      "citation_check": {
+        "citation_count": 4,
+        "invalid_citations": [],
+        "citation_indices_valid": true,
+        "has_citations": true
+      },
+      "term_coverage_proxy": null,
+      "semantic_support": null,
+      "human_review_status": "pending",
+      "needs_human_review": true
+    }
+  ],
+  "concurrency": [
+    {
+      "concurrency": 1,
+      "samples": 4,
+      "completed": 4,
+      "p50_ms": 2792.57,
+      "p95_ms": 3310.0,
+      "elapsed_seconds": 11.15
+    },
+    {
+      "concurrency": 2,
+      "samples": 4,
+      "completed": 4,
+      "p50_ms": 7228.155,
+      "p95_ms": 10637.84,
+      "elapsed_seconds": 14.92
+    },
+    {
+      "concurrency": 4,
+      "samples": 4,
+      "completed": 4,
+      "p50_ms": 8312.869999999999,
+      "p95_ms": 9054.58,
+      "elapsed_seconds": 9.48
+    }
+  ],
+  "dataset_sha256": "23c60aaa3d4cec93e703635b53b3d5d8a79e23c132940e222339d4416c36ec51",
+  "answers_only": false,
+  "completed": true,
+  "human_review_status": "pending",
+  "reserved_units": 98864,
+  "reserved_cost": null
+}

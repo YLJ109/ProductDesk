@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import TableSearch from '../components/common/TableSearch.vue'
+
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { isAxiosError } from 'axios'
@@ -17,12 +19,35 @@ import TablePagination from '../components/common/TablePagination.vue'
 
 import { listPlatformAudits, type PlatformAudit } from '../api/platform'
 
+const keyword = ref('')
+
 const route = useRoute()
 const audits = computed(() => route.name === 'platform-audits')
 const records = ref<PlatformAudit[]>([])
 const actions: Record<string, string> = { 'platform.bootstrap': '初始化平台管理员', 'user.status': '变更账号状态' }
 const tasks = computed(() => route.name === 'platform-tasks')
 const kind = ref<PlatformTaskKind>('document')
+const status = ref('')
+const statusOptions = computed(() => [
+  { value: '', label: audits.value ? '全部操作' : '全部状态' },
+  ...Object.entries(
+    audits.value
+      ? actions
+      : tasks.value
+        ? kind.value === 'document'
+          ? { queued: '排队中', running: '执行中', succeeded: '成功', failed: '失败' }
+          : {
+              pending: '待执行',
+              running: '执行中',
+              waiting: '等待确认',
+              completed: '已完成',
+              failed: '失败',
+              cancelled: '已取消',
+              expired: '已过期',
+            }
+        : { active: '启用', archived: '已归档' },
+  ).map(([value, label]) => ({ value, label })),
+])
 const options = [
   { value: 'document' as const, label: '资料处理' },
   { value: 'agent' as const, label: '助手执行' },
@@ -67,17 +92,17 @@ async function load(next = page.value) {
   forbidden.value = false
   try {
     if (audits.value) {
-      const result = await listPlatformAudits(next)
+      const result = await listPlatformAudits(next, keyword.value.trim(), status.value)
       if (current !== sequence) return
       records.value = result.items
       total.value = result.total
     } else if (tasks.value) {
-      const result = await listPlatformTasks(kind.value, next)
+      const result = await listPlatformTasks(kind.value, next, keyword.value.trim(), status.value)
       if (current !== sequence) return
       runs.value = result.items
       total.value = result.total
     } else {
-      const result = await listPlatformWorkspaces(next)
+      const result = await listPlatformWorkspaces(next, keyword.value.trim(), status.value)
       if (current !== sequence) return
       workspaces.value = result.items
       total.value = result.total
@@ -90,18 +115,37 @@ async function load(next = page.value) {
     if (current === sequence) loading.value = false
   }
 }
-watch([tasks, audits, kind], () => load(1), { immediate: true })
+watch(
+  [tasks, audits, kind],
+  () => {
+    status.value = ''
+    keyword.value = ''
+    void load(1)
+  },
+  { immediate: true },
+)
 onBeforeUnmount(() => sequence++)
 </script>
 <template>
   <section class="platform-metadata data-panel">
     <PlatformNavigation />
-    <header class="page-toolbar">
+    <header class="page-toolbar list-filters">
+      <AppSelect v-if="tasks && !forbidden" v-model="kind" :options="options" aria-label="任务类别" />
+      <TableSearch
+        v-model="keyword"
+        :label="audits ? '搜索原因或账号标识' : tasks ? '搜索任务或空间标识' : '搜索空间名称或标识'"
+        :disabled="loading"
+        @search="load(1)"
+      />
+      <AppSelect
+        v-model="status"
+        :options="statusOptions"
+        :aria-label="audits ? '操作类型' : '状态筛选'"
+        :disabled="loading"
+        @change="load(1)"
+      />
       <button :disabled="loading" @click="load()"><AppIcon name="refresh" />刷新</button>
     </header>
-    <div v-if="tasks && !forbidden" class="filters">
-      <AppSelect v-model="kind" :options="options" aria-label="任务类别" />
-    </div>
     <p v-if="loading" role="status">正在加载…</p>
     <p v-if="error" role="alert">
       {{ error }} <button v-if="!forbidden" :disabled="loading" @click="load()">重试</button>
@@ -201,9 +245,6 @@ onBeforeUnmount(() => sequence++)
 }
 p {
   margin: 0;
-}
-.filters {
-  width: 180px;
 }
 .table-scroll {
   flex: 1;

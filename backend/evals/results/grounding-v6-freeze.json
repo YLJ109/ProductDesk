@@ -1,0 +1,12 @@
+{
+  "dataset_sha256": "1f84a79358b969cab7f8a931cac0fcb1e177f7e1c8efd54b3a61fbf549a99a26",
+  "prompt_catalog_sha256": "f4ff0963869cfc184af809c59ecad3e2df66d8914991615f3699b0a00225fdc0",
+  "selected_ids": [
+    "v6-holdout-00",
+    "v6-holdout-01",
+    "v6-holdout-02",
+    "v6-holdout-03",
+    "v6-holdout-04",
+    "v6-holdout-05"
+  ]
+}

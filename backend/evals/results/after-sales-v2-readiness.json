@@ -1,0 +1,16 @@
+{
+  "kind": "offline_dataset_validation",
+  "dataset_sha256": "0d5825d8c4ab72526fbd96be29f302d7c346fc60789c2b3eea32159415f1b90f",
+  "validation": {
+    "version": "after-sales-v2",
+    "documents": 17,
+    "cases": 60,
+    "dev": 27,
+    "holdout": 33,
+    "multi_turn": 6,
+    "independent_human_review": "pending"
+  },
+  "external_model_calls": 0,
+  "real_retrieval_experiment": "not_run_local_docker_unavailable",
+  "results_are_quality_improvement_evidence": false
+}

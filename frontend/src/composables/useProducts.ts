@@ -13,6 +13,7 @@ export function useProducts(workspaceId: Ref<string>, workspaceBusy: Readonly<Re
   const loading = ref(false)
   const errorMessage = ref('')
 
+  const keyword = ref('')
   const selectedStatus = ref<ProductStatus | ''>('')
   const page = ref(1)
   const pageSize = 10
@@ -42,6 +43,7 @@ export function useProducts(workspaceId: Ref<string>, workspaceBusy: Readonly<Re
     products.value = []
     total.value = 0
     page.value = 1
+    keyword.value = ''
     selectedStatus.value = ''
     showCreate.value = false
     editing.value = null
@@ -72,6 +74,7 @@ export function useProducts(workspaceId: Ref<string>, workspaceBusy: Readonly<Re
         page: page.value,
         page_size: pageSize,
         product_status: selectedStatus.value || undefined,
+        q: keyword.value.trim() || undefined,
       })
 
       if (disposed || sequence !== requestId || targetSpace !== workspaceId.value) return
@@ -253,6 +256,7 @@ export function useProducts(workspaceId: Ref<string>, workspaceBusy: Readonly<Re
     loading,
     errorMessage,
     selectedStatus,
+    keyword,
     page,
     pageSize,
     totalPages,

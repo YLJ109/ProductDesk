@@ -1,0 +1,13 @@
+{
+  "dataset_sha256": "23c60aaa3d4cec93e703635b53b3d5d8a79e23c132940e222339d4416c36ec51",
+  "baseline_prompt_catalog_sha256": "13aedd31f40c41b95db1d4f450ffa4504c5a05ad9fa64e0b588343ac92eb3fb3",
+  "new_holdout_ids": [
+    "v4-holdout-00",
+    "v4-holdout-01",
+    "v4-holdout-02",
+    "v4-holdout-03",
+    "v4-holdout-04",
+    "v4-holdout-05"
+  ],
+  "purpose": "候选提示修改前冻结的新题；无同题A/B，不计算提升率"
+}

@@ -8,8 +8,7 @@ from uuid import (  # 编号类型、随机编号生成
 )
 
 from app.core.config import get_settings
-from app.integrations.exceptions import FileStorageError
-from app.modules.knowledge.exceptions import UploadTooLargeError, UploadValidationError
+from app.integrations.exceptions import EmptyStoredFileError, FileStorageError, StoredFileTooLargeError
 
 
 @dataclass(frozen=True)
@@ -48,13 +47,13 @@ def save_upload(source: BinaryIO) -> StoredFile:
                 size_bytes += len(chunk)  # 累计实际读取的字节数
 
                 if size_bytes > settings.max_upload_bytes:
-                    raise UploadTooLargeError("文件超过上传大小限制")
+                    raise StoredFileTooLargeError("文件超过上传大小限制")
 
                 output.write(chunk)  # 将当前数据块写入磁盘
                 digest.update(chunk)  # 同时更新内容摘要
 
             if size_bytes == 0:
-                raise UploadValidationError("不能上传空文件")
+                raise EmptyStoredFileError("不能上传空文件")
 
         return StoredFile(
             object_key=object_key,
@@ -69,7 +68,7 @@ def save_upload(source: BinaryIO) -> StoredFile:
             except OSError:
                 raise FileStorageError("上传失败，未完成文件清理失败") from error
 
-        if isinstance(error, (UploadTooLargeError, UploadValidationError)):
+        if isinstance(error, (StoredFileTooLargeError, EmptyStoredFileError)):
             raise  # 保留明确的上传错误类型
 
         if isinstance(error, OSError):

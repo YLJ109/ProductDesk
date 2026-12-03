@@ -12,7 +12,12 @@ from pydantic import AwareDatetime
 from app.common.web.dependencies import CurrentUserDep, SessionDep
 from app.modules.conversations import service as conversation_service
 from app.modules.conversations.schemas import WorkspaceUsageRead
-from app.modules.workspaces.schemas.invitation import InvitationCreate, InvitationRead
+from app.modules.workspaces.schemas.invitation import (
+    InvitationCreate,
+    InvitationManagementRead,
+    InvitationPage,
+    InvitationRead,
+)
 from app.modules.workspaces.schemas.workspace import (
     WorkspaceAuditList,
     WorkspaceCreate,
@@ -105,21 +110,31 @@ def delete_workspace(workspace_id: UUID, session: SessionDep, current_user: Curr
     return Response(status_code=204)
 
 
-@router.get("/{workspace_id}/invitations", summary="分页查询空间邀请")
+@router.get("/{workspace_id}/invitations", response_model=InvitationPage, summary="分页查询空间邀请")
 def list_invitations(
     workspace_id: UUID,
     session: SessionDep,
     current_user: CurrentUserDep,
+    q: str = Query("", max_length=100),
     page: int = Query(1, ge=1),
     page_size: int = Query(20, ge=1, le=100),
 ):
     """仅管理者可读取邮箱和邀请状态。"""
     return invitation_service.list_invitations(
-        session, workspace_id=workspace_id, user_id=current_user.id, page=page, page_size=page_size
+        session,
+        workspace_id=workspace_id,
+        user_id=current_user.id,
+        page=page,
+        page_size=page_size,
+        **({"q": q} if q else {}),
     )
 
 
-@router.post("/{workspace_id}/invitations/{invitation_id}/revoke", summary="撤销尚未接受的邀请")
+@router.post(
+    "/{workspace_id}/invitations/{invitation_id}/revoke",
+    response_model=InvitationManagementRead,
+    summary="撤销尚未接受的邀请",
+)
 def revoke_invitation(workspace_id: UUID, invitation_id: UUID, session: SessionDep, current_user: CurrentUserDep):
     """撤销邀请不会移除已经加入的成员。"""
     return invitation_service.revoke_invitation(
@@ -127,7 +142,9 @@ def revoke_invitation(workspace_id: UUID, invitation_id: UUID, session: SessionD
     )
 
 
-@router.post("/{workspace_id}/invitations/{invitation_id}/resend", summary="重新邀请并失效旧凭证")
+@router.post(
+    "/{workspace_id}/invitations/{invitation_id}/resend", response_model=InvitationRead, summary="重新邀请并失效旧凭证"
+)
 def resend_invitation(workspace_id: UUID, invitation_id: UUID, session: SessionDep, current_user: CurrentUserDep):
     """新邀请保存后发送邮件，邮件失败不谎报投递成功。"""
     return invitation_service.resend_invitation(

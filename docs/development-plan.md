@@ -4,6 +4,8 @@
 
 > 2026-11-30 代码已实际修改：[P1—P6重构结果](p1-p6-refactor-results.md)。用户已明确授权助手直接改项目；247项离线测试、12组真实依赖回归、SQL索引恢复与独立Milvus幂等检查通过。真实模型及Worker进程故障验收仍需另做，下方历史“仅方案/用户手写”不能覆盖本次状态。
 
+> 2026-12-03 最新接续：P9本地四项优化与证据摘录保护已收尾，见 [P9收尾与证据](p9-closeout.md)。未更新虚拟机或重启既有服务，人工审核与生产稳定性不能由有限实验替代；下方旧阶段状态保留为历史。
+
 > 2026-11-30 当前总入口：[P1—P9 统一重构计划](p1-p9-rewrite-plan.md)。用户已扩大到 P1—P6 全面重构；P7—P9 本轮只修订开发文档，见 [后续阶段计划](p7-p9-development-plan.md)。下方旧授权与阶段进度是历史记录，不能覆盖本次范围。原功能验收和重写验收分开。
 
 2026-11-29 RAG 目录整理：用户授权合并 text_parser.py 到 parser.py，保留原解析行为；向量验证脚本移至 backend/scripts/check_embeddings_live.py，运行命令为 `uv run python -X utf8 -m scripts.check_embeddings_live`（在 backend 目录）。百炼和 Ollama 客户端已分别保存为两个函数，langchain-openai 已安装；真实向量调用尚未在本轮验证。该次授权覆盖目录整理；本轮最新授权见下方“当前接续点”。

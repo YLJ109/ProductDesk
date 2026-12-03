@@ -21,6 +21,7 @@ from app.modules.agent.schemas import AgentResponse, TicketDraft
 from app.modules.agent.tools import create_knowledge_tools, create_product_tools, create_ticket_tools
 from app.modules.knowledge.services.retrieval import SourceCollector
 from app.modules.rag.answer import create_chat_model, model_runtime_scope
+from app.modules.rag.grounding import encode_sources, render_grounded_answer
 
 SYSTEM_PROMPT = get_prompt("agent_system")
 
@@ -117,7 +118,8 @@ async def _stream_agent(
             async for namespace, mode, payload in events:
                 if mode == "messages":
                     message, metadata = payload
-                    if metadata.get("langgraph_node") not in ("model", "chitchat"):
+                    node = metadata.get("langgraph_node")
+                    if node not in ("model", "chitchat") or metadata.get("verified_excerpts"):
                         continue
                     if isinstance(message, (AIMessage, AIMessageChunk)) and message.text:
                         has_text = True
@@ -204,11 +206,13 @@ def create_routed_agent(
 
     product_scope = {"scoped_product_id": product_id} if product_id else {}
 
-    async def execute(state, tools, instruction: str) -> dict:
+    async def execute(state, tools, instruction: str, *, sources=None) -> dict:
         """复用官方工具循环，只把新增消息交回主图。"""
         remaining_model_calls = settings.agent_model_call_limit - 1
         if remaining_model_calls < 1:
             raise AgentLimitError("模型调用已达上限，请缩小问题范围")
+        if sources is not None:
+            instruction += "\n" + get_prompt("grounded_output_contract")
         agent = create_agent(
             model=create_chat_model(),
             tools=tools,
@@ -220,8 +224,17 @@ def create_routed_agent(
                 ToolCallLimitMiddleware(run_limit=settings.agent_tool_call_limit, exit_behavior="error"),
             ],
         )
-        result = await agent.ainvoke({"messages": state["messages"]})
-        return {"messages": result["messages"][len(state["messages"]) :]}
+        result = await agent.ainvoke(
+            {"messages": state["messages"]}, config={"metadata": {"verified_excerpts": sources is not None}}
+        )
+        added = result["messages"][len(state["messages"]) :]
+        if sources is not None:
+            context = encode_sources(sources.snapshot())
+            for message in reversed(added):
+                if isinstance(message, AIMessage) and not message.tool_calls:
+                    message.content = render_grounded_answer(message.text, context)
+                    break
+        return {"messages": added}
 
     async def product_node(state) -> dict:
         """产品咨询复用数据库查询工具，不开放草稿工具。"""
@@ -232,7 +245,7 @@ def create_routed_agent(
         """知识问答复用现有 RAG 工具与来源编号。"""
         sources = SourceCollector(settings.rag_context_max_chars)
         tools = create_knowledge_tools(**scope, sources=sources, **product_scope)
-        return await execute(state, tools, get_prompt("agent_knowledge"))
+        return await execute(state, tools, get_prompt("agent_knowledge"), sources=sources)
 
     async def ticket_node(state) -> dict:
         """售后分支可查询产品与依据，只整理草稿。"""

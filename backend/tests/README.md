@@ -9,7 +9,7 @@ uv run pytest tests/integration --integration -q
 uv run python -X utf8 -m scripts.check_code_quality
 ```
 
-默认 pytest 禁用本地 .env、使用离线占位配置，覆盖 tests/unit 与明确收集的原 unittest 回归；没有数据库和供应商也可运行。集成检查必须显式 --integration，连接配置从环境读取，在随机 PostgreSQL schema 中验证，结束只清理自己的夹具。不要将两种检查合并到同一 pytest 进程。
+默认 pytest 禁用本地 .env、使用离线占位配置，只发现 tests/unit（含迁移后的 legacy unittest 回归）；没有数据库和供应商也可运行。集成检查必须显式 --integration，连接配置从环境读取，在随机 PostgreSQL schema 中验证，结束只清理自己的夹具。不要将两种检查合并到同一 pytest 进程。
 
 浏览器：先启动项目开发/预览服务，设置 TEST_BASE_URL；TEST_BROWSER_CHANNEL 为空使用 Playwright Chromium。运行 scripts.check_frontend_states_ui，属于真实浏览器＋模拟 API。真实 Linux/HTTPS、模型、Milvus、Worker 与工单全链路使用 scripts.check_delivery_deployment --live；备份恢复用 scripts.check_backup_restore。需要 Docker 和对应依赖，详见 docs/operations-runbook.md。
 
@@ -63,3 +63,10 @@ uv run python -X utf8 -m tests.check_password_setup_service
 产品验收、密码登录和密码重置脚本已使用随机测试空间与所有者成员关系，产品请求统一使用 `/api/v1/workspaces/{workspace_id}/products`。Cookie 名称读取配置。收尾按顺序运行 `check_product_acceptance`、`check_password_login_api`、`check_password_reset_api`、`check_auth_refactor`、`check_human_verification`，命令见上方。
 
 邀请并发专项：`uv run python -X utf8 -m tests.check_invitation_concurrency`。该脚本与保存点测试不同：为保证两个连接可见，会临时提交随机测试账号/空间/邀请，最后按本轮 UUID 清理，不发送邮件。不要在运行中强制中断进程。
+
+2026-12-03企业整改补充：知识库旧/ask和/ask/stream已改为410；check_knowledge_answer_api保留认证/CSRF与退役检查，check_knowledge_stream保留模型摘录缓冲测试。新增tests/unit/test_p1_request_boundaries.py覆盖实际接收字节、multipart清理、最终授权前零业务输出和退役接口；外部服务及调度为替身。Windows事件循环受限时可运行该同步专项，不代表默认异步测试已通过。旧check_knowledge_answer_browser转发当前工作台浏览器入口。
+
+工单整改回归：backend/tests/unit/test_ticket_management_changes.py 覆盖真实差异、完整更新响应与分页契约；frontend/tests/ticketsState.test.mjs 运行真实页面脚本与 Vue 响应式，HTTP/路由模拟。pnpm test 已加入 check_code_quality；这些离线测试不替代真实数据库和桌面/手机浏览器验收。
+
+
+2026-12-03：纯离线历史用例已迁入tests/unit/legacy，旧命令的现行模块映射见[测试职责索引](../../docs/test-layout.md)。动态下拉浏览器回归为 `python -m tests.ui.check_select`；默认不执行真实服务/浏览器入口。

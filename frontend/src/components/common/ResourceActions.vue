@@ -169,10 +169,10 @@ async function submit(): Promise<void> {
   cursor: pointer;
   padding: 7px 12px;
   font-weight: 700;
-  border-radius: 8px;
+  border-radius: var(--radius-control);
 }
 .resource-actions summary:hover {
-  background: #eaf1ff;
+  background: var(--surface-hover);
 }
 .action-menu {
   position: absolute;
@@ -181,15 +181,15 @@ async function submit(): Promise<void> {
   min-width: 100px;
   display: grid;
   padding: 5px;
-  background: white;
-  border: 1px solid #dbe4f0;
-  box-shadow: 0 5px 20px #1d355520;
-  border-radius: 9px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow-dialog);
+  border-radius: var(--radius-control);
 }
 .action-menu button {
   border: 0;
   text-align: left;
-  background: white;
+  background: var(--surface);
   white-space: nowrap;
 }
 [role='alert'] {

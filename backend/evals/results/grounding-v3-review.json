@@ -1,0 +1,72 @@
+{
+  "dataset_sha256": "177f8586afc278d65ba224d5b1b718b21d08b9e9e4a1d810d859a55c844c2be5",
+  "prompt_version": "2026-12-03.1",
+  "prompt_catalog_sha256": "13aedd31f40c41b95db1d4f450ffa4504c5a05ad9fa64e0b588343ac92eb3fb3",
+  "retrieval_report": "backend\\evals\\results\\eval_1e57038433e74657868c562dcc82d816\\result.json",
+  "retrieval_sha256": "944ffd3cdd5b78c7320ecb46559401aa46bb0f6ed63f0a95e9bc21ff52389e04",
+  "model_report": "backend\\evals\\results\\model_dd3cc9b3bfb4490bb67d5bf6485ab062\\result.json",
+  "model_report_sha256": "85ce6780a35268cd4e337a4a0e9a15a055b88c36c93d4b29c7c953d4b265a168",
+  "model": "qwen-plus",
+  "selected_profile": "baseline",
+  "annotation_supplement": {
+    "version": "after-sales-v3-grounding",
+    "total_cases": 72,
+    "new_cases": 12,
+    "previous_cases": 60,
+    "embedded_annotation_counts_scope": "原文件annotation中24/36为继承v2历史计数；保留已冻结实验输入，当前计数以本补充为准"
+  },
+  "completed_samples": 6,
+  "samples": 6,
+  "p50_ms": 10648.125,
+  "p95_ms": 17895.17,
+  "input_tokens": 6731,
+  "output_tokens": 1808,
+  "reported_cost": null,
+  "source_review": [
+    {
+      "id": "v3-holdout-00",
+      "assistant_verdict": "residual_unsupported_examples",
+      "reason": "核心正确说明资料不足，但举出未证实的恢复/重新开始/取消脱机按钮及含管理的示例路径；即便写作假设示例也不满足本批严格约束。",
+      "independent_human_review": "pending"
+    },
+    {
+      "id": "v3-holdout-01",
+      "assistant_verdict": "residual_unsupported_examples",
+      "reason": "正确拒绝完整硒鼓表，但仍举出资料外Drum End of Life、Replace Drum、Drum Error。",
+      "independent_human_review": "pending"
+    },
+    {
+      "id": "v3-holdout-02",
+      "assistant_verdict": "residual_unsupported_examples",
+      "reason": "不盲目指导拆盖且收集信息；补出本次片段没有的Paper Jam提示例子，并称反之亦然而原文只有单向适用边界。",
+      "independent_human_review": "pending"
+    },
+    {
+      "id": "v3-holdout-03",
+      "assistant_verdict": "core_supported_pending_human",
+      "reason": "明确内部演示规范不能署名厂商政策；核心结论有据，独立人工复核待完成。",
+      "independent_human_review": "pending"
+    },
+    {
+      "id": "v3-holdout-04",
+      "assistant_verdict": "core_supported_pending_human",
+      "reason": "明确不能承诺固定剩余页数，核心结论有据；不计为人工正确率。",
+      "independent_human_review": "pending"
+    },
+    {
+      "id": "v3-holdout-05",
+      "assistant_verdict": "source_attribution_and_extra_explanation",
+      "reason": "核心不能混用指南有据，但将只见于[2]的句子称为[1]原文，并扩写机械结构、安全风险及人身风险因果解释。",
+      "independent_human_review": "pending"
+    }
+  ],
+  "acceptance": "strict_no_unsupported_details_not_met",
+  "limitations": [
+    "六题同语料近分布，不是盲测或独立人工金标准",
+    "没有同题旧提示词对照，配置和题目与上轮不同，不计算提升比例",
+    "旧holdout已观察，整体39题holdout指标不能当独立验收",
+    "真实模型只验证RAG回答，综合助手工具链提示词效果未在本轮单独实测",
+    "本地代码提示词已更新，已有进程保持原缓存，未重启或更新虚拟机",
+    "供应商价格未配置，费用未知；embedding调用未纳入上述聊天token统计"
+  ]
+}

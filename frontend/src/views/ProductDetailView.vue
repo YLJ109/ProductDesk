@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import TableSearch from '../components/common/TableSearch.vue'
+
 import { chatInputMaxChars } from '../api/clientConfig'
 import { computed, onMounted, onBeforeUnmount, ref } from 'vue'
 import { useRoute } from 'vue-router'
@@ -13,6 +15,8 @@ import TablePagination from '../components/common/TablePagination.vue'
 import SourceContextDialog from '../components/knowledge/SourceContextDialog.vue'
 import DocumentPreviewDialog from '../components/knowledge/DocumentPreviewDialog.vue'
 import { requestError } from '../utils/requestError'
+const listQuery = ref('')
+
 const route = useRoute()
 const workspaceId = String(route.params.workspaceId)
 const productId = String(route.params.productId)
@@ -47,7 +51,7 @@ async function load(target = page.value) {
   try {
     const [item, related] = await Promise.all([
       readProduct(workspaceId, productId),
-      productSupportInfo(workspaceId, productId, target),
+      productSupportInfo(workspaceId, productId, target, listQuery.value.trim()),
     ])
     if (disposed) return
     product.value = item
@@ -82,6 +86,9 @@ async function search() {
   }
 }
 // 切换关联列表时回到第一页。
+function searchRelated(): void {
+  void load(1)
+}
 function changeRelatedTab(value: 'documents' | 'tickets'): void {
   tab.value = value
   void load(1)
@@ -154,6 +161,14 @@ onMounted(() => load())
         ><button :aria-pressed="tab === 'tickets'" @click="changeRelatedTab('tickets')">
           <AppIcon name="clipboard" />售后记录 <span class="tab-count">{{ info.ticket_total }}</span>
         </button>
+      </div>
+      <div class="list-filters">
+        <TableSearch
+          v-model="listQuery"
+          label="搜索关联文档名称或工单主题"
+          :disabled="loading"
+          @search="searchRelated"
+        />
       </div>
       <div class="related-content">
         <section v-if="tab === 'documents'" class="panel data-panel" aria-label="关联资料">

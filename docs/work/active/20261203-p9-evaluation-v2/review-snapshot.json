@@ -1,0 +1,91 @@
+{
+  "version": 1,
+  "mode": "worktree",
+  "project_root": "G:/PracticalProject/productdesk",
+  "base_ref": "0214a27b0490994754368f962986f311512cfcfd",
+  "head_ref": null,
+  "base": "0214a27b0490994754368f962986f311512cfcfd",
+  "head": "0214a27b0490994754368f962986f311512cfcfd",
+  "excludes": [
+    "docs/work"
+  ],
+  "files": [
+    {
+      "path": "backend/app/modules/conversations/budget.py",
+      "sha256": "b264a8495d3be4794ba3e46a9f26a6c1de4a66be33d1473f5312aec25bfffeb2"
+    },
+    {
+      "path": "backend/app/modules/conversations/usage.py",
+      "sha256": "6a5df5de23bf0b4e0ad9693a9cf65b7dd66b87692878c0046cfb8cc666aa4762"
+    },
+    {
+      "path": "backend/evals/README.md",
+      "sha256": "c81b57db0a66ad32ddd7d41aafa8b63e18d844f55f61eeaade375162f54a290f"
+    },
+    {
+      "path": "backend/evals/after-sales-v2.json",
+      "sha256": "0d5825d8c4ab72526fbd96be29f302d7c346fc60789c2b3eea32159415f1b90f"
+    },
+    {
+      "path": "backend/evals/results/after-sales-v2-readiness.json",
+      "sha256": "531398ed39178602bc93991de2387f4db537bbfc533465fce984f89f9985a615"
+    },
+    {
+      "path": "backend/scripts/benchmark_models.py",
+      "sha256": "24167d53e620322205ff3a6fe58390403c89e31b9f448f5eb51dc5d6d5a05b95"
+    },
+    {
+      "path": "backend/scripts/evaluate_after_sales.py",
+      "sha256": "efd0818a305a0b74ffbc2eadf3bdefa6165672412b85d025ea53e99aef76eff8"
+    },
+    {
+      "path": "backend/tests/unit/test_after_sales_quality.py",
+      "sha256": "7ab0fa972ae6c43ec313a285573741bc1068781ce427b2fa4d95b7f3a6ae7e44"
+    },
+    {
+      "path": "backend/tests/unit/test_evaluation_budget.py",
+      "sha256": "b6a51a92986d72db82b254db7d2e540aa94b5f5c8c8e3904856b49b74eb0c683"
+    },
+    {
+      "path": "deploy/app/backend.Dockerfile",
+      "sha256": "2d29dcd72d93ec2f616fcdc68bfa1ea3e6d55f1f293de8defbfdabd3b2c88c5a"
+    },
+    {
+      "path": "docs/assets/project-guide/05-p8-detail.png",
+      "sha256": "8a9cd3a6a7880fc5700784b95f6bc1ef601ad2d0edfd62a1136eb6f25b7548f5"
+    },
+    {
+      "path": "docs/assets/project-guide/05-p8-prompt.md",
+      "sha256": "306f861299b0a80d89b51250b3142f65d91a3e574ab2378825caef3e6052baf0"
+    },
+    {
+      "path": "docs/assets/project-guide/06-p9-evaluation-plan.png",
+      "sha256": "83da5348dd5c9f64c0f7d9cb19682809a0891004a49452a9a709eeced3f7efc0"
+    },
+    {
+      "path": "docs/assets/project-guide/06-p9-evaluation-prompt.md",
+      "sha256": "38b089d87a63df4198e40d04276fd5f48b966e9aa610dd194c35b9e26924a11e"
+    },
+    {
+      "path": "docs/p8-learning-progress.md",
+      "sha256": "218b6752a77f06caded4e70955b4da344e0e8cbe3dd6bab3a8ed82c61045583e"
+    },
+    {
+      "path": "docs/p9-optimization-progress.md",
+      "sha256": "28302467f93900fdad26fc83fed8809b5c3e71f3f642928a21cb22bca49429fd"
+    },
+    {
+      "path": "frontend/src/composables/useConversationSession.ts",
+      "sha256": "80aae1109c0f8abb498ef1162b9f32da4e8023798b54c97a2e9a16620b763c8a"
+    },
+    {
+      "path": "frontend/src/utils/requestId.ts",
+      "sha256": "1c28d314993347af1a96c7fa4ae3e4a00af316a1613d334b269b477f49e5c75e"
+    },
+    {
+      "path": "frontend/tests/requestId.test.mjs",
+      "sha256": "e19abd13b92c23f08aa70dff3be289a5b8ad23b884beb17fd1c8e1124b3b2c0f"
+    }
+  ],
+  "snapshot_id": "sha256:41ab82eff3996ab2c2ec5df00dfc808d7d4c1c228785ebe8ed2428f2bf58fb08"
+}

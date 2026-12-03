@@ -26,8 +26,8 @@ export async function setupPassword(ticket: string, password: string): Promise<L
   return response.data
 }
 
-export async function getCurrentUser(): Promise<CurrentUserResponse> {
-  const response = await http.get<CurrentUserResponse>('/auth/me')
+export async function getCurrentUser(recover = true): Promise<CurrentUserResponse> {
+  const response = await http.get<CurrentUserResponse>('/auth/me', { skipAuthRecovery: !recover })
   return response.data
 }
 

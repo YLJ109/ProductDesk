@@ -3,12 +3,13 @@ from uuid import UUID
 from sqlalchemy import func, or_, select, update
 from sqlalchemy.orm import Session
 
+from app.common.query import text_filter
 from app.modules.products.models.product import Product
 
 
-def _product_filters(workspace_id: UUID, product_status: str | None = None) -> list:
+def _product_filters(workspace_id: UUID, product_status: str | None = None, q: str = "") -> list:
     """列表与总数共用同一组空间、状态条件。"""
-    conditions = [Product.workspace_id == workspace_id]
+    conditions = [Product.workspace_id == workspace_id, text_filter(q, Product.name, Product.sku)]
     if product_status is not None:
         conditions.append(Product.status == product_status)
     return conditions
@@ -32,10 +33,10 @@ def get_product_by_id(session: Session, product_id: UUID, *, workspace_id: UUID)
 
 
 def list_products(
-    session: Session, *, workspace_id: UUID, offset: int, limit: int, product_status: str | None = None
+    session: Session, *, workspace_id: UUID, offset: int, limit: int, product_status: str | None = None, q: str = ""
 ) -> list[Product]:
     # 列表只包含指定空间的产品。
-    statement = select(Product).where(*_product_filters(workspace_id, product_status))
+    statement = select(Product).where(*_product_filters(workspace_id, product_status, q))
 
     # 最新创建的排前面；offset 跳过记录，limit 限制返回数量。
     statement = statement.order_by(Product.created_at.desc(), Product.id.desc()).offset(offset).limit(limit)
@@ -43,9 +44,9 @@ def list_products(
     return list(session.scalars(statement).all())
 
 
-def count_products(session: Session, *, workspace_id: UUID, product_status: str | None = None) -> int:
+def count_products(session: Session, *, workspace_id: UUID, product_status: str | None = None, q: str = "") -> int:
     # 分页总数必须与列表使用相同的空间和状态条件。
-    statement = select(func.count(Product.id)).where(*_product_filters(workspace_id, product_status))
+    statement = select(func.count(Product.id)).where(*_product_filters(workspace_id, product_status, q))
 
     return session.execute(statement).scalar_one()
 

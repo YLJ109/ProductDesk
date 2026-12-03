@@ -1,29 +1,33 @@
 # ProductDesk
 
-基于 RAG 与智能体的企业产品知识问答与售后工单协同平台。
+**企业产品知识问答与售后工单协同平台**
 
-ProductDesk 将产品资料、知识检索和售后处理整合到统一工作台，为客服、技术支持和资料管理员提供带来源的知识问答与人工确认的工单流程。
+ProductDesk 面向客服、售后、技术支持与资料管理员，将产品资料、知识检索、智能助手和工单处理放在同一工作空间。回答关联可追溯来源，售后申请经过人工确认后进入正式工单流程。
 
-[快速开始](#快速开始) · [部署指南](deploy/app/README.md) · [架构文档](docs/architecture.md) · [运维手册](docs/operations-runbook.md)
+[快速开始](#快速开始) · [系统架构](#系统架构) · [部署运维](#部署与运维) · [开发验证](#开发与验证) · [文档索引](#文档索引)
+
+> 当前提供可运行的开发与试点实现。自动化检查、隔离集成和恢复演练已有记录；生产容量、独立业务评测、企业 SLA 与生产运维验收需在目标环境完成。当前交付状态见 [CURRENT](docs/CURRENT.md)。
 
 ## 核心能力
 
-- **产品与知识管理**：按工作空间管理产品、知识库和文档，支持文档版本、解析预览、异步索引与发布。
-- **可追溯的知识问答**：父子切分、语义向量与 BM25 混合检索，通过 RRF 融合排名；知识回答展示经来源匹配核验的原文摘录和引用。
-- **智能体协同**：按意图路由至产品查询、知识检索或售后申请，使用限定业务范围的工具完成任务。
-- **人工确认工单**：助手保存草稿，用户确认后创建正式工单；支持持久化暂停与恢复、版本校验和幂等确认。
-- **空间与权限隔离**：空间所有者、管理员和成员角色，知识库可见范围及邀请管理；平台身份与空间角色独立。
-- **运行管理**：模型配置、空间用量、审计日志、调用预算、执行超时、健康检查及备份恢复工具。
+| 能力             | 当前实现                                                                                                            |
+| ---------------- | ------------------------------------------------------------------------------------------------------------------- |
+| 产品与资料管理   | 工作空间内管理产品、知识库、文档版本；异步解析、预览、索引和发布                                                    |
+| 带来源的知识问答 | 父子片段检索、向量与 BM25 混合召回、RRF 排名融合；知识回答核验摘录与来源归属后展示                                  |
+| 智能助手         | 产品查询、知识检索与售后申请协同；工具范围受业务权限约束                                                            |
+| 人工确认工单     | 草稿持久化、确认与恢复、版本冲突保护及幂等建单；正式工单支持负责人、状态、处理记录、客户/受理编号、优先级和到期时间 |
+| 多空间协作       | 所有者、管理员、成员角色；知识库可见范围、成员与邀请管理；平台管理员与空间角色独立                                  |
+| 管理与观测       | 模型配置、空间用量、操作审计、生成并发与轮次限制、健康检查、只读监控及备份恢复工具                                  |
 
 ## 产品预览
 
 ![ProductDesk 售后助手工作台](docs/assets/delivery/chat-1440.png)
 
-[查看移动端界面](docs/assets/delivery/chat-390.png)。截图使用隔离环境中的演示资料。
+[移动端预览](docs/assets/delivery/chat-390.png)。截图来自隔离环境中的演示资料；界面可能随版本更新。
 
 ## 系统架构
 
-采用模块化单体后端，在线请求与文档后台任务分别执行。
+采用模块化单体：API 承担在线业务，文档处理与维护任务由独立 Worker 执行，PostgreSQL 保存业务事实与审批检查点。
 
 ```mermaid
 flowchart LR
@@ -31,136 +35,204 @@ flowchart LR
     Gateway --> API[FastAPI]
     API --> SQL[(PostgreSQL)]
     API --> Redis[(Redis)]
-    Redis --> Worker[Celery Worker]
     Beat[Celery Beat] --> Redis
-    Worker --> Files[文件存储]
-    API --> Files
-    Worker --> Milvus[(Milvus)]
-    API --> Milvus
+    Redis --> Worker[文档与维护 Worker]
+    API --> Files[文件存储]
+    Worker --> Files
+    API --> Milvus[(Milvus)]
+    Worker --> Milvus
     API --> Models[对话与向量模型]
     Worker --> Models
 ```
 
-| 组件 | 技术 | 职责 |
-|---|---|---|
-| 工作台 | Vue 3、TypeScript、Vite | 产品、知识、对话、工单与管理界面 |
-| API | Python、FastAPI、SQLAlchemy | 认证授权、业务事务、检索与 SSE 事件 |
-| 智能体 | LangChain、LangGraph | 意图路由、工具调用与持久审批 |
-| 业务存储 | PostgreSQL | 业务记录、文档父正文、版本与检查点 |
-| 检索 | Milvus | 子片段向量及关键词索引 |
-| 异步处理 | Redis、Celery | 会话、任务队列、文档处理与维护任务 |
-| 入口 | Caddy | 静态资源、同源代理与 TLS |
+| 层级     | 技术与职责                                                          |
+| -------- | ------------------------------------------------------------------- |
+| Web      | Vue 3、TypeScript、Vite；产品、资料、对话、工单与管理界面           |
+| API      | Python、FastAPI、SQLAlchemy、Pydantic；认证授权、输入输出契约与事务 |
+| 智能体   | LangChain、LangGraph；意图路由、受限工具调用与持久化审批            |
+| 数据     | PostgreSQL；业务记录、文档父正文、版本、审计和检查点                |
+| 检索     | Milvus；子片段向量与关键词索引，混合检索与排名融合                  |
+| 异步处理 | Celery、Redis；任务投递、会话、文档处理与周期维护                   |
+| 服务入口 | Caddy；静态资源、同源代理、流式转发与 TLS                           |
 
-知识回答在核验完成后发送正文；产品查询与闲聊支持增量输出。文档处理在解析、索引完成后发布有效版本，查询与引用读取均检查权限和版本状态。详细模块边界见 [架构说明](docs/architecture.md)。
+### 关键业务边界
+
+- **授权与版本**：检索前检查范围，检索后回查当前权限与有效版本；生成完成后再次复核，核验通过再发送知识正文、来源及草稿。来源归属核验不等同于资料真实性或业务正确性认证。
+- **人工确认**：智能助手生成草稿；正式建单重新检查操作人权限、草稿状态、版本、产品和参考资料，避免重复确认或过期授权生效。
+- **事务一致性**：业务状态与相应处理记录、审计共同提交；版本号用于防止并发覆盖。工单活动使用时间与编号组成稳定分页游标。
+- **调用治理**：单轮预算与执行截止时间之外，生成入口限制用户/空间并发、分钟请求和空间每日轮次；超额返回 `429`，限额依赖不可用返回 `503`。轮次限额不代表费用额度。
+
+详细设计见 [架构说明](docs/architecture.md)、[平台模块](docs/platform-module-layout.md) 与 [提示词维护](docs/prompt-engineering.md)。
 
 ## 快速开始
 
 ### 环境要求
 
-| 依赖 | 要求 |
-|---|---|
-| Python | 3.12+，使用 uv 管理依赖 |
-| Node.js | 24，pnpm 10.11.0 |
-| 数据库与队列 | PostgreSQL 16、Redis |
-| 知识检索 | Milvus 与可用的向量模型服务 |
-| 对话模型 | 云端模型服务或 Ollama |
-| 文档与邮件 | PDF 解析配置 MinerU；验证码与邀请投递配置 SMTP |
+| 依赖           | 项目配置                                                        |
+| -------------- | --------------------------------------------------------------- |
+| Python         | 3.12+，使用 uv 与 `backend/uv.lock` 安装依赖                    |
+| Node.js / pnpm | CI 使用 Node.js 24、pnpm 10.11.0；前端依赖由锁文件固定          |
+| 数据库         | PostgreSQL 16                                                   |
+| 会话与队列     | Redis；开发模板使用 `127.0.0.1:6380`，须与实际端口一致          |
+| 知识检索       | Milvus 与可用的向量模型；[本地编排](deploy/milvus/compose.yaml) |
+| 对话模型       | 已配置的云端模型服务或 Ollama                                   |
+| 邮件与解析     | SMTP 用于验证码和邀请；PDF 解析需配置 MinerU                    |
 
-### 后端
+以下命令从仓库根目录开始。先准备数据库、Redis 和所需外部服务；Docker 不是直接运行开发服务的必需条件。
 
-以下命令使用 PowerShell，从仓库根目录执行。先准备数据库、Redis 及所需外部服务。
+### 1. 安装与配置
 
 ```powershell
 cd backend
-uv sync --locked
+uv sync --locked --dev
 if (!(Test-Path .env)) { Copy-Item .env.example .env }
+cd ../frontend
+pnpm install --frozen-lockfile
+cd ..
 ```
 
-根据 [配置模板](backend/.env.example) 填写连接信息、认证密钥和外部服务凭据，再初始化并启动：
+编辑 `backend/.env`，按 [配置模板](backend/.env.example) 填写连接与凭据。模板中的空值必须按所用功能补齐，不能直接作为生产配置。
+
+| 配置组       | 主要设置                                                                      |
+| ------------ | ----------------------------------------------------------------------------- |
+| 应用访问     | `FRONTEND_BASE_URL`、`TRUSTED_ORIGINS`、`COOKIE_SECURE`                       |
+| 数据与队列   | `DB_*`、`REDIS_*`、`CELERY_BROKER_URL`、`STORAGE_ROOT`                        |
+| 身份与邮件   | `AUTH_CODE_SECRET`、`SMTP_*`                                                  |
+| 模型与解析   | 云端/Ollama 对话配置、向量服务配置、`MILVUS_*`、MinerU 配置                   |
+| 生成入口限额 | `CHAT_USER_CONCURRENCY`、`CHAT_WORKSPACE_CONCURRENCY`、分钟请求及每日轮次配置 |
+
+认证密钥至少 32 字符。密钥不进入版本库；网页保存模型配置后，按 [模型配置说明](docs/model-configuration-development.md) 管理持久配置与环境初始化值。
+
+### 2. 初始化数据库
 
 ```powershell
+cd backend
 uv run alembic upgrade head
 uv run python -m scripts.setup_agent_checkpoints
-uv run python -m app.main
+cd ..
 ```
 
-在三个独立终端中进入 `backend`，分别启动普通 Worker、维护 Worker 和单实例调度器：
+迁移和检查点初始化使用同一目标数据库。升级已有环境前先备份，不在多个应用实例启动时并发执行迁移。
+
+### 3. 启动开发环境
+
+Windows 推荐从仓库根目录使用统一启动器：
 
 ```powershell
+.\start.ps1 -Check
+.\start.ps1
+```
+
+启动器管理 API、普通 Worker、维护 Worker、单实例 Beat 和前端；检测到项目重复进程或端口占用时拒绝重复启动。统一模式关闭 API 热重载，修改后端代码后需重启对应项目进程。
+
+其他环境或需要分别管理进程时，在独立终端的 `backend` 目录启动：
+
+```text
+uv run python -m scripts.serve_api
 uv run python -m app.jobs.worker
-```
-
-```powershell
 uv run python -m app.jobs.worker --maintenance
+uv run python -m app.jobs.beat
 ```
 
-```powershell
-uv run celery -A app.jobs.celery_app:celery_app beat --loglevel=INFO
-```
+前端在 `frontend` 目录执行 `pnpm dev`。开发入口为 `http://127.0.0.1:5173`，API 文档为 `http://127.0.0.1:8000/docs`。前端 Vite 代理将 `/api` 转发到 API；访问来源必须包含在可信来源配置中。
 
-### 前端
+### 4. 首次使用
 
-在新终端中从仓库根目录执行：
+1. 配置可用 SMTP，完成邮箱注册或登录。
+2. 创建工作空间与产品，建立知识库并上传资料。
+3. 等待解析、索引与发布完成，再进行知识问答。
+4. 从助手生成售后草稿，核对并确认后进入工单处理。
 
-```powershell
-cd frontend
-pnpm install --frozen-lockfile
-pnpm dev
-```
-
-前端默认地址为 `http://localhost:5173`，具体以终端输出为准；API 文档位于 `http://127.0.0.1:8000/docs`。平台管理员初始化与管理范围见 [平台模块说明](docs/platform-module-layout.md)。
+空间所有者不会自动获得平台管理员身份。首个平台管理员通过维护 CLI 按明确用户 UUID 初始化，并留下审计；操作方法见 [平台模块说明](docs/platform-module-layout.md)。
 
 ## 部署与运维
 
-提供 Linux 容器镜像及 Docker Compose 编排，包括 Web、API、文档 Worker、维护 Worker、单实例 Beat、数据库、Redis 和单次迁移任务。Milvus、模型、解析及邮件服务按部署环境配置。
+提供 Linux 镜像与 Docker Compose，包含 Web、API、两类 Worker、单实例 Beat、PostgreSQL、Redis 及单次迁移任务。Milvus、模型、邮件与解析服务按目标环境接入。
 
-- [容器部署](deploy/app/README.md)：环境配置、构建、服务编排、反向代理与 HTTPS。
-- [运维手册](docs/operations-runbook.md)：发布、备份、恢复与回滚流程。
-- [Milvus 配置](deploy/milvus/compose.yaml)：向量检索服务编排。
+- [部署指南](deploy/app/README.md)：环境变量、镜像构建、编排、同源代理与 HTTPS。
+- [运维手册](docs/operations-runbook.md)：发布前检查、备份、恢复、回滚及故障处置。
+- [Milvus 编排](deploy/milvus/compose.yaml)：本地检索依赖；不作为已加固的生产配置。
 
-备份需覆盖数据库和文件存储，并单独保管解密所需密钥。恢复后重建向量索引并验证检索，再开放知识问答。就绪检查覆盖 PostgreSQL 和 Redis，外部模型及解析服务需独立探测。
+### 健康与监控
 
-## 测试与评测
+| 入口                                          | 语义                                                                                      |
+| --------------------------------------------- | ----------------------------------------------------------------------------------------- |
+| `/health/live`                                | 进程存活，不访问外部依赖                                                                  |
+| `/health/ready`                               | 检查 PostgreSQL 与 Redis；不可用返回 `503`                                                |
+| `python -m scripts.report_operations`         | 只读汇总队列、执行与模型失败信号，告警时非零退出                                          |
+| `python -m scripts.monitor_operations --once` | 单次检查数据库、Redis、Milvus、磁盘与现有运维信号；去掉 `--once` 持续探测并输出变化及恢复 |
 
-在 `backend` 目录执行：
+监控由企业现有采集和通知系统接入；仓库不自动向外发送告警。就绪成功不代表模型、SMTP、解析服务或全部 Worker 正常。
+
+### 数据保护与发布
+
+- 备份同时覆盖数据库、原文件与解析产物；解密所需密钥单独保管。恢复后重建并核验向量索引，再开放知识问答。
+- 生产使用 HTTPS 与受限网络，不直接公开 PostgreSQL、Redis 和 Milvus。`TRUSTED_PROXY_IPS` 仅填写实际可信代理地址，不能配置为任意来源。
+- 发布应固定已验收镜像摘要，记录应用、迁移与配置版本。应用镜像回退不会自动回退数据库结构。
+- 数据保留工具当前仅提供候选报告。正式归档、永久删除和备份到期联动，需先确定企业政策并完成相应实现及验收。
+
+## 开发与验证
+
+以下命令在 `backend` 目录运行。安装前端依赖后，质量入口可统一执行前后端检查。
 
 ```powershell
-# 离线测试：默认不读取本机 .env，不调用真实模型
+# 默认离线回归，不读取本机 .env，不连接真实模型或数据库
 uv run pytest -q
 
-# 后端检查、前端格式与类型、构建及离线测试
+# Ruff、Python/前端格式、前端行为、类型构建与后端离线回归
 uv run python -X utf8 -m scripts.check_code_quality
 
-# 集成测试：需准备 PostgreSQL 和 Redis，使用随机 schema 隔离
+# 显式集成测试：准备 PostgreSQL/Redis，只清理自身隔离夹具
 uv run pytest tests/integration --integration -q
+
+# 真实浏览器、模拟业务 API；需先运行前端及安装浏览器
+uv run python -X utf8 -m scripts.check_frontend_states_ui
+uv run python -X utf8 -m tests.ui.check_select
 ```
 
-[CI 工作流](.github/workflows/ci.yml) 分别执行离线检查和数据库集成测试。真实模型评测、检索指标和恢复演练按独立流程执行：
+[CI 配置](.github/workflows/ci.yml) 包含离线质量检查、隔离 PostgreSQL/Redis 集成、迁移差异检查、模拟 API 浏览器回归以及依赖与凭据模式扫描。远端是否已运行、分支是否要求检查通过，应以实际仓库设置和运行记录为准。
 
-- [测试指南](backend/tests/README.md)
-- [检索与模型评测](backend/evals/README.md)
-
-来源核验验证摘录与检索输入的归属关系，资料质量和业务适用性仍需维护者审核。模型质量与容量应基于实际数据、服务配置和负载评估。
+真实模型、真实语料检索、Linux 部署与恢复演练独立执行，不混入默认离线回归。模型评测可能调用外部供应商并产生费用，按 [评测指南](backend/evals/README.md) 显式启用。具体测试入口见 [测试指南](backend/tests/README.md) 和 [测试职责索引](docs/test-layout.md)。
 
 ## 项目结构
 
 ```text
 backend/
   app/
-    core/           配置与公共基础能力
-    modules/        认证、空间、产品、知识、对话、智能体、工单等业务模块
-    jobs/           后台任务与调度入口
-  scripts/          管理、验证与运维脚本
-  tests/            自动化测试
-  evals/            检索与模型评测
-frontend/           Web 工作台
-deploy/             容器构建与服务编排
-docs/               架构、部署与运维文档
+    api/            公共 HTTP 入口与路由聚合
+    modules/        认证、空间、产品、知识、对话、智能体、工单和平台领域
+    integrations/   文件、邮件等外部适配
+    jobs/           异步任务与调度入口
+    prompts.toml    提示词正文
+  migrations/       数据库迁移
+  tests/            离线单元、显式集成与 UI 检查
+  scripts/          初始化、诊断、运维与显式演练 CLI
+  evals/            固定评测数据、指标及实验结果
+frontend/
+  src/              页面、领域组件、公共组件、状态与请求契约
+  tests/            前端行为回归
+deploy/             镜像、Compose 与代理配置
+docs/               架构、开发、运维及交付证据
 ```
 
-## 安全与数据管理
+## 安全与协作
 
-- 认证、空间隔离、知识库可见范围及工单操作由服务端校验；知晓资源编号不代表具有访问权限。
-- 智能体仅生成售后草稿；正式建单必须经过用户确认，确认时重新检查权限、草稿状态、产品和参考资料。
-- `.env`、凭据、上传资料和业务备份不得提交至版本库；日志与问题反馈中应移除敏感信息。
-- 生产环境使用 HTTPS 和受限网络，数据库、Redis 与 Milvus 不直接暴露公网；密钥、备份和访问权限按部署环境管理。
+- 服务端执行认证、CSRF、空间隔离与资源权限检查；资源编号或模型工具输出不能代替授权。
+- `.env`、访问令牌、私钥、上传资料、业务备份及本地运行产物不得进入版本库。
+- 问题反馈应包含版本、复现步骤、预期/实际行为及脱敏日志；不要在公开 Issue 中提交漏洞利用细节、凭据或客户数据。安全问题通过维护者的非公开渠道联系。
+- 修改业务行为时补充相应回归，保持 Schema、服务、前端契约和迁移一致；提交前运行适用检查。
+- 本仓库尚未声明软件许可证；如需使用、修改或再分发，请先联系维护者确认授权范围。
+
+## 文档索引
+
+| 文档                                         | 用途                               |
+| -------------------------------------------- | ---------------------------------- |
+| [当前交付状态](docs/CURRENT.md)              | 已实现、实际验证及尚未关闭的条件   |
+| [架构说明](docs/architecture.md)             | 模块职责、数据事实与权限边界       |
+| [部署指南](deploy/app/README.md)             | 容器构建、配置与环境差异           |
+| [运维手册](docs/operations-runbook.md)       | 发布、监控、备份恢复及故障处置     |
+| [前端开发规范](docs/frontend-development.md) | 公共组件、状态与界面约束           |
+| [测试指南](backend/tests/README.md)          | 离线、集成、浏览器与演练入口       |
+| [评测指南](backend/evals/README.md)          | 检索、回答质量、实验数据与适用限制 |
+
+生产采用前仍需完成真实规模容量标定、独立业务质量评测、SLA/升级与数据保留规则、告警接收演练、异地备份和目标网络验收。既有演练结果不作为生产 SLA 或合规认证。

@@ -7,6 +7,7 @@ from typing import Literal
 from uuid import UUID
 
 from langchain_core.callbacks import BaseCallbackHandler
+from langchain_core.messages import convert_to_openai_messages
 from pydantic import BaseModel, ConfigDict, Field
 
 
@@ -84,8 +85,8 @@ class ModelUsageRecorder(BaseCallbackHandler):
     def on_chat_model_start(self, serialized, messages, *, run_id, **kwargs):
         """忽略输入内容，只记录调用开始。"""
         if self.budget is not None:
-            # 仅在内存计长，含工具定义与消息；不保存输入或将其写入日志。
-            payload = [[m.model_dump() for m in batch] for batch in messages]
+            # 仅计模型可见消息；artifact、用量及调试元数据不进入模型输入。
+            payload = [convert_to_openai_messages(batch) for batch in messages]
             size = len(
                 json.dumps([payload, kwargs.get("invocation_params", {})], ensure_ascii=False, default=str).encode()
             )

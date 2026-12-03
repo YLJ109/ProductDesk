@@ -75,6 +75,7 @@ class Settings(BaseSettings):
 
     storage_root: Path = Path("backend/storage")  # 上传文件的根目录，Path 表示文件系统路径
     max_upload_bytes: int = Field(default=20971520, ge=1)  # 单个文件最大字节数，必须大于零
+    max_request_body_bytes: int = Field(default=21 * 1024 * 1024, ge=1)  # 含multipart边界与字段的接收上限
     max_pdf_pages: int = Field(default=50, ge=1)  # 单个 PDF 最大页数，解析前检查
 
     celery_broker_url: SecretStr  # 任务队列的 Redis 地址，可能包含密码
@@ -174,6 +175,12 @@ class Settings(BaseSettings):
         ]
     )  # 部署允许的连接主机；已有 env 连接主机也允许。
 
+    chat_user_concurrency: int = Field(default=2, ge=1, le=100)
+    chat_workspace_concurrency: int = Field(default=8, ge=1, le=1000)
+    chat_user_requests_per_minute: int = Field(default=30, ge=1)
+    chat_workspace_requests_per_minute: int = Field(default=120, ge=1)
+    chat_workspace_daily_turns: int = Field(default=1000, ge=1)
+
     model_usage_retention_days: int = Field(default=90, ge=1, le=3650)  # 用量维护窗口，天；不自动删除。
     platform_audit_retention_days: int = Field(default=365, ge=1, le=3650)  # 平台审计维护窗口，天。
 
@@ -264,6 +271,13 @@ class Settings(BaseSettings):
     @classmethod
     def normalize_optional_model_url(cls, value: object) -> object:
         return None if isinstance(value, str) and not value.strip() else value  # 空配置表示尚未接入
+
+    @model_validator(mode="after")
+    def validate_request_limits(self) -> Self:
+        """总接收上限为文件之外的表单边界与字段保留空间。"""
+        if self.max_request_body_bytes < self.max_upload_bytes + 65536:
+            raise ValueError("请求体上限必须至少比单文件上限多64KiB")
+        return self
 
     @model_validator(mode="after")
     def validate_chunking(self) -> Self:

@@ -1,4 +1,7 @@
 <script setup lang="ts">
+import TableSearch from '../components/common/TableSearch.vue'
+
+import { isUnauthorizedRecovery } from '../api/http'
 import { computed, onMounted, onBeforeUnmount, ref } from 'vue'
 import { onBeforeRouteLeave } from 'vue-router'
 import { isAxiosError } from 'axios'
@@ -6,8 +9,12 @@ import { listPlatformUsers, setPlatformUserStatus, type PlatformUser } from '../
 import { requestError } from '../utils/requestError'
 import PlatformNavigation from '../components/platform/PlatformNavigation.vue'
 import AppDialog from '../components/common/AppDialog.vue'
+import AppSelect from '../components/common/AppSelect.vue'
 import AppIcon from '../components/common/AppIcon.vue'
 import TablePagination from '../components/common/TablePagination.vue'
+
+const keyword = ref('')
+const status = ref('')
 
 const rows = ref<PlatformUser[]>([]),
   total = ref(0),
@@ -30,7 +37,7 @@ async function load(next = page.value) {
   loading.value = true
   error.value = ''
   try {
-    const result = await listPlatformUsers(next)
+    const result = await listPlatformUsers(next, keyword.value.trim(), status.value)
     if (disposed || current !== request) return
     rows.value = result.items
     total.value = result.total
@@ -81,13 +88,25 @@ onBeforeUnmount(() => {
   disposed = true
   request++
 })
-onBeforeRouteLeave(() => !saving.value)
+onBeforeRouteLeave(() => isUnauthorizedRecovery() || !saving.value)
 </script>
 
 <template>
   <section class="platform-users data-panel">
     <PlatformNavigation />
-    <header class="page-toolbar">
+    <header class="page-toolbar list-filters">
+      <TableSearch v-model="keyword" label="搜索账号邮箱或标识" :disabled="loading || saving" @search="load(1)" />
+      <AppSelect
+        v-model="status"
+        :options="[
+          { value: '', label: '全部状态' },
+          { value: 'active', label: '启用' },
+          { value: 'disabled', label: '停用' },
+        ]"
+        aria-label="账号状态"
+        :disabled="loading || saving"
+        @change="load(1)"
+      />
       <button :disabled="loading || saving" @click="load()"><AppIcon name="refresh" />刷新</button>
     </header>
     <p v-if="error" class="feedback error" role="alert">

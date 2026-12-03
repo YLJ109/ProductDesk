@@ -29,7 +29,7 @@ export async function archiveProduct(workspaceId: string, productId: string, ver
 export async function readProduct(workspaceId: string, productId: string): Promise<Product> {
   return (await http.get<Product>(`/workspaces/${workspaceId}/products/${productId}`)).data
 }
-export async function productSupportInfo(workspaceId: string, productId: string, page = 1) {
+export async function productSupportInfo(workspaceId: string, productId: string, page = 1, q = '') {
   return (
     await http.get<{
       bases: import('../types/knowledgeBase').KnowledgeBase[]
@@ -37,6 +37,6 @@ export async function productSupportInfo(workspaceId: string, productId: string,
       document_total: number
       tickets: import('./tickets').ManagedTicket[]
       ticket_total: number
-    }>(`/workspaces/${workspaceId}/products/${productId}/support-info`, { params: { page } })
+    }>(`/workspaces/${workspaceId}/products/${productId}/support-info`, { params: { page, q: q || undefined } })
   ).data
 }

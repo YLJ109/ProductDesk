@@ -200,12 +200,15 @@ def main():
             page.get_by_role("row").filter(has_text="第一张工单").get_by_role("button", name="查看详情").click()
             page.wait_for_timeout(100)
             assert len(pending) == 1
+            expect(
+                page.get_by_role("row").filter(has_text="第二张工单").get_by_role("button", name="查看详情")
+            ).to_be_disabled()
+            pending.pop().fulfill(json=ticket("t1", "第一张工单"))
+            expect(page.locator(".ticket-title h2")).to_have_text("第一张工单")
+            page.get_by_role("button", name="返回列表", exact=True).click()
             page.get_by_role("row").filter(has_text="第二张工单").get_by_role("button", name="查看详情").click()
             expect(page.locator(".ticket-title h2")).to_have_text("第二张工单")
-            pending.pop().fulfill(json=ticket("t1", "第一张工单"))
-            page.wait_for_timeout(150)
-            expect(page.locator(".ticket-title h2")).to_have_text("第二张工单")
-            print("通过：详情乱序响应不覆盖最后选择")
+            print("通过：详情加载期间锁定切换，完成后可打开另一张工单")
 
             state["fail_tickets"] = True
             page.goto(BASE + "/w/w1/tickets")

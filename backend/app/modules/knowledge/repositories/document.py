@@ -5,6 +5,7 @@ from langchain_core.documents import Document as TextDocument
 from sqlalchemy import delete, func, select, update  # 统计、查询、更新
 from sqlalchemy.orm import Session  # 数据库会话
 
+from app.common.query import text_filter
 from app.modules.knowledge.models.document import Document  # 文档表模型
 from app.modules.knowledge.models.document_parent_chunk import DocumentParentChunk
 from app.modules.knowledge.models.document_version import DocumentVersion  # 文档版本表模型
@@ -54,7 +55,7 @@ def create_document_version(session: Session, *, document_id: UUID, object_key: 
 
 
 def list_documents(
-    session: Session, *, workspace_id: UUID, knowledge_base_id: UUID, offset: int, limit: int
+    session: Session, *, workspace_id: UUID, knowledge_base_id: UUID, offset: int, limit: int, q: str = ""
 ) -> list[Document]:
     """分页查询指定知识库中未删除的文档。"""
 
@@ -63,6 +64,7 @@ def list_documents(
         .where(
             Document.workspace_id == workspace_id,  # 限定当前空间
             Document.knowledge_base_id == knowledge_base_id,  # 限定知识库
+            text_filter(q, Document.filename, Document.display_name),
             Document.deleted_at.is_(None),  # 排除已逻辑删除的文档
         )
         .order_by(
@@ -76,7 +78,7 @@ def list_documents(
     return list(session.scalars(statement).all())
 
 
-def count_documents(session: Session, *, workspace_id: UUID, knowledge_base_id: UUID) -> int:
+def count_documents(session: Session, *, workspace_id: UUID, knowledge_base_id: UUID, q: str = "") -> int:
     """统计指定知识库中未删除的文档总数。"""
 
     statement = (
@@ -85,6 +87,7 @@ def count_documents(session: Session, *, workspace_id: UUID, knowledge_base_id: 
         .where(
             Document.workspace_id == workspace_id,
             Document.knowledge_base_id == knowledge_base_id,
+            text_filter(q, Document.filename, Document.display_name),
             Document.deleted_at.is_(None),
         )
     )

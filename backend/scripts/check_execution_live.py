@@ -11,7 +11,7 @@ from langchain_core.tools import tool
 
 from app.modules.agent import service as agent_service
 from app.modules.conversations.execution import ExecutionRecorder
-from scripts.check_agent_stream import AgentStreamTests
+from tests.unit.legacy.check_agent_stream import AgentStreamTests
 
 
 class RecorderTests(unittest.TestCase):
@@ -81,7 +81,7 @@ def check_database():
     from app.modules.knowledge.models.knowledge_base import KnowledgeBase
     from app.modules.workspaces.models.membership import Membership
     from app.modules.workspaces.models.workspace import Workspace
-    from scripts.check_agent_stream import RoutedTestModel
+    from tests.unit.legacy.check_agent_stream import RoutedTestModel
 
     uid, wid, kid, cid, request_id = (uuid4() for _ in range(5))
     scope = dict(user_id=uid, workspace_id=wid, knowledge_base_id=kid, conversation_id=cid)

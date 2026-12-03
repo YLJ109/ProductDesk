@@ -99,6 +99,8 @@ async def stream_turn(
     parts = []
     sources = []
     draft_id = None
+    pending_events = []  # 含业务内容的事件待最终授权/版本检查；执行进度仍实时发送。
+    validated = False
     model_token = None
     final_status = "stopped"
     error_message = None
@@ -133,7 +135,7 @@ async def stream_turn(
             with recorder.step("retrieval"):
                 sources = await run_in_threadpool(load_sources, retrieval_query)
             yield sse_event("execution", recorder.snapshot().model_dump(mode="json"))
-            yield sse_event("sources", [source.model_dump(mode="json") for source in sources])
+            pending_events.append(("sources", [source.model_dump(mode="json") for source in sources]))
 
             context = retrieval_service.format_sources(sources)
 
@@ -141,9 +143,7 @@ async def stream_turn(
                 async with aclosing(stream_answer(data.content, context, history=history, callbacks=[usage])) as chunks:
                     async for text in chunks:
                         parts.append(text)
-                        if first_text_ms is None and text:
-                            first_text_ms = round((perf_counter() - started_at) * 1000)
-                        yield sse_event("delta", {"text": text})
+                        pending_events.append(("delta", {"text": text}))
 
         elif turn.mode == "agent":
             async with aclosing(
@@ -159,8 +159,6 @@ async def stream_turn(
                 async for name, payload in chunks:
                     if name == "delta":
                         parts.append(payload["text"])
-                        if first_text_ms is None and payload["text"]:
-                            first_text_ms = round((perf_counter() - started_at) * 1000)
 
                     elif name == "draft":
                         draft_id = UUID(payload["id"])
@@ -172,7 +170,7 @@ async def stream_turn(
                     if len(trace.steps) != last_step_count:
                         last_step_count = len(trace.steps)
                         yield sse_event("execution", trace.model_dump(mode="json"))
-                    yield sse_event(name, payload)
+                    pending_events.append((name, payload))
 
         else:
             raise ConversationConflictError("不支持的对话模式")
@@ -187,6 +185,12 @@ async def stream_turn(
             draft_id = None
             raise
 
+        validated = True
+        # 只在完整生成及复核成功后发送；失败或停止时不泄露缓冲内容。
+        for name, payload in pending_events:
+            if name == "delta" and payload["text"] and first_text_ms is None:
+                first_text_ms = round((perf_counter() - started_at) * 1000)
+            yield sse_event(name, payload)
         final_status = "completed"
 
     except (AgentLimitError, AgentUnavailableError, ModelBudgetExceeded) as exc:
@@ -202,6 +206,10 @@ async def stream_turn(
         logger.exception("conversation stream failed conversation_id=%s", conversation_id)
 
     finally:
+        if not validated:
+            parts.clear()
+            sources.clear()
+            draft_id = None
         if turn is not None and turn.created:
             try:
                 with CancelScope(shield=True):

@@ -35,7 +35,7 @@ async def child(operation):
 
 async def check_restart():
     """准备、恢复和重试均启动新进程，使用已有完整业务验收夹具。"""
-    from scripts.check_message_approval import check_live
+    from tests.unit.legacy.check_message_approval import check_live
 
     processes = []
 

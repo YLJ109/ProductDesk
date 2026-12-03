@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { isUnauthorizedRecovery } from '../api/http'
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { onBeforeRouteLeave } from 'vue-router'
 import { isAxiosError } from 'axios'
@@ -121,7 +122,7 @@ async function test(provider: ModelProvider, value: ModelConnectionWrite) {
   }
 }
 onMounted(load)
-onBeforeRouteLeave(() => !saving.value && !testing.value)
+onBeforeRouteLeave(() => isUnauthorizedRecovery() || (!saving.value && !testing.value))
 onBeforeUnmount(() => {
   disposed = true
   if (cloud.value) cloud.value.api_key = ''

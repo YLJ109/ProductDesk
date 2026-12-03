@@ -3,14 +3,15 @@
 from datetime import UTC, datetime
 from uuid import UUID
 
-from sqlalchemy import func, select
+from sqlalchemy import func, select, tuple_
 from sqlalchemy.orm import Session
 
+from app.common.query import text_filter
 from app.modules.auth.models.user import User
 from app.modules.tickets.exceptions import TicketDraftConflictError, TicketDraftNotFoundError
 from app.modules.tickets.models.ticket import Ticket
 from app.modules.tickets.models.ticket_activity import TicketActivity
-from app.modules.tickets.schemas import TicketActivityRead, TicketDetail, TicketUpdate
+from app.modules.tickets.schemas import TicketActivityPage, TicketActivityRead, TicketDetail, TicketUpdate
 from app.modules.workspaces.exceptions import WorkspacePermissionError
 from app.modules.workspaces.models.membership import Membership
 from app.modules.workspaces.services.workspace import lock_active_workspace, require_workspace_member
@@ -33,16 +34,83 @@ def list_tickets(
     page: int = 1,
     page_size: int = 20,
     status: str | None = None,
+    q: str = "",
 ):
     """按权限、状态分页，统计和列表使用相同过滤。"""
     query, _ = _query(session, workspace_id=workspace_id, user_id=user_id)
+    query = query.where(text_filter(q, Ticket.subject, Ticket.description))
     if status:
         query = query.where(Ticket.status == status)
     total = session.scalar(select(func.count()).select_from(query.subquery()))
     rows = session.scalars(
         query.order_by(Ticket.created_at.desc(), Ticket.id.desc()).offset((page - 1) * page_size).limit(page_size)
     ).all()
-    return {"items": [TicketDetail.model_validate(row) for row in rows], "total": total}
+    labels = identity_labels(session, workspace_id, [row.assigned_to for row in rows])
+    items = [TicketDetail.model_validate(row) for row in rows]
+    for item in items:
+        item.assignee_label = labels.get(item.assigned_to, "未分配")
+    return {"items": items, "total": total}
+
+
+def identity_labels(session: Session, workspace_id: UUID, ids: list[UUID | None]) -> dict:
+    """仅解析已授权工单涉及的人员；退出、停用或缺失时不暴露邮箱。"""
+    wanted = {value for value in ids if value is not None}
+    if not wanted:
+        return {}
+    rows = session.execute(
+        select(User.id, User.email, User.status, Membership.status)
+        .outerjoin(Membership, (Membership.user_id == User.id) & (Membership.workspace_id == workspace_id))
+        .where(User.id.in_(wanted))
+    ).all()
+    labels = {value: "人员不可用" for value in wanted}
+    for uid, email, status, membership in rows:
+        labels[uid] = (
+            email
+            if status == "active" and membership == "active"
+            else ("已停用人员" if status != "active" else "已退出空间人员")
+        )
+    return labels
+
+
+def _activity_page(
+    session: Session, *, ticket_id: UUID, workspace_id: UUID, cursor: str | None = None, limit: int = 20
+) -> TicketActivityPage:
+    """按时间和编号倒序读取有界窗口；新于游标的记录需刷新，不承诺事务快照。"""
+    query = select(TicketActivity).where(TicketActivity.ticket_id == ticket_id)
+    if cursor:
+        try:
+            timestamp, identifier = cursor.rsplit("|", 1)
+            created_at = datetime.fromisoformat(timestamp)
+            if created_at.tzinfo is None:
+                raise ValueError("timezone required")
+            identifier = UUID(identifier)
+        except (ValueError, TypeError) as error:
+            raise TicketDraftConflictError("活动游标无效，请刷新详情") from error
+        query = query.where(tuple_(TicketActivity.created_at, TicketActivity.id) < (created_at, identifier))
+    rows = session.scalars(
+        query.order_by(TicketActivity.created_at.desc(), TicketActivity.id.desc()).limit(limit + 1)
+    ).all()
+    visible = rows[:limit]
+    labels = identity_labels(session, workspace_id, [row.actor_id for row in visible])
+    items = [TicketActivityRead.model_validate(row) for row in visible]
+    for item in items:
+        item.actor_label = labels.get(item.actor_id, "人员不可用")
+    next_cursor = None
+    if len(rows) > limit:
+        last = visible[-1]
+        timestamp = last.created_at if last.created_at.tzinfo else last.created_at.replace(tzinfo=UTC)
+        next_cursor = f"{timestamp.isoformat()}|{last.id}"
+    return TicketActivityPage(items=items, next_cursor=next_cursor)
+
+
+def list_activities(
+    session: Session, *, ticket_id: UUID, workspace_id: UUID, user_id: UUID, cursor: str | None = None, limit: int = 20
+) -> TicketActivityPage:
+    """每次加载都重新校验空间及工单权限。"""
+    query, _ = _query(session, workspace_id=workspace_id, user_id=user_id)
+    if session.scalar(query.where(Ticket.id == ticket_id)) is None:
+        raise TicketDraftNotFoundError("售后单不存在或不可访问")
+    return _activity_page(session, ticket_id=ticket_id, workspace_id=workspace_id, cursor=cursor, limit=limit)
 
 
 def read_ticket(session: Session, *, ticket_id: UUID, workspace_id: UUID, user_id: UUID) -> TicketDetail:
@@ -52,12 +120,12 @@ def read_ticket(session: Session, *, ticket_id: UUID, workspace_id: UUID, user_i
     if record is None:
         raise TicketDraftNotFoundError("售后单不存在或不可访问")
     result = TicketDetail.model_validate(record)
-    activities = session.scalars(
-        select(TicketActivity)
-        .where(TicketActivity.ticket_id == ticket_id)
-        .order_by(TicketActivity.created_at, TicketActivity.id)
-    ).all()
-    result.activities = [TicketActivityRead.model_validate(row) for row in activities]
+    result.assignee_label = identity_labels(session, workspace_id, [record.assigned_to]).get(
+        record.assigned_to, "未分配"
+    )
+    page = _activity_page(session, ticket_id=ticket_id, workspace_id=workspace_id)
+    result.activities = page.items
+    result.activities_next_cursor = page.next_cursor
     return result
 
 
@@ -76,7 +144,19 @@ def update_ticket(
             raise WorkspacePermissionError("仅管理员或当前负责人可以处理工单")
         if record.version != data.version:
             raise TicketDraftConflictError("工单已被修改，请刷新后重试")
+        metadata_changed = False
+        for field in ("customer_reference", "priority", "due_at"):
+            if field in data.model_fields_set:
+                value = getattr(data, field)
+                if field == "priority" and value is None:
+                    raise TicketDraftConflictError("优先级不能为空")
+                previous = getattr(record, field, "normal" if field == "priority" else None)
+                if previous != value:
+                    metadata_changed = True
+                    setattr(record, field, value)
         previous_subject = record.subject
+        previous_status = record.status
+        previous_assignee = record.assigned_to
         if data.subject is not None:
             record.subject = data.subject
         if "assigned_to" in data.model_fields_set:
@@ -104,10 +184,10 @@ def update_ticket(
                 raise TicketDraftConflictError("变更状态时须填写处理说明")
             record.status = data.status
         if (
-            data.status is None
-            and "assigned_to" not in data.model_fields_set
+            (record.subject, record.status, record.assigned_to)
+            == (previous_subject, previous_status, previous_assignee)
             and not data.note
-            and data.subject is None
+            and not metadata_changed
         ):
             raise TicketDraftConflictError("没有可提交的修改")
         if data.note:
@@ -116,7 +196,8 @@ def update_ticket(
         record.version += 1
         record.updated_at = now
         assignment = f"标题：{previous_subject} → {record.subject}。" if previous_subject != record.subject else ""
-        assignment += f"负责人：{record.assigned_to or '未分配'}。" if "assigned_to" in data.model_fields_set else ""
+        assignment += "更新客户编号、优先级或到期时间。" if metadata_changed else ""
+        assignment += f"负责人：{record.assigned_to or '未分配'}。" if previous_assignee != record.assigned_to else ""
         session.add(
             TicketActivity(
                 ticket_id=record.id,
@@ -126,7 +207,7 @@ def update_ticket(
             )
         )
         session.flush()
-        result = TicketDetail.model_validate(record)
+        result = read_ticket(session, ticket_id=ticket_id, workspace_id=workspace_id, user_id=user_id)
     return result
 
 

@@ -4,13 +4,13 @@ import runpy
 import unittest
 
 TEST_MODULES = (
-    "tests.check_document_list_service",
-    "tests.check_document_preview_service",
-    "tests.check_document_versions_service",
-    "tests.check_parse_runner",
-    "tests.check_text_parser",
-    "tests.check_read_parsed_content",
-    "scripts.check_index_runner",
+    "tests.unit.legacy.check_document_list_service",
+    "tests.unit.legacy.check_document_preview_service",
+    "tests.unit.legacy.check_document_versions_service",
+    "tests.unit.legacy.check_parse_runner",
+    "tests.unit.legacy.check_text_parser",
+    "tests.unit.legacy.check_read_parsed_content",
+    "tests.unit.legacy.check_index_runner",
 )
 CHECK_MODULES = (
     "scripts.check_parent_child_chunks",

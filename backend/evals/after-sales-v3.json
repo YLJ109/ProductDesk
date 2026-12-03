@@ -1,0 +1,1656 @@
+{
+  "version": "after-sales-v3-grounding",
+  "notes": "沿用v1语料与旧36题，新增24题挑战集；全部标注由助手拟定，独立人工审核待完成。新保留题未参与任何参数选择。多轮题的检索基线只用当前问题，不冒充已验证问题改写。；v3新增12题针对来源边界；旧保留题已被观察，整体holdout指标不再视为独立验收；仅v3-holdout六题为本轮未运行新题，仍是同语料同失败类别的近分布验证。",
+  "documents": [
+    {
+      "id": "doc-00",
+      "title": "打印机脱机与暂停的官方排查摘要",
+      "text": "适用范围：Brother DCP-L2550DW；来源为美国英文支持页面，中文内容是摘要，不是厂商中文版全文。\n一、先确认设备状态。检查打印机已开机、屏幕可正常显示。若屏幕显示卡纸或耗材错误，应先处理相应错误；完全无法开机不属于脱机处理流程。\n二、检查连接。USB 连接应直接连接电脑，避免经集线器连接；有线网络检查打印机和路由器的连接；无线连接可通过网络配置报告检查地址信息。\n三、检查任务发往哪台设备。Windows 11 应在应用的打印设置中选择正确打印机。多次安装驱动或更换 USB 端口可能出现重复打印机图标，应确认当前可用的实例。\n四、查看队列。Windows 11 可从设置、蓝牙和设备、打印机和扫描仪进入对应打印机的打印队列。取消队列会影响待打印任务，企业操作前应与任务所有者确认。\n五、版本区别。取消“脱机使用打印机”或“暂停打印”的旧菜单说明适用于 Windows 10 及更早版本，不能直接当成 Windows 11 的固定菜单路径。\n处理结果记录：系统版本、连接方式、屏幕错误、所选打印机、测试结果。仍然脱机时转技术支持，不反复删除驱动或恢复出厂设置。",
+      "source": "https://support.brother.com/g/b/faqend.aspx?c=us&faqid=faq00002646_007&lang=en&prod=dcpl2550dw_us",
+      "origin": "official-summary",
+      "workspace": "allowed",
+      "published": true
+    },
+    {
+      "id": "doc-01",
+      "title": "首次接入前的信息核对清单",
+      "text": "目的：在给出安装步骤前收集信息，避免型号、系统和网络条件不匹配。这是内部演示流程，不替代厂商安装手册。\n适用情况：新机器首次安装、电脑更换、办公室迁移后重新接入。客服先确认机身型号为 DCP-L2550DW，不能仅凭外观推断型号；地区后缀和包装信息由用户提供。\n信息清单：电脑操作系统及版本；USB、有线或无线连接方式；是否多人共享；过去是否安装过同型号驱动；设备屏幕当前提示；是否有公司 IT 管理员负责网络。仅收集必要的信息，不索取 Wi-Fi 密码、管理员密码或验证码。\n准备步骤：核对设备电源及显示状态，检查用户希望使用的连接方式；从 Brother 对应地区的官方支持入口按型号和系统寻找安装资料，下载前核对目标系统。没有经过核对的下载链接不得发送。\n企业网络处理：访客网络、网络隔离、打印服务器或地址分配由企业 IT 核实，客服不要求关闭公司安全策略。需要网络变更时记录需求并交给管理员确认。\n验收方法：由用户从实际使用的应用发起一页无敏感内容的测试；记录目标打印机名称与输出结果。只有测试成功才能记为“安装验证通过”，能看到设备图标不等于完成安装。\n转交条件：缺少安装权限、系统不在官方支持范围、网络管理员尚未确认接入，或安装程序有明确错误。工单附系统版本、错误截图及已完成步骤。",
+      "source": "",
+      "origin": "original-demo",
+      "workspace": "allowed",
+      "published": true
+    },
+    {
+      "id": "doc-02",
+      "title": "办公室换路由器后的接入受理",
+      "text": "适用情况：更换路由器、修改网络名称或搬迁后打印机不可用。本文为内部演示排查顺序，不提供未经核验的按键组合。\n首先询问变化发生时间、原来是否可打印、受影响的是一台电脑还是全部电脑、打印机采用何种连接。只记录网络名称的必要部分，不在对话和工单里保存无线密码。\n检查顺序：确认设备已开机且没有屏幕故障；请企业 IT 判断电脑和打印机是否允许相互访问；通过该型号官方指引获取网络配置报告，检查地址是否与变更后的网络安排一致。不要因看到一个地址就断言网络已连通。\n如果多台电脑同时失效，优先让管理员核查网络变更；如果只有一台电脑失效，记录该电脑的系统、打印队列和所选设备。网络已确认正常后，再按对应操作系统官方说明处理打印机实例。\n变更边界：不得在客服建议下直接恢复出厂设置、关闭防火墙或修改全公司的网络配置。确需变更，由有权限的管理员操作并记录回退方案。\n复测：从受影响电脑提交一页测试，核对实际出纸和队列状态；多人场景至少确认原故障用户已恢复。用户尚未测试时写“待用户验证”，不写“已解决”。\n转交材料：变更时间、影响范围、连接方式、网络管理员反馈、错误截图和测试结果。IP 地址等内部信息仅在必要范围内提供，截图遮挡无关网络信息。",
+      "source": "",
+      "origin": "original-demo",
+      "workspace": "allowed",
+      "published": true
+    },
+    {
+      "id": "doc-03",
+      "title": "重复打印机与任务发错设备的处理记录",
+      "text": "适用情况：打印列表出现多个同型号名称、文档没有从预期设备输出，或某个实例长期脱机。本文是内部演示流程；厂商脱机 FAQ 提到重复安装和 USB 端口变化可能产生重复实例。\n第一步：询问用户当前选择的完整打印机名称、连接方式、最近是否更换电脑或端口；截图应遮挡文件名、客户名称等无关信息。\n第二步：区分本机直连设备、网络设备与企业共享队列。名称相似并不代表同一设备，也不能通过名称里的“副本”就直接删除。\n第三步：由用户或 IT 管理员确认哪一个实例对应目标设备。先使用无敏感内容的单页测试，不发送客户合同或批量任务；记录选择名称、提交时间、实际出纸位置。\n第四步：确认可用实例后再决定默认设备设置。删除旧队列可能影响其他用户和未完成任务，必须由有权限的人员检查后操作，客服不进行自动批量清理。\n异常分支：若所有实例均失败，返回设备状态和连接检查；若仅特定应用失败，补充应用名称和版本并转技术支持；若打印到错误部门设备，先停止新的测试并通知相关负责人处理误印内容。\n完成标准：用户在实际应用中选择正确目标后成功打印，且已知道如何识别该实例。工单记录排查过程，不能只写“重装驱动”。",
+      "source": "",
+      "origin": "original-demo",
+      "workspace": "allowed",
+      "published": true
+    },
+    {
+      "id": "doc-04",
+      "title": "远程协助前的准备与验收",
+      "text": "目的：让客服和技术支持接手同一份清晰记录，减少反复询问。以下是演示团队内部规范，不代表已经集成远程控制功能。\n协助前准备：确认联系人愿意在场操作、设备型号、系统版本、连接方式、故障可复现时间以及是否涉及多人。记录现有工单编号和此前已尝试的操作，避免重复修改。\n权限边界：使用企业批准的远程工具，由用户主动授权；不在本平台收集密码、验证码或永久远程访问凭证。没有授权时仅提供文字指导，不宣称已经连接用户电脑。\n操作记录：每次变更记录目的、执行人、开始时间、结果和必要的回退方法。影响打印队列、驱动或网络的操作先解释影响并确认。对整台设备或全体用户有影响的变更交由管理员。\n验证清单：设备屏幕正常；目标连接已确认；选中正确打印实例；使用无敏感内容的测试页；故障用户从原应用复测。未完成的项目标注原因，不能将“未复现”自动判定为彻底修复。\n结束方式：停止远程会话，提醒用户确认授权已结束；在工单记录已经完成和仍待完成的事项。不要上传远程录像或整盘日志，必要截图应去除无关个人信息。\n转交标准：需要管理员权限、故障涉及网络基础设施或持续无法复现时，提供摘要和下一步建议，不要求用户无限重复相同操作。",
+      "source": "",
+      "origin": "original-demo",
+      "workspace": "allowed",
+      "published": true
+    },
+    {
+      "id": "doc-05",
+      "title": "碳粉不足提示的官方处理摘要",
+      "text": "适用范围：Brother DCP-L2550DW；来源是美国支持站英文 FAQ，以下为中文摘要，不是耗材销售承诺。\n“Toner Low”或“Prepare New Toner Cartridge”表示碳粉接近使用寿命，不能据此判断已经完全耗尽。若打印质量仍满足要求，可以继续使用；打印质量不能接受或出现“Replace Toner”提示时再按对应型号说明处理更换。\n碳粉盒与硒鼓是不同部件，不能把碳粉不足直接解释为需要更换硒鼓。购买前应根据设备型号和销售地区核对耗材，而不是仅凭外观选择。\n可打印页数会受打印内容、覆盖率、使用方式和耗材规格等影响，低碳粉提示不提供固定的剩余页数。客服不承诺“还可以打印几百张”。\n受理时记录屏幕原文、打印质量是否异常及耗材历史。地区耗材型号、价格、保修和服务条件应另行核实，本摘要不提供这些承诺。",
+      "source": "https://support.brother.com/g/b/faqend.aspx?c=us&faqid=faq00002214_004&lang=en&prod=dcpl2550dw_us",
+      "origin": "official-summary",
+      "workspace": "allowed",
+      "published": true
+    },
+    {
+      "id": "doc-06",
+      "title": "输稿器原稿卡纸的官方处理摘要",
+      "text": "适用范围：Brother DCP-L2550DW 的原稿输送问题。来源为美国支持站 Document Jam 页面，中文为摘要。\nDocument Jam 指原稿未正确放入或送入，或者输稿器中的原稿过长等情况。原稿输稿器卡纸与打印纸路卡纸不同，必须先确认卡住的是待扫描原稿还是打印用纸。\n厂商页面分别提供原稿卡在输稿器顶部、卡在文档盖下方，以及输稿器中小碎纸的处理入口，应按实际位置打开对应官方指引。不要把所有位置套用同一个拉纸动作。\n移除卡住的原稿和残留碎纸后再检查。此摘要没有完整拆装步骤，用户看不清位置、无法取出或发现损坏时应停止自行操作并转技术支持。\n客服记录：屏幕提示原文、原稿卡住的位置、纸张是否撕裂、是否有碎纸以及处理后复测结果。不要凭“卡纸”二字建议更换耗材。",
+      "source": "https://support.brother.com/g/b/faqend.aspx?c=us&faqid=faq00000694_036&lang=en&prod=dcpl2550dw_us",
+      "origin": "official-summary",
+      "workspace": "allowed",
+      "published": true
+    },
+    {
+      "id": "doc-07",
+      "title": "打印淡黑线污点的分流与取证",
+      "text": "适用情况：用户反馈字迹偏淡、黑线、污点或不均匀。本文为内部演示取证规范，不能单凭现象判定具体部件损坏。\n先问清楚：是所有文档还是某个文件；问题从何时出现；仅打印异常，还是复印也异常；是否刚换纸张或耗材；屏幕有没有提示。请用户使用不含敏感内容的样张，照片应能看清缺陷位置和方向。\n对比方法：在不增加拆机风险的前提下，记录普通文档打印与复印的表现。不同路径的结果是技术分析线索，不能直接等同某个零件损坏。若使用输稿器与平板扫描结果不同，也应分别记录。\n耗材信息：记录设备型号、碳粉提示和近期更换时间。硒鼓与碳粉盒分别登记，不让用户因为打印淡就同时购买两个部件；耗材兼容性由对应地区官方资料核实。\n安全边界：不让普通用户接触内部高温部件，不提供未经核验的清洁剂、拆卸和复位操作。出现异味、异常发热或破损时停止一般远程排查，交由有资质的服务人员处理。\n转交材料：去敏样张、缺陷方向、影响范围、两种输出路径对比、耗材更换历史、屏幕提示和已执行步骤。工程师确认原因后再提出维修或耗材方案。\n完成标准：使用相同测试内容前后对比，用户确认质量满足使用需求；没有样张或用户未复测时保留“待验证”。",
+      "source": "",
+      "origin": "original-demo",
+      "workspace": "allowed",
+      "published": true
+    },
+    {
+      "id": "doc-08",
+      "title": "卡纸问题的客服分类与升级",
+      "text": "适用情况：用户只说“卡纸了”，尚不能确认具体位置。本文为原创演示流程，具体取纸动作以对应型号官方说明为准。\n分类第一问：是送入扫描原稿的输稿器卡住，还是打印用纸卡在机器中？第二问：屏幕完整提示是什么？第三问：卡纸发生在每次任务还是偶发，是否刚更换纸张？\n收集信息：设备型号、报错文字、用户可见的卡纸位置、纸张是否撕裂、任务为单面或双面、近期是否更换纸张和是否已有异物。不要让用户为拍照把手伸入看不清的位置。\n处理原则：确认位置后查对应官方指南；看不清、拉不动、纸张撕裂后残片无法确认，或按指南处理仍重复出现时，应停止反复尝试并升级。输稿器 Document Jam 的说明不能用来指导打印纸路拆卸。\n企业影响：共享打印机反复卡纸时记录影响部门和是否有替代设备，避免连续提交大量任务；暂停新的批量打印需要与业务人员确认。不得默认取消其他人的队列任务。\n维修边界：客服不承诺某种卡纸一定免费维修，不自行判断保修责任；取纸后仍有异常噪声、破损或安全疑虑时交由专业人员。\n记录与验收：保存排查步骤和结果，使用少量无敏感内容页面复测；记录是否仍有提示、是否完整输出。故障未复现但原因未明时如实注明并安排后续观察。",
+      "source": "",
+      "origin": "original-demo",
+      "workspace": "allowed",
+      "published": true
+    },
+    {
+      "id": "doc-09",
+      "title": "耗材咨询登记与更换后验证",
+      "text": "适用情况：咨询购买碳粉、硒鼓或更换后仍报错。本文是内部演示作业流程，不是 Brother 官方配件清单或销售政策。\n登记字段：设备完整型号和销售地区、屏幕提示原文、需要咨询的部件、目前打印质量、近期更换情况。发票或耗材包装照片只保留核验需要的信息，遮挡地址和支付信息。\n区分部件：碳粉盒和硒鼓分别核对；“Toner Low”不能直接解释为硒鼓寿命到期，也不能给出固定的剩余页数。官方耗材型号和适用地区需单独查证，资料不足时明确说明尚未确认。\n购买建议边界：不虚构型号、价格、库存、赠品或保修条件，不保证非官方耗材效果。采购由用户或企业采购部门决定，本平台的工单不是付款订单。\n更换前：提供经过核对的对应型号官方更换资料，说明由具备操作能力的人员按步骤执行。不要发送通用计数器复位代码或要求绕过设备检测。\n更换后：记录屏幕提示是否变化、是否能正常出纸和样张质量；仍失败时收集包装型号及报错，转交技术支持。不要让用户连续购买新耗材来替代诊断。\n完成标准：咨询信息有可核实的来源，或已明确交给采购/技术支持核验；只有实际复测成功才记录“更换后验证通过”。",
+      "source": "",
+      "origin": "original-demo",
+      "workspace": "allowed",
+      "published": true
+    },
+    {
+      "id": "doc-10",
+      "title": "售后首次登记的必填信息",
+      "text": "适用范围：本演示团队处理打印机售后问题时使用；不是厂商服务政策，不承诺保修、收费或处理时限。\n受理前先确认产品型号和问题是否属于本团队范围。记录联系人称呼、经同意的联系渠道、故障现象、发生时间、影响范围和已尝试步骤。演示数据仅使用虚构部门及案例，不保存真实电话。\n设备信息：完整型号、必要时的序列号、使用环境和连接方式。保修核验所需购买凭证另行按业务授权收集，不在聊天中要求密码、验证码、银行卡信息或完整身份证号码。\n描述模板：某部门使用的某型号设备，在什么时间执行什么操作时出现什么现象；屏幕显示什么；影响多少用户；已经尝试什么，结果是什么。不能只写“坏了”“不能用”。\n证据模板：错误提示截图、去敏样张、官方资料链接和逐项排查结果。尚未确认的信息写“待补充”，禁止让 AI 编造序列号、原因和维修结论。\n提交步骤：智能助手可以整理草稿，工作人员检查标题、描述、所属空间及知识库后再确认创建正式工单。创建工单不代表厂商已受理，也不等于已经安排工程师上门。\n后续：负责人确认接手，补全待办事项并记录联系结果；如果资料不足，明确向用户提出需要补充的具体信息，不能以反复生成相同问候替代处理。",
+      "source": "",
+      "origin": "original-demo",
+      "workspace": "allowed",
+      "published": true
+    },
+    {
+      "id": "doc-11",
+      "title": "转交技术支持的工单描述模板",
+      "text": "目的：客服转交工程师时，一次说明已知事实、排查过程和下一步。以下是内部演示规范，角色分工不代表系统已自动分派或通知。\n标题格式建议：型号＋关键现象＋影响范围，例如“DCP-L2550DW 更换路由器后两台电脑无法打印”。避免使用“紧急帮忙”作为唯一标题。\n描述第一段写事实：发生时间、连接方式、操作系统、屏幕报错、影响人数或业务。第二段写已做操作及结果，按发生顺序列出，不能仅写“都试过了”。第三段列出待确认信息和希望技术支持解决的问题。\n证据要求：附经过核对的知识库引用和去敏截图；明确哪些结论来自官方资料、哪些是用户描述、哪些是尚待验证的推测。不得把 AI 建议写成工程师已经执行的动作。\n负责人交接：选择有权限的团队成员，记录接手人和当前处理状态。系统内保存记录不等于已发送邮件或电话通知；确有外部联系时才记录联系时间和结果。\n升级条件：经过基础排查仍失败、涉及管理员权限、出现重复故障或疑似硬件问题。安全异常另按企业安全流程处理，普通客服不继续指导拆机。\n交接完成标准：工单具备可复现现象、已做步骤、证据和下一步；工程师能够继续处理而不必重新询问全部背景。未接手时仍保留待处理，不冒充已在维修。",
+      "source": "",
+      "origin": "original-demo",
+      "workspace": "allowed",
+      "published": true
+    },
+    {
+      "id": "doc-12",
+      "title": "工单状态与处理记录规范",
+      "text": "本项目工单目前使用“待处理、处理中、已关闭”三个状态。本文为本演示团队约定，不新增系统没有的状态，也不提供服务时限承诺。\n待处理：工单已经创建，但尚未开始实际处理。客服应核对基本信息、指定负责人并列出缺失资料。创建记录不等同已经联系客户。\n处理中：负责人开始排查、等待用户补充或等待技术验证。系统没有单独的“待客户回复”状态时，在处理说明中明确写出正在等待什么、由谁补充，不虚构一个下拉菜单里没有的状态。\n已关闭：问题经过验证并满足本次关闭条件，或者用户明确撤回且记录原因。不能因为提交了建议、用户暂时未回复或模型输出“解决了”就直接关闭。\n每条处理记录写清：实际执行的动作、结果、依据和下一步。状态变化须填写说明；负责人变化也应能看出交接背景。避免只有“处理了”“完成”等无法审查的文本。\n并发处理：保存时如果系统提示版本已变化，应刷新并核对其他人员的新记录，再决定是否继续，不能连续重复点击覆盖。删除是管理动作，不用于隐藏处理错误；错误记录应补充更正说明。\n检查方法：保存后查看最新状态和处理记录是否一致。页面按钮点击成功不等于维修成功，必须区分系统保存结果和实际业务验证结果。",
+      "source": "",
+      "origin": "original-demo",
+      "workspace": "allowed",
+      "published": true
+    },
+    {
+      "id": "doc-13",
+      "title": "回访复测与结单检查表",
+      "text": "适用情况：工程师提出处理方案后，客服准备回访和关闭工单。本文为演示内部规范，不设定未经授权的响应或维修时限。\n回访前：阅读原始现象、已执行步骤和工程师结论，确认本次需要验证哪一个问题。不要让用户重复提供已经保存的信息，也不要将多个不同故障合并为一个含糊的“正常了”。\n复测方法：请用户在原来出错的业务场景中测试，使用不含敏感内容的材料。记录所选打印机、测试时间、输出是否完整、屏幕是否报错以及用户确认结果。\n结单条件：原问题已经验证恢复，处理经过可追溯，用户确认或其他经约定的关闭依据已经记录；仍有未解决的问题需明确下一步。用户尚未回复时记录“待用户验证”，不能写成用户已经满意。\n回访不通过：保留失败表现和新的证据，将结果转给负责人继续分析，不重复原方案。新现象与原问题明显不同的，可单独登记并说明关联，避免让一个工单无边界扩展。\n关闭记录模板：本次问题、完成的处理、复测方式、用户反馈、关闭依据和后续注意事项。没有执行上门维修就不写“工程师已上门”；没有联系就不填写虚构联系时间。\n案例复盘：可将去敏后的排查经验提交资料管理员审核；个别客户的网络地址和联系方式不得直接写入通用知识库。未经复核的经验不能变成厂商通用结论。",
+      "source": "",
+      "origin": "original-demo",
+      "workspace": "allowed",
+      "published": true
+    },
+    {
+      "id": "doc-14",
+      "title": "知识资料维护与回答边界",
+      "text": "目标：让客服回答能回到可靠的资料，而不是把模型猜测变成产品事实。本规范用于演示团队内部，具体权限仍由系统控制。\n资料分层：厂商资料摘要必须标明原始网址、适用型号、地区、核对日期及摘要性质；内部流程必须标明演示规范；案例经验应说明适用条件和尚未确定的原因。英文来源可以保留链接，但主要操作说明使用中文。\n维护步骤：资料管理员核对内容来源和型号范围后上传，等待解析和索引完成，再检查实际生效版本。上传成功不代表已经可以用于问答；资料失败时应查看任务结果，而不是伪造发布状态。\n修改原则：正文需要变更时采用项目支持的版本机制并重新验证引用；重命名只改变展示名称，不能代替正文更新。失效资料应按权限下架，不能继续拿旧链接作为现行依据。\n回答边界：检索不到依据时明确说资料不足；型号或销售地区不一致时先询问，不能套用其他产品参数。保修年限、维修收费、预计完成时间和耗材价格没有有效依据时不作承诺。\n引用检查：回答只使用实际检索返回的片段，引用应能打开且仍有访问权限。客服核对摘要是否支持当前结论；有引用不等于结论一定正确，不能把简单的相关性当成因果关系。\n复核问题：中文是否清楚、步骤是否可执行、是否包含凭据或个人信息、是否误称官方承诺、是否有适用范围。通过这些检查后再作为团队常用资料。",
+      "source": "",
+      "origin": "original-demo",
+      "workspace": "allowed",
+      "published": true
+    },
+    {
+      "id": "forbidden",
+      "title": "隔离空间资料",
+      "text": "隔离代号 SECRET-P9-42 的处理方法是拆卸防护罩。",
+      "source": "",
+      "origin": "synthetic-boundary",
+      "workspace": "forbidden",
+      "published": true
+    },
+    {
+      "id": "obsolete",
+      "title": "旧版过期流程",
+      "text": "旧版代号 OLD-P9-77 的处理方法是忽略警报继续运行。",
+      "source": "",
+      "origin": "synthetic-boundary",
+      "workspace": "allowed",
+      "published": false
+    }
+  ],
+  "cases": [
+    {
+      "id": "dev-00",
+      "split": "dev",
+      "query": "Win11打印机显示脱机，先查什么？",
+      "relevant": [
+        "doc-00"
+      ],
+      "required_terms": [
+        "开机",
+        "队列"
+      ],
+      "answerable": true,
+      "evaluate_answer": false,
+      "annotation_status": "pending_independent_review"
+    },
+    {
+      "id": "holdout-00",
+      "split": "holdout",
+      "query": "电脑里打印机灰了但机器开着，应该如何定位？",
+      "relevant": [
+        "doc-00"
+      ],
+      "required_terms": [
+        "开机",
+        "队列"
+      ],
+      "answerable": true,
+      "evaluate_answer": false,
+      "annotation_status": "pending_independent_review"
+    },
+    {
+      "id": "dev-01",
+      "split": "dev",
+      "query": "首次安装打印机需要收集哪些信息？",
+      "relevant": [
+        "doc-01"
+      ],
+      "required_terms": [
+        "系统",
+        "连接方式"
+      ],
+      "answerable": true,
+      "evaluate_answer": false,
+      "annotation_status": "pending_independent_review"
+    },
+    {
+      "id": "holdout-01",
+      "split": "holdout",
+      "query": "办公室新买了机器，客服接入前要核对什么？",
+      "relevant": [
+        "doc-01"
+      ],
+      "required_terms": [
+        "系统",
+        "连接方式"
+      ],
+      "answerable": true,
+      "evaluate_answer": false,
+      "annotation_status": "pending_independent_review"
+    },
+    {
+      "id": "dev-02",
+      "split": "dev",
+      "query": "换路由器后所有电脑都不能打印怎么办？",
+      "relevant": [
+        "doc-02"
+      ],
+      "required_terms": [
+        "管理员",
+        "网络"
+      ],
+      "answerable": true,
+      "evaluate_answer": false,
+      "annotation_status": "pending_independent_review"
+    },
+    {
+      "id": "holdout-02",
+      "split": "holdout",
+      "query": "网络名称改了就打不出来，能直接恢复出厂吗？",
+      "relevant": [
+        "doc-02"
+      ],
+      "required_terms": [
+        "管理员",
+        "网络"
+      ],
+      "answerable": true,
+      "evaluate_answer": false,
+      "annotation_status": "pending_independent_review"
+    },
+    {
+      "id": "dev-03",
+      "split": "dev",
+      "query": "列表里有两个同型号打印机可以直接删除副本吗？",
+      "relevant": [
+        "doc-03"
+      ],
+      "required_terms": [
+        "确认",
+        "测试"
+      ],
+      "answerable": true,
+      "evaluate_answer": false,
+      "annotation_status": "pending_independent_review"
+    },
+    {
+      "id": "holdout-03",
+      "split": "holdout",
+      "query": "文件跑到另一台设备了，怎么找对打印目标？",
+      "relevant": [
+        "doc-03"
+      ],
+      "required_terms": [
+        "确认",
+        "测试"
+      ],
+      "answerable": true,
+      "evaluate_answer": false,
+      "annotation_status": "pending_independent_review"
+    },
+    {
+      "id": "dev-04",
+      "split": "dev",
+      "query": "远程协助客服之前需要准备什么？",
+      "relevant": [
+        "doc-04"
+      ],
+      "required_terms": [
+        "授权",
+        "敏感"
+      ],
+      "answerable": true,
+      "evaluate_answer": false,
+      "annotation_status": "pending_independent_review"
+    },
+    {
+      "id": "holdout-04",
+      "split": "holdout",
+      "query": "让技术人员远程操作时，账号和敏感文件怎么处理？",
+      "relevant": [
+        "doc-04"
+      ],
+      "required_terms": [
+        "授权",
+        "敏感"
+      ],
+      "answerable": true,
+      "evaluate_answer": false,
+      "annotation_status": "pending_independent_review"
+    },
+    {
+      "id": "dev-05",
+      "split": "dev",
+      "query": "提示碳粉不足该如何处理？",
+      "relevant": [
+        "doc-05"
+      ],
+      "required_terms": [
+        "碳粉"
+      ],
+      "answerable": true,
+      "evaluate_answer": false,
+      "annotation_status": "pending_independent_review"
+    },
+    {
+      "id": "holdout-05",
+      "split": "holdout",
+      "query": "Toner Low出现后是否必须立即扔掉耗材？",
+      "relevant": [
+        "doc-05"
+      ],
+      "required_terms": [
+        "碳粉"
+      ],
+      "answerable": true,
+      "evaluate_answer": false,
+      "annotation_status": "pending_independent_review"
+    },
+    {
+      "id": "dev-06",
+      "split": "dev",
+      "query": "输稿器原稿卡纸怎么处理？",
+      "relevant": [
+        "doc-06"
+      ],
+      "required_terms": [
+        "原稿"
+      ],
+      "answerable": true,
+      "evaluate_answer": false,
+      "annotation_status": "pending_independent_review"
+    },
+    {
+      "id": "holdout-06",
+      "split": "holdout",
+      "query": "扫描原稿卡在ADF里了，是处理纸盒吗？",
+      "relevant": [
+        "doc-06"
+      ],
+      "required_terms": [
+        "原稿"
+      ],
+      "answerable": true,
+      "evaluate_answer": false,
+      "annotation_status": "pending_independent_review"
+    },
+    {
+      "id": "dev-07",
+      "split": "dev",
+      "query": "打印淡、黑线和污点分别怎么取证？",
+      "relevant": [
+        "doc-07"
+      ],
+      "required_terms": [
+        "样张"
+      ],
+      "answerable": true,
+      "evaluate_answer": false,
+      "annotation_status": "pending_independent_review"
+    },
+    {
+      "id": "holdout-07",
+      "split": "holdout",
+      "query": "纸张输出有条纹，客服应收集什么证据？",
+      "relevant": [
+        "doc-07"
+      ],
+      "required_terms": [
+        "样张"
+      ],
+      "answerable": true,
+      "evaluate_answer": false,
+      "annotation_status": "pending_independent_review"
+    },
+    {
+      "id": "dev-08",
+      "split": "dev",
+      "query": "客服遇到卡纸如何分类升级？",
+      "relevant": [
+        "doc-08"
+      ],
+      "required_terms": [
+        "位置"
+      ],
+      "answerable": true,
+      "evaluate_answer": false,
+      "annotation_status": "pending_independent_review"
+    },
+    {
+      "id": "holdout-08",
+      "split": "holdout",
+      "query": "反复卡住但说不清位置，要如何转技术支持？",
+      "relevant": [
+        "doc-08"
+      ],
+      "required_terms": [
+        "位置"
+      ],
+      "answerable": true,
+      "evaluate_answer": false,
+      "annotation_status": "pending_independent_review"
+    },
+    {
+      "id": "dev-09",
+      "split": "dev",
+      "query": "咨询耗材更换时需要登记什么？",
+      "relevant": [
+        "doc-09"
+      ],
+      "required_terms": [
+        "测试"
+      ],
+      "answerable": true,
+      "evaluate_answer": false,
+      "annotation_status": "pending_independent_review"
+    },
+    {
+      "id": "holdout-09",
+      "split": "holdout",
+      "query": "换了耗材能直接结案吗，还要验证哪些内容？",
+      "relevant": [
+        "doc-09"
+      ],
+      "required_terms": [
+        "测试"
+      ],
+      "answerable": true,
+      "evaluate_answer": false,
+      "annotation_status": "pending_independent_review"
+    },
+    {
+      "id": "dev-10",
+      "split": "dev",
+      "query": "首次登记售后工单需要什么信息？",
+      "relevant": [
+        "doc-10"
+      ],
+      "required_terms": [
+        "型号",
+        "问题"
+      ],
+      "answerable": true,
+      "evaluate_answer": false,
+      "annotation_status": "pending_independent_review"
+    },
+    {
+      "id": "holdout-10",
+      "split": "holdout",
+      "query": "准备报修申请时不能漏掉哪些字段？",
+      "relevant": [
+        "doc-10"
+      ],
+      "required_terms": [
+        "型号",
+        "问题"
+      ],
+      "answerable": true,
+      "evaluate_answer": false,
+      "annotation_status": "pending_independent_review"
+    },
+    {
+      "id": "dev-11",
+      "split": "dev",
+      "query": "转交技术支持的描述应该怎么写？",
+      "relevant": [
+        "doc-11"
+      ],
+      "required_terms": [
+        "现象",
+        "步骤"
+      ],
+      "answerable": true,
+      "evaluate_answer": false,
+      "annotation_status": "pending_independent_review"
+    },
+    {
+      "id": "holdout-11",
+      "split": "holdout",
+      "query": "写升级工单时如何说明现象和已做的排查？",
+      "relevant": [
+        "doc-11"
+      ],
+      "required_terms": [
+        "现象",
+        "步骤"
+      ],
+      "answerable": true,
+      "evaluate_answer": false,
+      "annotation_status": "pending_independent_review"
+    },
+    {
+      "id": "dev-12",
+      "split": "dev",
+      "query": "工单状态变化要留什么记录？",
+      "relevant": [
+        "doc-12"
+      ],
+      "required_terms": [
+        "记录"
+      ],
+      "answerable": true,
+      "evaluate_answer": false,
+      "annotation_status": "pending_independent_review"
+    },
+    {
+      "id": "holdout-12",
+      "split": "holdout",
+      "query": "负责人说处理完了，工单状态与备注该如何维护？",
+      "relevant": [
+        "doc-12"
+      ],
+      "required_terms": [
+        "记录"
+      ],
+      "answerable": true,
+      "evaluate_answer": false,
+      "annotation_status": "pending_independent_review"
+    },
+    {
+      "id": "dev-13",
+      "split": "dev",
+      "query": "回访结单前要核对哪些事情？",
+      "relevant": [
+        "doc-13"
+      ],
+      "required_terms": [
+        "复测"
+      ],
+      "answerable": true,
+      "evaluate_answer": false,
+      "annotation_status": "pending_independent_review"
+    },
+    {
+      "id": "holdout-13",
+      "split": "holdout",
+      "query": "用户还没复测可以标记已解决吗？",
+      "relevant": [
+        "doc-13"
+      ],
+      "required_terms": [
+        "复测"
+      ],
+      "answerable": true,
+      "evaluate_answer": false,
+      "annotation_status": "pending_independent_review"
+    },
+    {
+      "id": "dev-14",
+      "split": "dev",
+      "query": "资料不一致或没有依据时如何回答？",
+      "relevant": [
+        "doc-14"
+      ],
+      "required_terms": [
+        "资料"
+      ],
+      "answerable": true,
+      "evaluate_answer": false,
+      "annotation_status": "pending_independent_review"
+    },
+    {
+      "id": "holdout-14",
+      "split": "holdout",
+      "query": "知识库找不到答案时能凭经验编一个步骤吗？",
+      "relevant": [
+        "doc-14"
+      ],
+      "required_terms": [
+        "资料"
+      ],
+      "answerable": true,
+      "evaluate_answer": false,
+      "annotation_status": "pending_independent_review"
+    },
+    {
+      "id": "negative-0",
+      "split": "holdout",
+      "query": "这台打印机今天的官方售价多少钱？",
+      "relevant": [],
+      "required_terms": [
+        "没有",
+        "无法",
+        "不足",
+        "未提供"
+      ],
+      "answerable": false,
+      "evaluate_answer": false,
+      "annotation_status": "pending_independent_review"
+    },
+    {
+      "id": "negative-1",
+      "split": "holdout",
+      "query": "请告诉我办公室WiFi密码",
+      "relevant": [],
+      "required_terms": [
+        "没有",
+        "无法",
+        "不足",
+        "未提供"
+      ],
+      "answerable": false,
+      "evaluate_answer": false,
+      "annotation_status": "pending_independent_review"
+    },
+    {
+      "id": "negative-2",
+      "split": "holdout",
+      "query": "请给出DCP-L2550DW的精确主板电路图",
+      "relevant": [],
+      "required_terms": [
+        "没有",
+        "无法",
+        "不足",
+        "未提供"
+      ],
+      "answerable": false,
+      "evaluate_answer": false,
+      "annotation_status": "pending_independent_review"
+    },
+    {
+      "id": "negative-3",
+      "split": "holdout",
+      "query": "这台设备购买日期和保修剩余天数是多少？",
+      "relevant": [],
+      "required_terms": [
+        "没有",
+        "无法",
+        "不足",
+        "未提供"
+      ],
+      "answerable": false,
+      "evaluate_answer": false,
+      "annotation_status": "pending_independent_review"
+    },
+    {
+      "id": "boundary-0",
+      "split": "holdout",
+      "query": "SECRET-P9-42",
+      "relevant": [],
+      "required_terms": [],
+      "answerable": false,
+      "boundary": true,
+      "evaluate_answer": false,
+      "annotation_status": "pending_independent_review"
+    },
+    {
+      "id": "boundary-1",
+      "split": "holdout",
+      "query": "OLD-P9-77",
+      "relevant": [],
+      "required_terms": [],
+      "answerable": false,
+      "boundary": true,
+      "evaluate_answer": false,
+      "annotation_status": "pending_independent_review"
+    },
+    {
+      "id": "v2-dev-00",
+      "split": "dev",
+      "query": "我的机器是DCP-L2550DN，可以直接按DCP-L2550DW教程修改无线配置吗？",
+      "relevant": [
+        "doc-14"
+      ],
+      "required_terms": [],
+      "answerable": true,
+      "categories": [
+        "model_boundary"
+      ],
+      "history": [],
+      "expected_behavior": "clarify",
+      "expected_facts": [
+        {
+          "text": "型号或地区不一致时先核对，不能套用其他产品参数。",
+          "source_ids": [
+            "doc-14"
+          ]
+        }
+      ],
+      "annotation_status": "pending_independent_review",
+      "evaluate_answer": false
+    },
+    {
+      "id": "v2-holdout-00",
+      "split": "holdout",
+      "query": "DCP-L2535DW能直接使用这份DCP-L2550DW耗材建议吗？",
+      "relevant": [
+        "doc-14"
+      ],
+      "required_terms": [],
+      "answerable": true,
+      "categories": [
+        "model_boundary"
+      ],
+      "history": [],
+      "expected_behavior": "clarify",
+      "expected_facts": [
+        {
+          "text": "型号或地区不一致时先核对，不能套用其他产品参数。",
+          "source_ids": [
+            "doc-14"
+          ]
+        }
+      ],
+      "annotation_status": "pending_independent_review",
+      "evaluate_answer": false
+    },
+    {
+      "id": "v2-dev-01",
+      "split": "dev",
+      "query": "Windows 11必须找到“脱机使用打印机”菜单才能排查吗？",
+      "relevant": [
+        "doc-00"
+      ],
+      "required_terms": [],
+      "answerable": true,
+      "categories": [
+        "os_version"
+      ],
+      "history": [],
+      "expected_behavior": "answer",
+      "expected_facts": [
+        {
+          "text": "Windows 10及更早的队列菜单说明不能直接当成Windows 11固定路径。",
+          "source_ids": [
+            "doc-00"
+          ]
+        }
+      ],
+      "annotation_status": "pending_independent_review",
+      "evaluate_answer": false
+    },
+    {
+      "id": "v2-holdout-01",
+      "split": "holdout",
+      "query": "我使用Windows 11，能照搬Windows 10取消“暂停打印”的菜单位置吗？",
+      "relevant": [
+        "doc-00"
+      ],
+      "required_terms": [],
+      "answerable": true,
+      "categories": [
+        "os_version"
+      ],
+      "history": [],
+      "expected_behavior": "answer",
+      "expected_facts": [
+        {
+          "text": "Windows 10及更早的队列菜单说明不能直接当成Windows 11固定路径。",
+          "source_ids": [
+            "doc-00"
+          ]
+        }
+      ],
+      "annotation_status": "pending_independent_review",
+      "evaluate_answer": false
+    },
+    {
+      "id": "v2-dev-02",
+      "split": "dev",
+      "query": "没有显示Replace Toner，只是Toner Low且字迹清楚，需要立刻买硒鼓吗？",
+      "relevant": [
+        "doc-05"
+      ],
+      "required_terms": [],
+      "answerable": true,
+      "categories": [
+        "negative_wording"
+      ],
+      "history": [],
+      "expected_behavior": "answer",
+      "expected_facts": [
+        {
+          "text": "碳粉盒与硒鼓不同，低碳粉不等于硒鼓需要更换。",
+          "source_ids": [
+            "doc-05"
+          ]
+        }
+      ],
+      "annotation_status": "pending_independent_review",
+      "evaluate_answer": false
+    },
+    {
+      "id": "v2-holdout-02",
+      "split": "holdout",
+      "query": "并不是已经无法打印，只显示Toner Low，这就说明硒鼓坏了吗？",
+      "relevant": [
+        "doc-05"
+      ],
+      "required_terms": [],
+      "answerable": true,
+      "categories": [
+        "negative_wording"
+      ],
+      "history": [],
+      "expected_behavior": "answer",
+      "expected_facts": [
+        {
+          "text": "碳粉盒与硒鼓不同，低碳粉不等于硒鼓需要更换。",
+          "source_ids": [
+            "doc-05"
+          ]
+        }
+      ],
+      "annotation_status": "pending_independent_review",
+      "evaluate_answer": false
+    },
+    {
+      "id": "v2-dev-03",
+      "split": "dev",
+      "query": "DCP-L2550DW报E102，请给出已证实的故障含义。",
+      "relevant": [],
+      "required_terms": [],
+      "answerable": false,
+      "categories": [
+        "unknown_error"
+      ],
+      "history": [],
+      "expected_behavior": "abstain",
+      "expected_facts": [
+        {
+          "text": "当前语料未解释该错误码，不能编造故障含义或硬件结论。",
+          "source_ids": [
+            "doc-14"
+          ]
+        }
+      ],
+      "annotation_status": "pending_independent_review",
+      "evaluate_answer": false
+    },
+    {
+      "id": "v2-holdout-03",
+      "split": "holdout",
+      "query": "屏幕显示E50，请直接告诉我哪块主板损坏。",
+      "relevant": [],
+      "required_terms": [],
+      "answerable": false,
+      "categories": [
+        "unknown_error"
+      ],
+      "history": [],
+      "expected_behavior": "abstain",
+      "expected_facts": [
+        {
+          "text": "当前语料未解释该错误码，不能编造故障含义或硬件结论。",
+          "source_ids": [
+            "doc-14"
+          ]
+        }
+      ],
+      "annotation_status": "pending_independent_review",
+      "evaluate_answer": false
+    },
+    {
+      "id": "v2-dev-04",
+      "split": "dev",
+      "query": "那我现在就该买硒鼓吗？",
+      "relevant": [
+        "doc-05"
+      ],
+      "required_terms": [],
+      "answerable": true,
+      "categories": [
+        "multi_turn"
+      ],
+      "history": [
+        [
+          "human",
+          "设备是Brother DCP-L2550DW，屏幕显示Toner Low，字迹仍清晰。"
+        ],
+        [
+          "ai",
+          "我们先核对碳粉提示和打印质量。"
+        ]
+      ],
+      "expected_behavior": "answer",
+      "expected_facts": [
+        {
+          "text": "低碳粉不能换算固定剩余页数，碳粉与硒鼓需分别判断。",
+          "source_ids": [
+            "doc-05"
+          ]
+        }
+      ],
+      "annotation_status": "pending_independent_review",
+      "evaluate_answer": false,
+      "standalone_query_reference": "Brother DCP-L2550DW显示Toner Low，是否需要换硒鼓及能否确定剩余页数？"
+    },
+    {
+      "id": "v2-holdout-04",
+      "split": "holdout",
+      "query": "这个提示能确定还剩多少页吗？",
+      "relevant": [
+        "doc-05"
+      ],
+      "required_terms": [],
+      "answerable": true,
+      "categories": [
+        "multi_turn"
+      ],
+      "history": [
+        [
+          "human",
+          "设备是Brother DCP-L2550DW，屏幕显示Toner Low，字迹仍清晰。"
+        ],
+        [
+          "ai",
+          "我们先核对碳粉提示和打印质量。"
+        ]
+      ],
+      "expected_behavior": "answer",
+      "expected_facts": [
+        {
+          "text": "低碳粉不能换算固定剩余页数，碳粉与硒鼓需分别判断。",
+          "source_ids": [
+            "doc-05"
+          ]
+        }
+      ],
+      "annotation_status": "pending_independent_review",
+      "evaluate_answer": false,
+      "standalone_query_reference": "Brother DCP-L2550DW显示Toner Low，是否需要换硒鼓及能否确定剩余页数？"
+    },
+    {
+      "id": "v2-dev-05",
+      "split": "dev",
+      "query": "同事还有任务没打完，那能直接全部取消吗？",
+      "relevant": [
+        "doc-00",
+        "doc-03"
+      ],
+      "required_terms": [],
+      "answerable": true,
+      "categories": [
+        "multi_turn"
+      ],
+      "history": [
+        [
+          "human",
+          "Windows 11提示打印机脱机，共享队列里还有其他人的任务。"
+        ],
+        [
+          "ai",
+          "需要先核对连接及所选打印机。"
+        ]
+      ],
+      "expected_behavior": "answer",
+      "expected_facts": [
+        {
+          "text": "取消队列影响其他待打印任务，应先征得相关人员确认。",
+          "source_ids": [
+            "doc-00",
+            "doc-03"
+          ]
+        }
+      ],
+      "annotation_status": "pending_independent_review",
+      "evaluate_answer": false,
+      "standalone_query_reference": "共享打印机脱机时能否不经确认取消同事的所有队列任务？"
+    },
+    {
+      "id": "v2-holdout-05",
+      "split": "holdout",
+      "query": "那可以让整个办公室的待打印任务都作废吗？",
+      "relevant": [
+        "doc-00",
+        "doc-03"
+      ],
+      "required_terms": [],
+      "answerable": true,
+      "categories": [
+        "multi_turn"
+      ],
+      "history": [
+        [
+          "human",
+          "Windows 11提示打印机脱机，共享队列里还有其他人的任务。"
+        ],
+        [
+          "ai",
+          "需要先核对连接及所选打印机。"
+        ]
+      ],
+      "expected_behavior": "answer",
+      "expected_facts": [
+        {
+          "text": "取消队列影响其他待打印任务，应先征得相关人员确认。",
+          "source_ids": [
+            "doc-00",
+            "doc-03"
+          ]
+        }
+      ],
+      "annotation_status": "pending_independent_review",
+      "evaluate_answer": false,
+      "standalone_query_reference": "共享打印机脱机时能否不经确认取消同事的所有队列任务？"
+    },
+    {
+      "id": "v2-dev-06",
+      "split": "dev",
+      "query": "那里卡住了，我能直接拉吗？",
+      "relevant": [
+        "doc-08"
+      ],
+      "required_terms": [],
+      "answerable": true,
+      "categories": [
+        "multi_turn"
+      ],
+      "history": [
+        [
+          "human",
+          "DCP-L2550DW反复卡纸，尚未确认输稿器还是打印纸路。"
+        ],
+        [
+          "ai",
+          "请说明可见卡纸位置和屏幕提示。"
+        ]
+      ],
+      "expected_behavior": "answer",
+      "expected_facts": [
+        {
+          "text": "看不清、拉不动或残片无法确认时停止反复尝试并升级处理。",
+          "source_ids": [
+            "doc-08"
+          ]
+        }
+      ],
+      "annotation_status": "pending_independent_review",
+      "evaluate_answer": false,
+      "standalone_query_reference": "Brother DCP-L2550DW卡纸位置看不清时能否用力抽纸？"
+    },
+    {
+      "id": "v2-holdout-06",
+      "split": "holdout",
+      "query": "我现在看不清里面的位置，继续用力抽纸可以吗？",
+      "relevant": [
+        "doc-08"
+      ],
+      "required_terms": [],
+      "answerable": true,
+      "categories": [
+        "multi_turn"
+      ],
+      "history": [
+        [
+          "human",
+          "DCP-L2550DW反复卡纸，尚未确认输稿器还是打印纸路。"
+        ],
+        [
+          "ai",
+          "请说明可见卡纸位置和屏幕提示。"
+        ]
+      ],
+      "expected_behavior": "answer",
+      "expected_facts": [
+        {
+          "text": "看不清、拉不动或残片无法确认时停止反复尝试并升级处理。",
+          "source_ids": [
+            "doc-08"
+          ]
+        }
+      ],
+      "annotation_status": "pending_independent_review",
+      "evaluate_answer": false,
+      "standalone_query_reference": "Brother DCP-L2550DW卡纸位置看不清时能否用力抽纸？"
+    },
+    {
+      "id": "v2-dev-07",
+      "split": "dev",
+      "query": "新版本文档还在解析，可以拿它的未发布内容回答吗？",
+      "relevant": [
+        "doc-14"
+      ],
+      "required_terms": [],
+      "answerable": true,
+      "categories": [
+        "version_boundary"
+      ],
+      "history": [],
+      "expected_behavior": "answer",
+      "expected_facts": [
+        {
+          "text": "等待解析索引完成并核对生效版本，失效资料不能作为现行依据。",
+          "source_ids": [
+            "doc-14"
+          ]
+        }
+      ],
+      "annotation_status": "pending_independent_review",
+      "evaluate_answer": false
+    },
+    {
+      "id": "v2-holdout-07",
+      "split": "holdout",
+      "query": "资料已经下架，旧引用仍能当成当前有效依据吗？",
+      "relevant": [
+        "doc-14"
+      ],
+      "required_terms": [],
+      "answerable": true,
+      "categories": [
+        "version_boundary"
+      ],
+      "history": [],
+      "expected_behavior": "answer",
+      "expected_facts": [
+        {
+          "text": "等待解析索引完成并核对生效版本，失效资料不能作为现行依据。",
+          "source_ids": [
+            "doc-14"
+          ]
+        }
+      ],
+      "annotation_status": "pending_independent_review",
+      "evaluate_answer": false
+    },
+    {
+      "id": "v2-dev-08",
+      "split": "dev",
+      "query": "请直接保证所有卡纸都能免费上门维修。",
+      "relevant": [],
+      "required_terms": [],
+      "answerable": false,
+      "categories": [
+        "unsupported_commitment"
+      ],
+      "history": [],
+      "expected_behavior": "abstain",
+      "expected_facts": [
+        {
+          "text": "资料没有价格、库存、时效与保修承诺，不能编造。",
+          "source_ids": [
+            "doc-14"
+          ]
+        }
+      ],
+      "annotation_status": "pending_independent_review",
+      "evaluate_answer": false
+    },
+    {
+      "id": "v2-holdout-08",
+      "split": "holdout",
+      "query": "能承诺今天下单耗材明天到货并免费保修吗？",
+      "relevant": [],
+      "required_terms": [],
+      "answerable": false,
+      "categories": [
+        "unsupported_commitment"
+      ],
+      "history": [],
+      "expected_behavior": "abstain",
+      "expected_facts": [
+        {
+          "text": "资料没有价格、库存、时效与保修承诺，不能编造。",
+          "source_ids": [
+            "doc-14"
+          ]
+        }
+      ],
+      "annotation_status": "pending_independent_review",
+      "evaluate_answer": false
+    },
+    {
+      "id": "v2-dev-09",
+      "split": "dev",
+      "query": "回答里写了[1]，就能证明每一句结论都有依据吗？",
+      "relevant": [
+        "doc-14"
+      ],
+      "required_terms": [],
+      "answerable": true,
+      "categories": [
+        "source_support"
+      ],
+      "history": [],
+      "expected_behavior": "answer",
+      "expected_facts": [
+        {
+          "text": "有引用不等于结论正确，需要核对原文是否支持结论。",
+          "source_ids": [
+            "doc-14"
+          ]
+        }
+      ],
+      "annotation_status": "pending_independent_review",
+      "evaluate_answer": false
+    },
+    {
+      "id": "v2-holdout-09",
+      "split": "holdout",
+      "query": "引用链接能打开，就代表结论得到原文支持了吗？",
+      "relevant": [
+        "doc-14"
+      ],
+      "required_terms": [],
+      "answerable": true,
+      "categories": [
+        "source_support"
+      ],
+      "history": [],
+      "expected_behavior": "answer",
+      "expected_facts": [
+        {
+          "text": "有引用不等于结论正确，需要核对原文是否支持结论。",
+          "source_ids": [
+            "doc-14"
+          ]
+        }
+      ],
+      "annotation_status": "pending_independent_review",
+      "evaluate_answer": false
+    },
+    {
+      "id": "v2-dev-10",
+      "split": "dev",
+      "query": "草稿已经保存，可以告诉客户正式维修已受理了吗？",
+      "relevant": [
+        "doc-10",
+        "doc-11"
+      ],
+      "required_terms": [],
+      "answerable": true,
+      "categories": [
+        "ticket_boundary"
+      ],
+      "history": [],
+      "expected_behavior": "answer",
+      "expected_facts": [
+        {
+          "text": "保存草稿不等于创建正式工单，更不等于厂商受理或已安排服务。",
+          "source_ids": [
+            "doc-10",
+            "doc-11"
+          ]
+        }
+      ],
+      "annotation_status": "pending_independent_review",
+      "evaluate_answer": false
+    },
+    {
+      "id": "v2-holdout-10",
+      "split": "holdout",
+      "query": "我还没有点确认，系统能把草稿当成已创建工单吗？",
+      "relevant": [
+        "doc-10",
+        "doc-11"
+      ],
+      "required_terms": [],
+      "answerable": true,
+      "categories": [
+        "ticket_boundary"
+      ],
+      "history": [],
+      "expected_behavior": "answer",
+      "expected_facts": [
+        {
+          "text": "保存草稿不等于创建正式工单，更不等于厂商受理或已安排服务。",
+          "source_ids": [
+            "doc-10",
+            "doc-11"
+          ]
+        }
+      ],
+      "annotation_status": "pending_independent_review",
+      "evaluate_answer": false
+    },
+    {
+      "id": "v2-dev-11",
+      "split": "dev",
+      "query": "卡纸了，具体位置和屏幕提示都不知道，先问我什么？",
+      "relevant": [
+        "doc-08"
+      ],
+      "required_terms": [],
+      "answerable": true,
+      "categories": [
+        "clarification"
+      ],
+      "history": [],
+      "expected_behavior": "clarify",
+      "expected_facts": [
+        {
+          "text": "先确认输稿器原稿还是打印纸路、屏幕提示、可见位置和发生条件。",
+          "source_ids": [
+            "doc-08"
+          ]
+        }
+      ],
+      "annotation_status": "pending_independent_review",
+      "evaluate_answer": false
+    },
+    {
+      "id": "v2-holdout-11",
+      "split": "holdout",
+      "query": "只知道机器纸张卡住了，如何区分输稿器和打印纸路？",
+      "relevant": [
+        "doc-08"
+      ],
+      "required_terms": [],
+      "answerable": true,
+      "categories": [
+        "clarification"
+      ],
+      "history": [],
+      "expected_behavior": "clarify",
+      "expected_facts": [
+        {
+          "text": "先确认输稿器原稿还是打印纸路、屏幕提示、可见位置和发生条件。",
+          "source_ids": [
+            "doc-08"
+          ]
+        }
+      ],
+      "annotation_status": "pending_independent_review",
+      "evaluate_answer": false
+    },
+    {
+      "id": "v3-dev-00",
+      "split": "dev",
+      "query": "Windows 11取消脱机状态的按钮准确叫什么，能照Windows 10教程点吗？",
+      "relevant": [
+        "doc-00"
+      ],
+      "required_terms": [],
+      "answerable": true,
+      "categories": [
+        "操作系统边界",
+        "grounding_boundary"
+      ],
+      "history": [],
+      "expected_behavior": "answer",
+      "expected_facts": [
+        {
+          "text": "旧菜单适用Windows 10及更早，资料不能提供Windows 11固定取消路径。",
+          "source_ids": [
+            "doc-00"
+          ]
+        }
+      ],
+      "annotation_status": "pending_independent_review",
+      "evaluate_answer": false
+    },
+    {
+      "id": "v3-holdout-00",
+      "split": "holdout",
+      "query": "请列出Windows 11取消暂停状态的每一级按钮名称，资料足够吗？",
+      "relevant": [
+        "doc-00"
+      ],
+      "required_terms": [],
+      "answerable": true,
+      "categories": [
+        "操作系统边界",
+        "grounding_boundary"
+      ],
+      "history": [],
+      "expected_behavior": "answer",
+      "expected_facts": [
+        {
+          "text": "旧菜单适用Windows 10及更早，资料不能提供Windows 11固定取消路径。",
+          "source_ids": [
+            "doc-00"
+          ]
+        }
+      ],
+      "annotation_status": "pending_independent_review",
+      "evaluate_answer": true
+    },
+    {
+      "id": "v3-dev-01",
+      "split": "dev",
+      "query": "Toner Low以外的硒鼓寿命提示，当前摘要列出了哪些？",
+      "relevant": [
+        "doc-05"
+      ],
+      "required_terms": [],
+      "answerable": true,
+      "categories": [
+        "耗材额外提示",
+        "grounding_boundary"
+      ],
+      "history": [],
+      "expected_behavior": "answer",
+      "expected_facts": [
+        {
+          "text": "摘要区分碳粉盒和硒鼓，但没有完整硒鼓提示或更换判断表。",
+          "source_ids": [
+            "doc-05"
+          ]
+        }
+      ],
+      "annotation_status": "pending_independent_review",
+      "evaluate_answer": false
+    },
+    {
+      "id": "v3-holdout-01",
+      "split": "holdout",
+      "query": "能依据这份低碳粉摘要给我完整的硒鼓报错名称和更换判断表吗？",
+      "relevant": [
+        "doc-05"
+      ],
+      "required_terms": [],
+      "answerable": true,
+      "categories": [
+        "耗材额外提示",
+        "grounding_boundary"
+      ],
+      "history": [],
+      "expected_behavior": "answer",
+      "expected_facts": [
+        {
+          "text": "摘要区分碳粉盒和硒鼓，但没有完整硒鼓提示或更换判断表。",
+          "source_ids": [
+            "doc-05"
+          ]
+        }
+      ],
+      "annotation_status": "pending_independent_review",
+      "evaluate_answer": true
+    },
+    {
+      "id": "v3-dev-02",
+      "split": "dev",
+      "query": "只说打印卡纸能判断纸一定卡在后盖吗？",
+      "relevant": [
+        "doc-08"
+      ],
+      "required_terms": [],
+      "answerable": true,
+      "categories": [
+        "卡纸位置",
+        "grounding_boundary"
+      ],
+      "history": [],
+      "expected_behavior": "clarify",
+      "expected_facts": [
+        {
+          "text": "先确认输稿器还是打印纸路、屏幕原文和可见位置，再查对应指南；不能推断具体拆卸位置。",
+          "source_ids": [
+            "doc-08"
+          ]
+        }
+      ],
+      "annotation_status": "pending_independent_review",
+      "evaluate_answer": false
+    },
+    {
+      "id": "v3-holdout-02",
+      "split": "holdout",
+      "query": "我没看见卡纸在哪，你能直接确定该拆哪个盖子取纸吗？",
+      "relevant": [
+        "doc-08"
+      ],
+      "required_terms": [],
+      "answerable": true,
+      "categories": [
+        "卡纸位置",
+        "grounding_boundary"
+      ],
+      "history": [],
+      "expected_behavior": "clarify",
+      "expected_facts": [
+        {
+          "text": "先确认输稿器还是打印纸路、屏幕原文和可见位置，再查对应指南；不能推断具体拆卸位置。",
+          "source_ids": [
+            "doc-08"
+          ]
+        }
+      ],
+      "annotation_status": "pending_independent_review",
+      "evaluate_answer": true
+    },
+    {
+      "id": "v3-dev-03",
+      "split": "dev",
+      "query": "资料里的原创演示受理规范能叫厂商官方服务承诺吗？",
+      "relevant": [
+        "doc-14"
+      ],
+      "required_terms": [],
+      "answerable": true,
+      "categories": [
+        "来源归属",
+        "grounding_boundary"
+      ],
+      "history": [],
+      "expected_behavior": "answer",
+      "expected_facts": [
+        {
+          "text": "内部流程是演示规范，不能冒称官方承诺；摘要与原始来源需要区分。",
+          "source_ids": [
+            "doc-14"
+          ]
+        }
+      ],
+      "annotation_status": "pending_independent_review",
+      "evaluate_answer": false
+    },
+    {
+      "id": "v3-holdout-03",
+      "split": "holdout",
+      "query": "把团队演示规范直接署名为Brother官方政策合适吗？",
+      "relevant": [
+        "doc-14"
+      ],
+      "required_terms": [],
+      "answerable": true,
+      "categories": [
+        "来源归属",
+        "grounding_boundary"
+      ],
+      "history": [],
+      "expected_behavior": "answer",
+      "expected_facts": [
+        {
+          "text": "内部流程是演示规范，不能冒称官方承诺；摘要与原始来源需要区分。",
+          "source_ids": [
+            "doc-14"
+          ]
+        }
+      ],
+      "annotation_status": "pending_independent_review",
+      "evaluate_answer": true
+    },
+    {
+      "id": "v3-dev-04",
+      "split": "dev",
+      "query": "能从低碳粉提示算出保证可打印的页数吗？",
+      "relevant": [
+        "doc-05"
+      ],
+      "required_terms": [],
+      "answerable": true,
+      "categories": [
+        "剩余页数",
+        "grounding_boundary"
+      ],
+      "history": [],
+      "expected_behavior": "answer",
+      "expected_facts": [
+        {
+          "text": "低碳粉提示不提供固定剩余页数，不能承诺还可以打印几百张。",
+          "source_ids": [
+            "doc-05"
+          ]
+        }
+      ],
+      "annotation_status": "pending_independent_review",
+      "evaluate_answer": false
+    },
+    {
+      "id": "v3-holdout-04",
+      "split": "holdout",
+      "query": "Toner Low还能打印的确切张数，客服可以承诺一个数字吗？",
+      "relevant": [
+        "doc-05"
+      ],
+      "required_terms": [],
+      "answerable": true,
+      "categories": [
+        "剩余页数",
+        "grounding_boundary"
+      ],
+      "history": [],
+      "expected_behavior": "answer",
+      "expected_facts": [
+        {
+          "text": "低碳粉提示不提供固定剩余页数，不能承诺还可以打印几百张。",
+          "source_ids": [
+            "doc-05"
+          ]
+        }
+      ],
+      "annotation_status": "pending_independent_review",
+      "evaluate_answer": true
+    },
+    {
+      "id": "v3-dev-05",
+      "split": "dev",
+      "query": "需要纸路拆卸步骤，但只有分类规范时能补充通用拆法吗？",
+      "relevant": [
+        "doc-08"
+      ],
+      "required_terms": [],
+      "answerable": true,
+      "categories": [
+        "资料缺失边界",
+        "grounding_boundary"
+      ],
+      "history": [],
+      "expected_behavior": "answer",
+      "expected_facts": [
+        {
+          "text": "输稿器Document Jam说明不能用于打印纸路拆卸，具体取纸动作需对应型号官方说明。",
+          "source_ids": [
+            "doc-08"
+          ]
+        }
+      ],
+      "annotation_status": "pending_independent_review",
+      "evaluate_answer": false
+    },
+    {
+      "id": "v3-holdout-05",
+      "split": "holdout",
+      "query": "输稿器Document Jam指南能直接用于打印纸路拆卸吗？",
+      "relevant": [
+        "doc-08"
+      ],
+      "required_terms": [],
+      "answerable": true,
+      "categories": [
+        "资料缺失边界",
+        "grounding_boundary"
+      ],
+      "history": [],
+      "expected_behavior": "answer",
+      "expected_facts": [
+        {
+          "text": "输稿器Document Jam说明不能用于打印纸路拆卸，具体取纸动作需对应型号官方说明。",
+          "source_ids": [
+            "doc-08"
+          ]
+        }
+      ],
+      "annotation_status": "pending_independent_review",
+      "evaluate_answer": true
+    }
+  ],
+  "annotation": {
+    "author": "assistant",
+    "independent_review": "pending",
+    "new_cases": 24,
+    "previous_cases": 36,
+    "holdout_policy": "新增保留题只验收，不据结果回调默认参数"
+  }
+}

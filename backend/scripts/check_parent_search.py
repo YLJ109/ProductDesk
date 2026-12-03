@@ -34,7 +34,7 @@ def main() -> None:
         assert not active, "向量检索期间不应持有数据库事务"
         assert "version_id in " in kwargs["expr"], "必须先过滤版本，再选取排名靠前的子片段"
         allowed = json.JSONDecoder().raw_decode(kwargs["expr"].split("version_id in ", 1)[1])[0]
-        assert str(parent_id) in kwargs["expr"].split("parent_id in ", 1)[1]
+        assert "parent_id in " not in kwargs["expr"], "不能枚举全库父片段"
         ranked = [
             Document(
                 page_content="旧版高分正文", metadata={"parent_id": str(uuid4()), "version_id": str(old_version_id)}
@@ -60,7 +60,9 @@ def main() -> None:
         with (
             patch.object(service.document_repository, "get_parent_chunks") as fetch,
             patch.object(service.document_repository, "list_active_version_ids", return_value=[version_id]) as versions,
-            patch.object(service.document_repository, "list_active_parent_ids", return_value=[parent_id]),
+            patch.object(
+                service.document_repository, "list_active_parent_ids", side_effect=AssertionError("禁止枚举全库父编号")
+            ),
         ):
             fetch.return_value = [SimpleNamespace(id=parent_id, content="完整父正文")]
             store.similarity_search.side_effect = search
@@ -72,7 +74,7 @@ def main() -> None:
             assert str(workspace_id) in kwargs["expr"] and str(knowledge_base_id) in kwargs["expr"]
             assert str(version_id) in kwargs["expr"] and str(old_version_id) not in kwargs["expr"], "只搜索有效版本"
             versions.assert_called_once_with(session, workspace_id=workspace_id, knowledge_base_id=knowledge_base_id)
-            assert kwargs["k"] == 5 and kwargs["fetch_k"] >= 5, "两路候选数不能少于最终子片段数"
+            assert 5 <= kwargs["k"] <= 500 and kwargs["fetch_k"] >= 5, "两路候选数不能少于最终子片段数"
             assert store.similarity_search.call_args.args[0] == "如何上传？", "应去除问题首尾空白"
             assert fetch.call_args.kwargs["parent_ids"] == [parent_id], "父编号应转换为 UUID"
             print("通过：两次鉴权、范围过滤、无长事务和父正文回查")

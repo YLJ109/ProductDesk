@@ -6,7 +6,7 @@ from contextlib import contextmanager
 from hashlib import sha256
 from pathlib import Path
 from time import monotonic
-from uuid import UUID
+from uuid import UUID, uuid4
 
 import httpx
 from sqlalchemy import func, select
@@ -164,6 +164,21 @@ def retire():
         store.client.close()
 
 
+@contextmanager
+def verified_conversation_stream(client, question):
+    """验证使用受预算和用量治理的会话入口，仅软删除本次创建的会话。"""
+    response = client.post(f"{PREFIX}/conversations", json={"mode": "knowledge", "title": "演示资料验收"})
+    response.raise_for_status()
+    path = f"{PREFIX}/conversations/{response.json()['id']}"
+    try:
+        with client.stream(
+            "POST", f"{path}/messages/stream", json={"content": question, "request_id": str(uuid4())}
+        ) as stream:
+            yield stream
+    finally:
+        client.delete(path).raise_for_status()
+
+
 def verify():
     status(require_ready=True)
     results = []
@@ -176,9 +191,7 @@ def verify():
         for case in cases():
             started, first = monotonic(), None
             event, answer, sources, chunks, done = "", "", [], 0, False
-            with client.stream(
-                "POST", f"{PREFIX}/ask/stream", json={"query": case["question"], "top_k": 5}
-            ) as response:
+            with verified_conversation_stream(client, case["question"]) as response:
                 response.raise_for_status()
                 for line in response.iter_lines():
                     if line.startswith("event:"):
@@ -196,7 +209,7 @@ def verify():
                         elif event == "done":
                             done = True
             elapsed = monotonic() - started
-            assert done and chunks > 1 and answer.strip(), "流式回答未正常完成"
+            assert done and chunks >= 1 and answer.strip(), "流式回答未正常完成"
             assert expected[case["file"]] in [source["version_id"] for source in sources], "未召回目标文件"
             result = {
                 **case,

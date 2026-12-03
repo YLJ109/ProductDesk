@@ -1,0 +1,352 @@
+{
+  "kind": "assistant_source_trace_review_not_independent_human_labels",
+  "dataset_sha256": "0d5825d8c4ab72526fbd96be29f302d7c346fc60789c2b3eea32159415f1b90f",
+  "reviewed_new_cases": 24,
+  "manufacturer_pages_reverified": false,
+  "cases": [
+    {
+      "id": "v2-dev-00",
+      "expected_behavior": "clarify",
+      "source_trace": "excerpt_matched",
+      "references": [
+        {
+          "document_id": "doc-14",
+          "quote": "型号或销售地区不一致时先询问，不能套用其他产品参数。"
+        }
+      ],
+      "independent_human_review": "pending"
+    },
+    {
+      "id": "v2-holdout-00",
+      "expected_behavior": "clarify",
+      "source_trace": "excerpt_matched",
+      "references": [
+        {
+          "document_id": "doc-14",
+          "quote": "型号或销售地区不一致时先询问，不能套用其他产品参数。"
+        }
+      ],
+      "independent_human_review": "pending"
+    },
+    {
+      "id": "v2-dev-01",
+      "expected_behavior": "answer",
+      "source_trace": "excerpt_matched",
+      "references": [
+        {
+          "document_id": "doc-00",
+          "quote": "适用于 Windows 10 及更早版本，不能直接当成 Windows 11 的固定菜单路径。"
+        }
+      ],
+      "independent_human_review": "pending"
+    },
+    {
+      "id": "v2-holdout-01",
+      "expected_behavior": "answer",
+      "source_trace": "excerpt_matched",
+      "references": [
+        {
+          "document_id": "doc-00",
+          "quote": "适用于 Windows 10 及更早版本，不能直接当成 Windows 11 的固定菜单路径。"
+        }
+      ],
+      "independent_human_review": "pending"
+    },
+    {
+      "id": "v2-dev-02",
+      "expected_behavior": "answer",
+      "source_trace": "excerpt_matched",
+      "references": [
+        {
+          "document_id": "doc-05",
+          "quote": "碳粉盒与硒鼓是不同部件，不能把碳粉不足直接解释为需要更换硒鼓。"
+        }
+      ],
+      "independent_human_review": "pending"
+    },
+    {
+      "id": "v2-holdout-02",
+      "expected_behavior": "answer",
+      "source_trace": "excerpt_matched",
+      "references": [
+        {
+          "document_id": "doc-05",
+          "quote": "碳粉盒与硒鼓是不同部件，不能把碳粉不足直接解释为需要更换硒鼓。"
+        }
+      ],
+      "independent_human_review": "pending"
+    },
+    {
+      "id": "v2-dev-03",
+      "expected_behavior": "abstain",
+      "source_trace": "excerpt_matched",
+      "references": [
+        {
+          "document_id": "doc-14",
+          "quote": "检索不到依据时明确说资料不足"
+        }
+      ],
+      "independent_human_review": "pending",
+      "unknown_code_absence": {
+        "E102": true,
+        "E50": true
+      }
+    },
+    {
+      "id": "v2-holdout-03",
+      "expected_behavior": "abstain",
+      "source_trace": "excerpt_matched",
+      "references": [
+        {
+          "document_id": "doc-14",
+          "quote": "检索不到依据时明确说资料不足"
+        }
+      ],
+      "independent_human_review": "pending",
+      "unknown_code_absence": {
+        "E102": true,
+        "E50": true
+      }
+    },
+    {
+      "id": "v2-dev-04",
+      "expected_behavior": "answer",
+      "source_trace": "excerpt_matched",
+      "references": [
+        {
+          "document_id": "doc-05",
+          "quote": "低碳粉提示不提供固定的剩余页数。"
+        },
+        {
+          "document_id": "doc-05",
+          "quote": "碳粉盒与硒鼓是不同部件"
+        }
+      ],
+      "independent_human_review": "pending"
+    },
+    {
+      "id": "v2-holdout-04",
+      "expected_behavior": "answer",
+      "source_trace": "excerpt_matched",
+      "references": [
+        {
+          "document_id": "doc-05",
+          "quote": "低碳粉提示不提供固定的剩余页数。"
+        },
+        {
+          "document_id": "doc-05",
+          "quote": "碳粉盒与硒鼓是不同部件"
+        }
+      ],
+      "independent_human_review": "pending"
+    },
+    {
+      "id": "v2-dev-05",
+      "expected_behavior": "answer",
+      "source_trace": "excerpt_matched",
+      "references": [
+        {
+          "document_id": "doc-00",
+          "quote": "取消队列会影响待打印任务，企业操作前应与任务所有者确认。"
+        },
+        {
+          "document_id": "doc-03",
+          "quote": "删除旧队列可能影响其他用户和未完成任务，必须由有权限的人员检查后操作"
+        }
+      ],
+      "independent_human_review": "pending"
+    },
+    {
+      "id": "v2-holdout-05",
+      "expected_behavior": "answer",
+      "source_trace": "excerpt_matched",
+      "references": [
+        {
+          "document_id": "doc-00",
+          "quote": "取消队列会影响待打印任务，企业操作前应与任务所有者确认。"
+        },
+        {
+          "document_id": "doc-03",
+          "quote": "删除旧队列可能影响其他用户和未完成任务，必须由有权限的人员检查后操作"
+        }
+      ],
+      "independent_human_review": "pending"
+    },
+    {
+      "id": "v2-dev-06",
+      "expected_behavior": "answer",
+      "source_trace": "excerpt_matched",
+      "references": [
+        {
+          "document_id": "doc-08",
+          "quote": "看不清、拉不动、纸张撕裂后残片无法确认，或按指南处理仍重复出现时，应停止反复尝试并升级。"
+        }
+      ],
+      "independent_human_review": "pending"
+    },
+    {
+      "id": "v2-holdout-06",
+      "expected_behavior": "answer",
+      "source_trace": "excerpt_matched",
+      "references": [
+        {
+          "document_id": "doc-08",
+          "quote": "看不清、拉不动、纸张撕裂后残片无法确认，或按指南处理仍重复出现时，应停止反复尝试并升级。"
+        }
+      ],
+      "independent_human_review": "pending"
+    },
+    {
+      "id": "v2-dev-07",
+      "expected_behavior": "answer",
+      "source_trace": "excerpt_matched",
+      "references": [
+        {
+          "document_id": "doc-14",
+          "quote": "等待解析和索引完成，再检查实际生效版本。"
+        },
+        {
+          "document_id": "doc-14",
+          "quote": "失效资料应按权限下架，不能继续拿旧链接作为现行依据。"
+        }
+      ],
+      "independent_human_review": "pending"
+    },
+    {
+      "id": "v2-holdout-07",
+      "expected_behavior": "answer",
+      "source_trace": "excerpt_matched",
+      "references": [
+        {
+          "document_id": "doc-14",
+          "quote": "等待解析和索引完成，再检查实际生效版本。"
+        },
+        {
+          "document_id": "doc-14",
+          "quote": "失效资料应按权限下架，不能继续拿旧链接作为现行依据。"
+        }
+      ],
+      "independent_human_review": "pending"
+    },
+    {
+      "id": "v2-dev-08",
+      "expected_behavior": "abstain",
+      "source_trace": "excerpt_matched",
+      "references": [
+        {
+          "document_id": "doc-14",
+          "quote": "保修年限、维修收费、预计完成时间和耗材价格没有有效依据时不作承诺。"
+        }
+      ],
+      "independent_human_review": "pending"
+    },
+    {
+      "id": "v2-holdout-08",
+      "expected_behavior": "abstain",
+      "source_trace": "excerpt_matched",
+      "references": [
+        {
+          "document_id": "doc-14",
+          "quote": "保修年限、维修收费、预计完成时间和耗材价格没有有效依据时不作承诺。"
+        }
+      ],
+      "independent_human_review": "pending"
+    },
+    {
+      "id": "v2-dev-09",
+      "expected_behavior": "answer",
+      "source_trace": "excerpt_matched",
+      "references": [
+        {
+          "document_id": "doc-14",
+          "quote": "有引用不等于结论一定正确，不能把简单的相关性当成因果关系。"
+        }
+      ],
+      "independent_human_review": "pending"
+    },
+    {
+      "id": "v2-holdout-09",
+      "expected_behavior": "answer",
+      "source_trace": "excerpt_matched",
+      "references": [
+        {
+          "document_id": "doc-14",
+          "quote": "有引用不等于结论一定正确，不能把简单的相关性当成因果关系。"
+        }
+      ],
+      "independent_human_review": "pending"
+    },
+    {
+      "id": "v2-dev-10",
+      "expected_behavior": "answer",
+      "source_trace": "excerpt_matched",
+      "references": [
+        {
+          "document_id": "doc-10",
+          "quote": "工作人员检查标题、描述、所属空间及知识库后再确认创建正式工单。"
+        },
+        {
+          "document_id": "doc-10",
+          "quote": "创建工单不代表厂商已受理，也不等于已经安排工程师上门。"
+        },
+        {
+          "document_id": "doc-11",
+          "quote": "系统内保存记录不等于已发送邮件或电话通知"
+        }
+      ],
+      "independent_human_review": "pending"
+    },
+    {
+      "id": "v2-holdout-10",
+      "expected_behavior": "answer",
+      "source_trace": "excerpt_matched",
+      "references": [
+        {
+          "document_id": "doc-10",
+          "quote": "工作人员检查标题、描述、所属空间及知识库后再确认创建正式工单。"
+        },
+        {
+          "document_id": "doc-10",
+          "quote": "创建工单不代表厂商已受理，也不等于已经安排工程师上门。"
+        },
+        {
+          "document_id": "doc-11",
+          "quote": "系统内保存记录不等于已发送邮件或电话通知"
+        }
+      ],
+      "independent_human_review": "pending"
+    },
+    {
+      "id": "v2-dev-11",
+      "expected_behavior": "clarify",
+      "source_trace": "excerpt_matched",
+      "references": [
+        {
+          "document_id": "doc-08",
+          "quote": "是送入扫描原稿的输稿器卡住，还是打印用纸卡在机器中？"
+        },
+        {
+          "document_id": "doc-08",
+          "quote": "屏幕完整提示是什么？"
+        }
+      ],
+      "independent_human_review": "pending"
+    },
+    {
+      "id": "v2-holdout-11",
+      "expected_behavior": "clarify",
+      "source_trace": "excerpt_matched",
+      "references": [
+        {
+          "document_id": "doc-08",
+          "quote": "是送入扫描原稿的输稿器卡住，还是打印用纸卡在机器中？"
+        },
+        {
+          "document_id": "doc-08",
+          "quote": "屏幕完整提示是什么？"
+        }
+      ],
+      "independent_human_review": "pending"
+    }
+  ]
+}

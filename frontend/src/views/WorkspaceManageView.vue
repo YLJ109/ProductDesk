@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import TableSearch from '../components/common/TableSearch.vue'
+
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { listWorkspaces, listInvitations, revokeInvitation, resendInvitation } from '../api/workspaces'
@@ -11,6 +13,9 @@ import WorkspaceMembersPanel from '../components/workspaces/WorkspaceMembersPane
 import InviteMemberDialog from '../components/workspaces/InviteMemberDialog.vue'
 import TablePagination from '../components/common/TablePagination.vue'
 import { requestError } from '../utils/requestError'
+const keyword = ref('')
+const memberRole = ref('')
+
 const route = useRoute()
 const router = useRouter()
 const spaces = ref<Workspace[]>([])
@@ -48,6 +53,10 @@ function closeInvitation(): void {
   inviteOpen.value = false
   void loadDetails()
 }
+function searchInvitations(): void {
+  invitePage.value = 1
+  void loadDetails()
+}
 function refresh(): void {
   if (tab.value === 'members') void memberPanel.value?.refresh()
   else void loadDetails()
@@ -75,7 +84,7 @@ async function loadDetails(): Promise<void> {
   detailsLoading.value = tab.value === 'invitations'
   try {
     if (tab.value === 'invitations') {
-      const result = await listInvitations(id, invitePage.value)
+      const result = await listInvitations(id, invitePage.value, keyword.value.trim())
       if (current() && id === selected.value?.id && tab.value === 'invitations') {
         invitations.value = result.items
         inviteTotal.value = result.total
@@ -129,6 +138,8 @@ onMounted(async () => {
   await load()
 })
 watch([() => route.params.workspaceId, () => route.params.tab], () => {
+  keyword.value = ''
+  memberRole.value = ''
   invitePage.value = 1
   inviteTotal.value = 0
   feedback.value = ''
@@ -156,6 +167,25 @@ onBeforeUnmount(() => {
       <div class="mobile-section">
         <AppSelect :model-value="tab" :options="tabs" aria-label="管理页面" :disabled="busy" @change="selectTab" />
       </div>
+      <TableSearch
+        v-if="canManage"
+        v-model="keyword"
+        :label="tab === 'members' ? '搜索成员邮箱' : '搜索邀请邮箱'"
+        :disabled="detailsLoading || busy"
+        @search="tab === 'invitations' && searchInvitations()"
+      />
+      <AppSelect
+        v-if="tab === 'members' && canManage"
+        v-model="memberRole"
+        :options="[
+          { value: '', label: '全部角色' },
+          { value: 'owner', label: '所有者' },
+          { value: 'admin', label: '管理员' },
+          { value: 'member', label: '普通成员' },
+        ]"
+        aria-label="成员角色"
+        :disabled="busy"
+      />
       <div class="toolbar-actions">
         <button class="icon-button" aria-label="刷新管理数据" :disabled="busy" @click="refresh">
           <AppIcon name="refresh" /></button
@@ -174,6 +204,8 @@ onBeforeUnmount(() => {
         class="management-content"
         :workspace-id="selected.id"
         :owner-id="selected.owner_id"
+        :keyword="keyword"
+        :role="memberRole"
         @busy-change="busy = $event"
       />
       <section v-else-if="tab === 'invitations' && canManage" class="panel data-panel">

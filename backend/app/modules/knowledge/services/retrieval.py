@@ -21,6 +21,7 @@ from app.modules.knowledge.services.knowledge_base import require_readable_knowl
 from app.modules.products.exceptions import ProductNotFoundError
 from app.modules.products.repositories import product as product_repository
 from app.modules.rag.answer import generate_answer
+from app.modules.rag.grounding import encode_sources
 from app.modules.rag.vector_store import search_parent_ids
 
 
@@ -60,7 +61,7 @@ class SourceCollector:
 
 def format_sources(sources: list[KnowledgeBaseAnswerSource]) -> str:
     """普通问答、流式和工具共用相同的引用格式。"""
-    return "\n\n".join(f"[{source.number}] {source.title}\n{source.content}" for source in sources)
+    return encode_sources([source.model_dump(mode="json") for source in sources]) if sources else ""
 
 
 def search_parent_chunks(
@@ -94,9 +95,6 @@ def search_parent_chunks(
         version_ids = document_repository.list_active_version_ids(
             session, workspace_id=workspace_id, knowledge_base_id=knowledge_base_id, **product_scope
         )
-        parent_ids = document_repository.list_active_parent_ids(
-            session, workspace_id=workspace_id, knowledge_base_id=knowledge_base_id, **product_scope
-        )
 
     if not version_ids:
         return []
@@ -108,7 +106,7 @@ def search_parent_chunks(
         version_ids=version_ids,
         query=query,
         top_k=top_k,
-        parent_ids=parent_ids,
+        parent_ids=None,
     )
 
     session.expire_all()  # 检索期间可能发生撤权或版本切换
@@ -124,7 +122,7 @@ def search_parent_chunks(
             **product_scope,
         )
 
-    return parents
+    return parents[:top_k]
 
 
 def prepare_answer_sources(

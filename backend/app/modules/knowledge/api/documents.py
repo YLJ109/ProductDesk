@@ -45,6 +45,7 @@ def list_documents(
     knowledge_base_id: UUID,
     session: SessionDep,
     current_user: CurrentUserDep,
+    q: str = Query("", max_length=100),
     page: Annotated[int, Query(ge=1, description="页码，从 1 开始")] = 1,
     page_size: Annotated[int, Query(ge=1, le=100, description="每页条数，最多 100")] = 10,
 ) -> DocumentListResponse:
@@ -55,6 +56,7 @@ def list_documents(
         user_id=current_user.id,
         page=page,
         page_size=page_size,
+        **({"q": q} if q else {}),
     )
 
 

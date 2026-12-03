@@ -9,6 +9,7 @@ from app.modules.products.schemas.product import (
     ProductCreate,
     ProductListResponse,
     ProductRead,
+    ProductSupportInfo,
     ProductUpdate,
 )
 from app.modules.products.services import product as product_service
@@ -37,6 +38,7 @@ def list_products(
     workspace_id: UUID,
     session: SessionDep,
     current_user: CurrentUserDep,
+    q: str = Query("", max_length=100),
     page: Annotated[int, Query(ge=1, description="页码，从 1 开始")] = 1,
     page_size: Annotated[int, Query(ge=1, le=100, description="每页条数，最多 100")] = 10,
     product_status: Annotated[
@@ -50,6 +52,7 @@ def list_products(
         page=page,
         page_size=page_size,
         product_status=product_status,
+        **({"q": q} if q else {}),
     )
 
 
@@ -69,7 +72,7 @@ def archive_product(
     )
 
 
-@router.get("/{product_id}/support-info", summary="产品关联资料与售后单")
+@router.get("/{product_id}/support-info", response_model=ProductSupportInfo, summary="产品关联资料与售后单")
 def product_support_info(
     workspace_id: UUID,
     product_id: UUID,
@@ -77,9 +80,15 @@ def product_support_info(
     current_user: CurrentUserDep,
     response: Response,
     page: int = Query(1, ge=1),
+    q: str = Query("", max_length=100),
 ):
     """只返回当前成员可访问的资料和工单。"""
     response.headers["Cache-Control"] = "no-store"
     return product_service.product_support_info(
-        session, workspace_id=workspace_id, user_id=current_user.id, product_id=product_id, page=page
+        session,
+        workspace_id=workspace_id,
+        user_id=current_user.id,
+        product_id=product_id,
+        page=page,
+        **({"q": q} if q else {}),
     )

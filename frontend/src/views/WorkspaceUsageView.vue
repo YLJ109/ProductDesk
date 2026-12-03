@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import TableSearch from '../components/common/TableSearch.vue'
+import { matchesKeyword } from '../utils/listFilter'
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { getWorkspaceUsage, listWorkspaces, type WorkspaceUsage } from '../api/workspaces'
@@ -6,6 +8,8 @@ import type { Workspace } from '../types/workspace'
 import AppSelect from '../components/common/AppSelect.vue'
 import AppIcon from '../components/common/AppIcon.vue'
 import { requestError } from '../utils/requestError'
+
+const keyword = ref('')
 
 const route = useRoute(),
   router = useRouter()
@@ -15,6 +19,21 @@ const spaceOptions = computed(() =>
   spaces.value
     .filter((item) => ['owner', 'admin'].includes(item.current_role || ''))
     .map((item) => ({ value: item.id, label: item.name })),
+)
+const provider = ref('')
+const providerOptions = computed(() => [
+  { value: '', label: '全部供应商' },
+  ...Array.from(new Set(result.value?.groups.map((group) => group.provider) ?? [])).map((value) => ({
+    value,
+    label: value,
+  })),
+])
+const filteredGroups = computed(() =>
+  (result.value?.groups ?? []).filter(
+    (group) =>
+      matchesKeyword(keyword.value, group.model, group.provider) &&
+      (!provider.value || group.provider === provider.value),
+  ),
 )
 const period = ref('7')
 const periods = [
@@ -62,7 +81,7 @@ onBeforeUnmount(() => {
 </script>
 <template>
   <section class="usage-page data-panel">
-    <div class="filters">
+    <div class="filters list-filters">
       <div class="space-filter">
         <AppSelect
           :model-value="workspaceId"
@@ -73,13 +92,15 @@ onBeforeUnmount(() => {
         />
       </div>
       <div class="period-filter"><AppSelect v-model="period" :options="periods" aria-label="统计范围" /></div>
+      <TableSearch v-model="keyword" label="搜索模型或供应商" :disabled="loading" />
+      <AppSelect v-model="provider" :options="providerOptions" aria-label="供应商筛选" :disabled="loading" />
       <button class="refresh-action" :disabled="loading" @click="load"><AppIcon name="refresh" />刷新</button>
     </div>
     <p v-if="spacesError" role="alert">{{ spacesError }} <button @click="loadSpaces">重试空间列表</button></p>
     <p v-if="error" role="alert">{{ error }} <button :disabled="loading" @click="load">重试</button></p>
     <p v-if="loading" role="status">正在读取用量…</p>
     <template v-if="result">
-      <div v-if="result.groups.length" class="table-scroll" tabindex="0" aria-label="模型用量列表，可滚动">
+      <div v-if="filteredGroups.length" class="table-scroll" tabindex="0" aria-label="模型用量列表，可滚动">
         <table>
           <thead>
             <tr>
@@ -92,7 +113,7 @@ onBeforeUnmount(() => {
             </tr>
           </thead>
           <tbody>
-            <tr v-for="group in result.groups" :key="JSON.stringify([group.provider, group.model])">
+            <tr v-for="group in filteredGroups" :key="JSON.stringify([group.provider, group.model])">
               <td data-label="供应商 / 模型">
                 <strong>{{ group.model }}</strong><small class="table-meta">{{ group.provider }}</small>
               </td>
@@ -111,7 +132,7 @@ onBeforeUnmount(() => {
       </div>
       <div v-else class="empty" role="status">
         <AppIcon name="layers" />
-        <p>暂无调用记录</p>
+        <p>{{ keyword || provider ? '没有符合筛选条件的调用记录' : '暂无调用记录' }}</p>
       </div>
     </template>
   </section>

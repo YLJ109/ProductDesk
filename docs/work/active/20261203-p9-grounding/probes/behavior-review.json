@@ -1,0 +1,16 @@
+{
+  "probe": "behavior-review",
+  "status": "passed",
+  "findings": [
+    {
+      "id": "behavior-review-1",
+      "probe": "behavior-review",
+      "severity": "low",
+      "status": "reconciled",
+      "location": "backend/evals/after-sales-v3.json:1652",
+      "summary": "v3标注元数据仍保留v2题数\n当前数据集共72题，本轮新增12题、沿用60题，但annotation仍声明new_cases=24、previous_cases=36，未注明这些数字专指v2历史。建议在独立补充元数据中明确v3计数及历史归属；如修改已冻结数据集，应保留旧冻结证据并重新记录哈希，不能悄悄覆盖实验输入。",
+      "evidence": "静态读取after-sales-v3.json确认version=after-sales-v3-grounding、cases含12个v3-*及60个旧题；1652至1653行却沿用24/36。test_after_sales_quality.py:96断言总数72，现有完整性测试未核对annotation计数。此问题仅涉及元数据口径，未证明影响检索或回答执行。",
+      "reconciled_by": "backend/evals/results/grounding-v3-review.json的annotation_supplement明确v3总72、新增12、沿用60，并解释原嵌入24/36属于v2历史；docs/p9-grounding-v3.md、evals/README.md和P9进度同步说明。采用独立补充元数据，保留原冻结数据及哈希，避免事后改写实验输入。已只读复核补充内容。"
+    }
+  ]
+}

@@ -1,7 +1,10 @@
 """应用层保守预算，不代替供应商账单或精确tokenizer。"""
 
+import logging
 from decimal import Decimal
 from threading import Lock
+
+logger = logging.getLogger(__name__)
 
 
 class ModelBudgetExceeded(ValueError):
@@ -38,7 +41,18 @@ class CallBudget:
                 else Decimal(0)
             )
             if self.units + units > self.max_units:
-                raise ModelBudgetExceeded("本轮模型预算已达上限，请缩小问题范围")
+                # 只记计数，不记录提示词、工具正文或凭据。
+                logger.warning(
+                    "model_budget_rejected calls=%s reserved_units=%s next_input_bytes=%s "
+                    "next_output_tokens=%s requested_units=%s max_units=%s",
+                    len(self._seen),
+                    self.units,
+                    input_bytes,
+                    output_tokens,
+                    units,
+                    self.max_units,
+                )
+                raise ModelBudgetExceeded("本轮累计处理量已达上限，请新建会话或减少资料范围后重试")
             if self.max_cost is not None and self.reserved_cost + cost > self.max_cost:
                 raise ModelBudgetExceeded("本轮模型费用预留已达上限")
             self.units += units

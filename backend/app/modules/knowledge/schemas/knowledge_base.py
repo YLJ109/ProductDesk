@@ -73,3 +73,21 @@ class KnowledgeBaseAnswerResponse(BaseModel):
 
     answer: str
     sources: list[KnowledgeBaseAnswerSource]
+
+
+class SourceSection(BaseModel):
+    """已授权的原文定位段落。"""
+
+    id: UUID
+    title: str
+    content: str
+
+
+class SourceContext(BaseModel):
+    """当前生效资料的来源窗口。"""
+
+    document_id: UUID
+    filename: str
+    version_id: UUID
+    parent_id: UUID
+    sections: list[SourceSection]

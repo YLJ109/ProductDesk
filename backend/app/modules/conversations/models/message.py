@@ -43,6 +43,9 @@ class Message(Base):
     # 保存引用编号及片段 ID；读取历史时重新检查资料是否仍可访问。
     sources: Mapped[list[dict]] = mapped_column(JSONB, default=list, server_default="[]")
 
+    # 兼容已有迁移的历史选中文档快照；当前读取仍以实时授权范围为准。
+    document_ids: Mapped[list[str] | None] = mapped_column(JSONB, nullable=True)
+
     # 保存最终执行摘要；旧消息为空，不伪造历史耗时。
     execution_trace: Mapped[dict] = mapped_column(JSONB, default=dict, server_default="{}")
 

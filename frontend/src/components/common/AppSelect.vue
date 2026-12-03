@@ -113,6 +113,20 @@ watch(
     if (value) close()
   },
 )
+watch(
+  () => [props.modelValue, props.options.map((option) => option.value)],
+  () => {
+    if (!opened.value) return
+    if (!props.options.length) {
+      close()
+      return
+    }
+    const selected = props.options.findIndex((option) => option.value === props.modelValue)
+    active.value = selected >= 0 ? selected : Math.min(active.value, props.options.length - 1)
+    scrollActive()
+  },
+  { deep: true, flush: 'sync' },
+)
 onBeforeUnmount(close)
 </script>
 
@@ -156,17 +170,7 @@ onBeforeUnmount(close)
       @pointermove="active = index"
       @click.stop.prevent="choose(index)"
     >
-      <span>{{ option.label }}</span><svg
-        v-if="option.value === modelValue"
-        width="17"
-        height="17"
-        viewBox="0 0 24 24"
-        fill="none"
-        stroke="currentColor"
-        stroke-width="2"
-      >
-        <path d="m5 12 4 4L19 6" />
-      </svg>
+      <span>{{ option.label }}</span><AppIcon v-if="option.value === modelValue" name="check" />
     </div>
   </div>
 </template>
@@ -215,12 +219,10 @@ onBeforeUnmount(close)
   padding: 5px;
   overflow-y: auto;
   border: 1px solid var(--border);
-  border-radius: 6px;
-  background: white;
+  border-radius: var(--radius-control);
+  background: var(--surface);
   color: var(--text);
-  box-shadow:
-    0 12px 40px #17203320,
-    0 2px 6px #17203308;
+  box-shadow: var(--shadow-dialog);
   font-size: 14px;
   font-weight: 400;
   text-align: left;
@@ -232,7 +234,7 @@ onBeforeUnmount(close)
   gap: 12px;
   min-height: var(--control-height);
   padding: 5px 8px;
-  border-radius: 7px;
+  border-radius: var(--radius-control);
   cursor: pointer;
 }
 .select-option span {
@@ -242,7 +244,7 @@ onBeforeUnmount(close)
   flex-shrink: 0;
 }
 .select-option.focused {
-  background: #f1f5fb;
+  background: var(--surface-hover);
 }
 .select-option[aria-selected='true'] {
   background: var(--primary-soft);

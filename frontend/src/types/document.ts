@@ -50,6 +50,7 @@ export interface DocumentListResponse {
 
 // 查询列表时发送的分页参数。
 export interface DocumentListParams {
+  q?: string
   page?: number // 可省略，后端默认第 1 页
   page_size?: number // 可省略，后端默认每页 10 条
 }

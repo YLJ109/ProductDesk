@@ -1,0 +1,15 @@
+{
+  "dataset_sha256": "177f8586afc278d65ba224d5b1b718b21d08b9e9e4a1d810d859a55c844c2be5",
+  "baseline_prompt_catalog_sha256": "33c357f7754c60131938cad6219b465eb7308bbc0eb2cd6fc59cd6f6f481e196",
+  "purpose": "冻结新题后修改提示词；不是盲测或独立人工金标准",
+  "new_holdout_ids": [
+    "v3-holdout-00",
+    "v3-holdout-01",
+    "v3-holdout-02",
+    "v3-holdout-03",
+    "v3-holdout-04",
+    "v3-holdout-05"
+  ],
+  "old_holdout_observed": true,
+  "real_calls": 0
+}

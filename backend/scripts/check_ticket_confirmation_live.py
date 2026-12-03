@@ -130,7 +130,7 @@ def main():
     parser.add_argument("--run", action="store_true", help="在 .env 指定的数据库创建临时数据并清理")
     args = parser.parse_args()
     if not args.run:
-        print("运行方式：uv run python -X utf8 -m scripts.check_ticket_confirmation_live --run")
+        print("运行方式：uv run python -X utf8 -m tests.unit.legacy.check_ticket_confirmation_live --run")
         print("需要 PostgreSQL；会提交专属测试数据后清理，无需 API、Redis、Worker 或模型")
         return
     check_database()

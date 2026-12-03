@@ -9,6 +9,7 @@ from contextvars import ContextVar
 import httpx
 from anyio import CancelScope
 from langchain_core.callbacks import BaseCallbackHandler
+from langchain_core.messages import SystemMessage
 from langchain_core.output_parsers import StrOutputParser
 from langchain_core.prompts import ChatPromptTemplate, MessagesPlaceholder
 from langchain_openai import ChatOpenAI
@@ -18,18 +19,23 @@ from app.core.config import get_settings
 from app.core.prompts import get_prompt
 from app.modules.conversations.budget import ModelBudgetExceeded
 from app.modules.platform.model_config import current_model, load_runtime_model
+from app.modules.rag.grounding import render_grounded_answer
 
 settings = get_settings()
 logger = logging.getLogger(__name__)
 
 EMPTY_ANSWER = "知识库中没有找到相关资料，暂时无法回答。"
 
-SYSTEM_PROMPT = get_prompt("rag_answer_system")
+SYSTEM_PROMPT = get_prompt("rag_answer_system") + "\n" + get_prompt("grounded_output_contract")
 
 REWRITE_SYSTEM_PROMPT = get_prompt("rag_rewrite_system")
 
 ANSWER_PROMPT = ChatPromptTemplate.from_messages(
-    [("system", SYSTEM_PROMPT), MessagesPlaceholder("history", optional=True), ("human", get_prompt("rag_answer_user"))]
+    [
+        SystemMessage(content=SYSTEM_PROMPT),
+        MessagesPlaceholder("history", optional=True),
+        ("human", get_prompt("rag_answer_user")),
+    ]
 )
 
 REWRITE_PROMPT = ChatPromptTemplate.from_messages(
@@ -150,7 +156,7 @@ def generate_answer(question: str, context: str) -> str:
             return EMPTY_ANSWER
 
         chain = ANSWER_PROMPT | create_chat_model() | StrOutputParser()
-        return chain.invoke({"question": question, "context": context})
+        return render_grounded_answer(chain.invoke({"question": question, "context": context}), context)
 
 
 async def stream_answer(
@@ -171,10 +177,13 @@ async def stream_answer(
 
         # 未传回调时保持原调用方式，兼容已有调用者。
         options = {"config": {"callbacks": callbacks}} if callbacks else {}
+        collected = []
         async with aclosing(chain.astream(values, **options)) as chunks:
             async for text in chunks:
                 if text:
-                    yield text
+                    collected.append(text)
+        # 未校验的模型片段不能提前泄露；来源事件仍由上层先行发送。
+        yield render_grounded_answer("".join(collected), context)
 
 
 async def rewrite_question(

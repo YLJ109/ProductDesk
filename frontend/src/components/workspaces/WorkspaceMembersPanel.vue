@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
+import { matchesKeyword } from '../../utils/listFilter'
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { getCurrentUser } from '../../api/auth'
 import { listWorkspaceMembers, removeWorkspaceMember, updateWorkspaceMemberRole } from '../../api/workspaces'
 import type { WorkspaceMember, WorkspaceRole } from '../../types/workspace'
@@ -8,13 +9,24 @@ import AppDialog from '../common/AppDialog.vue'
 import AppIcon from '../common/AppIcon.vue'
 import TablePagination from '../common/TablePagination.vue'
 
-const props = defineProps<{ workspaceId: string; ownerId: string }>()
+const props = withDefaults(defineProps<{ workspaceId: string; ownerId: string; keyword?: string; role?: string }>(), {
+  keyword: '',
+  role: '',
+})
 const emit = defineEmits<{ busyChange: [busy: boolean] }>()
 const members = ref<WorkspaceMember[]>([])
 const userId = ref('')
 const page = ref(1)
-const pages = computed(() => Math.max(1, Math.ceil(members.value.length / 10)))
-const visibleMembers = computed(() => members.value.slice((page.value - 1) * 10, page.value * 10))
+const filteredMembers = computed(() =>
+  members.value.filter(
+    (member) => matchesKeyword(props.keyword, member.email) && (!props.role || member.role === props.role),
+  ),
+)
+watch([() => props.keyword, () => props.role], () => {
+  page.value = 1
+})
+const pages = computed(() => Math.max(1, Math.ceil(filteredMembers.value.length / 10)))
+const visibleMembers = computed(() => filteredMembers.value.slice((page.value - 1) * 10, page.value * 10))
 const loading = ref(false)
 const saving = ref(false)
 const error = ref('')
@@ -161,7 +173,7 @@ onBeforeUnmount(() => {
                   </div>
                 </td>
               </tr>
-              <tr v-if="!members.length">
+              <tr v-if="!filteredMembers.length">
                 <td colspan="3" class="table-empty">{{ loading ? '正在加载…' : '暂无成员' }}</td>
               </tr>
             </tbody>
@@ -170,7 +182,7 @@ onBeforeUnmount(() => {
         <TablePagination
           :page="page"
           :total-pages="pages"
-          :total="members.length"
+          :total="filteredMembers.length"
           :disabled="loading || saving"
           @page-change="page = $event"
         />

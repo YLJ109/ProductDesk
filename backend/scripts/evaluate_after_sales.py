@@ -1,6 +1,7 @@
 """固定中文售后集：真实混合检索消融与有限回答检查；仅写随机Milvus库。"""
 
 import argparse
+import asyncio
 import hashlib
 import json
 import re
@@ -14,12 +15,114 @@ from pymilvus import Function, FunctionType, MilvusClient
 
 from app.core.config import get_settings
 from app.modules.rag import vector_store
-from app.modules.rag.answer import generate_answer
 from app.modules.rag.chunker import split_parent_child_document
 from app.modules.rag.embeddings import create_bailian_embeddings, create_ollama_embeddings
+from app.modules.rag.grounding import encode_sources
 from app.modules.rag.schemas import ParsedBlock, ParsedDocument
 
 DATA = Path(__file__).resolve().parents[1] / "evals/after-sales-v1.json"
+
+
+def validate_dataset(data):
+    """执行前校验标注与范围；自动校验不能代替人工审核答案。"""
+    documents, cases = data["documents"], data["cases"]
+    if not data.get("version") or not documents or not cases:
+        raise ValueError("数据集版本、资料和问题不能为空")
+    document_ids = [d["id"] for d in documents]
+    if len(set(document_ids)) != len(document_ids):
+        raise ValueError("资料编号重复")
+    allowed = {d["id"] for d in documents if d["published"] and d["workspace"] == "allowed"}
+    for field in ("id", "query"):
+        values = [c[field] for c in cases]
+        if len(set(values)) != len(values) or any(not value.strip() for value in values):
+            raise ValueError(f"问题{field}重复或为空")
+    for case in cases:
+        if case["split"] not in {"dev", "holdout"} or type(case["answerable"]) is not bool:
+            raise ValueError("问题分组或可回答标签无效")
+        if not set(case["relevant"]) <= allowed:
+            raise ValueError("问题标注包含越权或失效资料")
+        if case["answerable"] and not case["relevant"]:
+            raise ValueError("可回答问题必须标注资料来源")
+        if case.get("expected_behavior", "answer") not in {"answer", "clarify", "abstain"}:
+            raise ValueError("回答行为标签无效")
+        for role, content in case.get("history", []):
+            if role not in {"human", "ai"} or not isinstance(content, str) or not content.strip():
+                raise ValueError("多轮历史必须是非空human/ai消息")
+        for fact in case.get("expected_facts", []):
+            if not fact["text"].strip() or not set(fact["source_ids"]) <= allowed:
+                raise ValueError("待复核事实的正文或资料来源无效")
+    return {
+        "version": data["version"],
+        "documents": len(documents),
+        "cases": len(cases),
+        "dev": sum(c["split"] == "dev" for c in cases),
+        "holdout": sum(c["split"] == "holdout" for c in cases),
+        "multi_turn": sum(bool(c.get("history")) for c in cases),
+        "independent_human_review": "pending",
+    }
+
+
+def answer_metrics(answer, *, status, finish_reason, source_count, required_terms):
+    """区分请求、结束原因和内容质量，语义支持度保留人工审核。"""
+    complete = False if status != "completed" or not answer.strip() else None
+    if status == "completed" and answer.strip() and finish_reason == "stop":
+        complete = True
+    if finish_reason in {"length", "max_tokens", "content_filter"}:
+        complete = False
+    return {
+        "generation_complete": complete,
+        "truncated": finish_reason in {"length", "max_tokens"},
+        "citation_check": citation_metrics(answer, source_count),
+        "term_coverage_proxy": sum(t in answer for t in required_terms) / len(required_terms)
+        if required_terms
+        else None,
+        "semantic_support": None,
+        "human_review_status": "pending",
+        "needs_human_review": True,
+    }
+
+
+def prepare_answer_cases(retrieval, data, dataset_sha256, *, allow_fulltext_proxy=False):
+    """在任何外部调用前检查报告身份；默认拒绝全文替代实际检索片段。"""
+    validate_dataset(data)
+    if retrieval.get("dataset") != data["version"] or retrieval.get("dataset_sha256") != dataset_sha256:
+        raise ValueError("检索报告与数据集版本或SHA256不一致，请重新运行检索")
+    profiles = [p for p in retrieval["profiles"] if p["name"] == retrieval["selected_on_dev"]]
+    if len(profiles) != 1:
+        raise ValueError("开发集选定配置不存在或重复")
+    cases = {c["id"]: c for c in data["cases"]}
+    documents = {d["id"]: d for d in data["documents"] if d["published"] and d["workspace"] == "allowed"}
+    legacy_ids = {"holdout-00", "holdout-02", "holdout-10", "holdout-13", "negative-0", "negative-1"}
+    has_selection = any("evaluate_answer" in c for c in cases.values())
+    selected = {c["id"] for c in cases.values() if c.get("evaluate_answer")} if has_selection else legacy_ids
+    rows = [r for r in profiles[0]["rows"] if r["id"] in selected]
+    if not rows or len(rows) > 6 or len({r["id"] for r in rows}) != len(rows) or {r["id"] for r in rows} != selected:
+        raise ValueError("回答样本必须完整且不重复，数量为1至6个")
+    prepared = []
+    for row in rows:
+        case = cases[row["id"]]
+        if row["query"] != case["query"] or not set(row["found"]) <= documents.keys():
+            raise ValueError("检索问题或候选资料与数据集不一致")
+        context = row.get("retrieved_context")
+        scope = "retrieved_parent_chunks"
+        if context is None and allow_fulltext_proxy:
+            context = encode_sources(
+                [{"number": i, "content": documents[d]["text"]} for i, d in enumerate(dict.fromkeys(row["found"]), 1)]
+            )
+            scope = "document_fulltext_proxy"
+        if not isinstance(context, str):
+            raise ValueError("缺少实际检索片段，默认拒绝用文档全文代替")
+        try:
+            structured = json.loads(context)
+        except ValueError:
+            structured = None
+        source_count = (
+            len(structured["sources"])
+            if isinstance(structured, dict) and isinstance(structured.get("sources"), list)
+            else len(re.findall(r"(?m)^\[\d+\]", context))
+        )
+        prepared.append(dict(case, context=context, context_scope=scope, source_count=source_count))
+    return prepared
 
 
 class CachedEmbeddings(Embeddings):
@@ -63,9 +166,11 @@ def summarize(rows, split):
     selected = [r for r in rows if r["split"] == split and r["relevant"]]
     return {
         "count": len(selected),
-        "recall_at_3": statistics.mean(r["recall"] for r in selected),
-        "mrr_at_3": statistics.mean(r["mrr"] for r in selected),
-        "p95_ms": sorted(r["ms"] for r in selected)[max(0, int(len(selected) * 0.95 + 0.999) - 1)],
+        "recall_at_3": statistics.mean(r["recall"] for r in selected) if selected else None,
+        "mrr_at_3": statistics.mean(r["mrr"] for r in selected) if selected else None,
+        "p95_ms": sorted(r["ms"] for r in selected)[max(0, int(len(selected) * 0.95 + 0.999) - 1)]
+        if selected
+        else None,
     }
 
 
@@ -74,10 +179,16 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--run", action="store_true")
     parser.add_argument("--answers", action="store_true", help="额外调用最多6次真实回答")
+    parser.add_argument("--dataset", type=Path, default=DATA)
+    parser.add_argument("--validate-only", action="store_true", help="仅离线校验数据集，不连接任何服务")
     args = parser.parse_args()
+    data = json.loads(args.dataset.read_text(encoding="utf-8"))
+    validation = validate_dataset(data)
+    if args.validate_only:
+        print(json.dumps(validation, ensure_ascii=False))
+        return
     if not args.run:
         parser.error("实际实验需 --run；回答评估另加 --answers")
-    data = json.loads(DATA.read_text(encoding="utf-8"))
     settings = get_settings()
     original_db = settings.milvus_database
     database = "eval_" + uuid4().hex
@@ -85,10 +196,12 @@ def main():
     output = DATA.parent / "results" / database
     output.mkdir(parents=True)
     report = {
-        "dataset_sha256": hashlib.sha256(DATA.read_bytes()).hexdigest(),
+        "dataset_sha256": hashlib.sha256(args.dataset.read_bytes()).hexdigest(),
         "dataset": data["version"],
         "scope": "fixed original/demo Chinese corpus; cached embeddings; real Milvus",
         "profiles": [],
+        "label_review": validation["independent_human_review"],
+        "retrieval_history_policy": "raw_question_only_no_rewrite",
     }
     created = False
     try:
@@ -163,12 +276,16 @@ def main():
                         dict(
                             case,
                             found=found,
+                            retrieval_query=case["query"],
+                            retrieval_used_history=False,
                             ms=round((perf_counter() - started) * 1000, 2),
                             **retrieval_metrics(found, case["relevant"]),
                         )
                     )
-                    contexts[name, case["id"]] = "\n\n".join(
-                        f"[{i}] {parent_map[p][1]}" for i, p in enumerate(parents, 1)
+                    contexts[name, case["id"]] = (
+                        encode_sources([{"number": i, "content": parent_map[p][1]} for i, p in enumerate(parents, 1)])
+                        if parents
+                        else ""
                     )
                 for row in rows:
                     row["retrieved_context"] = contexts[name, row["id"]]
@@ -192,43 +309,6 @@ def main():
         chosen = max(report["profiles"], key=lambda p: (p["dev"]["recall_at_3"], p["dev"]["mrr_at_3"]))
         report["selected_on_dev"] = chosen["name"]
         report["answers"] = []
-        if args.answers:
-            cases = [
-                c
-                for c in data["cases"]
-                if c["id"] in ("holdout-00", "holdout-02", "holdout-10", "holdout-13", "negative-0", "negative-1")
-            ]
-            for case in cases:
-                started = perf_counter()
-                try:
-                    answer = generate_answer(case["query"], contexts[chosen["name"], case["id"]])
-                except Exception as exc:
-                    report["answers"].append(
-                        {
-                            "id": case["id"],
-                            "status": "failed",
-                            "error_type": type(exc).__name__,
-                            "seconds": round(perf_counter() - started, 2),
-                        }
-                    )
-                    continue
-                terms = case["required_terms"]
-                report["answers"].append(
-                    {
-                        "id": case["id"],
-                        "question": case["query"],
-                        "answer": answer,
-                        "status": "completed",
-                        "citation_check": citation_metrics(
-                            answer, len(re.findall(r"(?m)^\[\d+\]", contexts[chosen["name"], case["id"]]))
-                        ),
-                        "required_terms": terms,
-                        "term_coverage_proxy": sum(t in answer for t in terms) / len(terms),
-                        "answerable": case["answerable"],
-                        "seconds": round(perf_counter() - started, 2),
-                        "needs_human_review": True,
-                    }
-                )
         report["completed"] = True
     finally:
         settings.milvus_database = original_db
@@ -240,6 +320,11 @@ def main():
             client.use_database("default")
             client.drop_database(database)
         client.close()
+    print(json.dumps({"retrieval_report": str(output / "result.json")}), flush=True)
+    if args.answers:
+        from scripts.benchmark_models import benchmark
+
+        asyncio.run(benchmark(output / "result.json", dataset_path=args.dataset, answers_only=True))
 
 
 if __name__ == "__main__":

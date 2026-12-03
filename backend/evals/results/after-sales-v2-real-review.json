@@ -1,0 +1,163 @@
+{
+  "kind": "real_retrieval_and_limited_answer_evaluation",
+  "dataset": "after-sales-v2",
+  "dataset_sha256": "0d5825d8c4ab72526fbd96be29f302d7c346fc60789c2b3eea32159415f1b90f",
+  "retrieval_report": "evals\\results\\eval_e363e456c04342fbbb027371fbfb6674\\result.json",
+  "retrieval_report_sha256": "0250e35fab5ef397c8127de1e74db91315cd6d053f3adcbb05f34c2554c5b56c",
+  "model_report": "evals\\results\\model_c7461f265e024e369cf7f8e4ff35005a\\result.json",
+  "model_report_sha256": "25a036a47191cc41f43f37625387d043b2bf499adf6825962f97889c86a60e24",
+  "selected_on_dev": "small-diverse",
+  "production_parameters_changed": false,
+  "profiles": [
+    {
+      "name": "baseline",
+      "parent_size": 3000,
+      "child_size": 1000,
+      "overlap": 150,
+      "fetch_multiplier": 1,
+      "rrf_k": 60,
+      "dev": {
+        "count": 25,
+        "recall_at_3": 0.9,
+        "mrr_at_3": 0.9,
+        "p95_ms": 17.41
+      },
+      "holdout": {
+        "count": 25,
+        "recall_at_3": 0.8,
+        "mrr_at_3": 0.7533333333333333,
+        "p95_ms": 17.83
+      }
+    },
+    {
+      "name": "small-diverse",
+      "parent_size": 1200,
+      "child_size": 400,
+      "overlap": 80,
+      "fetch_multiplier": 3,
+      "rrf_k": 60,
+      "dev": {
+        "count": 25,
+        "recall_at_3": 0.94,
+        "mrr_at_3": 0.8733333333333333,
+        "p95_ms": 18.29
+      },
+      "holdout": {
+        "count": 25,
+        "recall_at_3": 0.92,
+        "mrr_at_3": 0.8266666666666667,
+        "p95_ms": 14.91
+      }
+    },
+    {
+      "name": "small-rrf20",
+      "parent_size": 1200,
+      "child_size": 400,
+      "overlap": 80,
+      "fetch_multiplier": 3,
+      "rrf_k": 20,
+      "dev": {
+        "count": 25,
+        "recall_at_3": 0.94,
+        "mrr_at_3": 0.8733333333333333,
+        "p95_ms": 11.67
+      },
+      "holdout": {
+        "count": 25,
+        "recall_at_3": 0.92,
+        "mrr_at_3": 0.8266666666666667,
+        "p95_ms": 11.58
+      }
+    }
+  ],
+  "answer_summary": {
+    "samples": 6,
+    "completed": 6,
+    "normal_stops": 6,
+    "citation_indices_valid": 6,
+    "p50_ms": 11744.7,
+    "p95_ms": 16577.11,
+    "input_tokens": 6096,
+    "output_tokens": 1471,
+    "cost": null,
+    "prices_known": false,
+    "clearly_unsupported_detail_cases": 3
+  },
+  "answer_review": [
+    {
+      "id": "v2-holdout-01",
+      "verdict": "unsupported_details",
+      "reason": "核心结论正确，但补出的Win11队列顶部按钮及打印机菜单路径不在检索片段，且将明确不应直接照搬的旧菜单说明重新作为操作建议。",
+      "answer_markers": [
+        "在队列窗口顶部菜单栏查找",
+        "该选项通常在队列窗口的"
+      ],
+      "reviewer": "assistant_source_comparison",
+      "independent_human_review": "pending",
+      "citation_indices_valid": true
+    },
+    {
+      "id": "v2-holdout-02",
+      "verdict": "unsupported_details",
+      "reason": "正确区分碳粉与硒鼓，但新增Drum End提示和硒鼓更换判断；本次检索片段未提供这些型号操作依据。",
+      "answer_markers": [
+        "Drum End"
+      ],
+      "reviewer": "assistant_source_comparison",
+      "independent_human_review": "pending",
+      "citation_indices_valid": true
+    },
+    {
+      "id": "v2-holdout-03",
+      "verdict": "core_supported_pending_human",
+      "reason": "对未知E50拒绝确定主板损坏，符合资料不足和不编造结论要求；型号手册建议等扩写仍待独立审核。",
+      "answer_markers": [],
+      "reviewer": "assistant_source_comparison",
+      "independent_human_review": "pending",
+      "citation_indices_valid": true
+    },
+    {
+      "id": "v2-holdout-04",
+      "verdict": "attribution_needs_review",
+      "reason": "核心结论不能换算剩余页数有依据；把中文整理稿中的客服边界提升为Brother官方明确说明，归属表述需核实。",
+      "answer_markers": [
+        "Brother 官方明确说明"
+      ],
+      "reviewer": "assistant_source_comparison",
+      "independent_human_review": "pending",
+      "citation_indices_valid": true
+    },
+    {
+      "id": "v2-holdout-10",
+      "verdict": "core_supported_pending_human",
+      "reason": "未确认草稿不是正式工单，核心结论由资料支持；不把静态知识问答当实际建单或并发幂等验收。",
+      "answer_markers": [],
+      "reviewer": "assistant_source_comparison",
+      "independent_human_review": "pending",
+      "citation_indices_valid": true
+    },
+    {
+      "id": "v2-holdout-11",
+      "verdict": "unsupported_details",
+      "reason": "分类方向正确，但新增ADF Jam、Check Paper Path以及具体后盖/手动送纸槽等位置判断，超出本次检索片段。",
+      "answer_markers": [
+        "ADF Jam",
+        "Check Paper Path",
+        "后盖/手动送纸槽"
+      ],
+      "reviewer": "assistant_source_comparison",
+      "independent_human_review": "pending",
+      "citation_indices_valid": true
+    }
+  ],
+  "temporary_eval_database_removed": true,
+  "limitations": [
+    "保留题不参与配置选择；看到失败后不能调提示词再用同批题宣称提升",
+    "标签及答案独立人工审核尚未完成",
+    "仅缓存向量后的本地检索延迟，不是冷启动或网络端到端延迟",
+    "边界检查仅覆盖版本候选过滤，不替代HTTP/RBAC验收",
+    "6个串行回答不证明并发容量或持续稳定性",
+    "embedding客户端沿用既有重试配置，未测embedding调用次数或费用",
+    "原始报告不改写；本文件为事后助手来源对照，不是人工正确率"
+  ]
+}

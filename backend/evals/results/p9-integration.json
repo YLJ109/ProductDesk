@@ -1,0 +1,7 @@
+{
+  "initial_local_env": "6 passed; dependency readiness failed because native Redis6380 unavailable",
+  "isolated_redis": true,
+  "database": "existing configured PostgreSQL, test-owned records only",
+  "exit_code": 0,
+  "cleanup": "finally removes only newly created pd-p9-testredis container"
+}

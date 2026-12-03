@@ -35,3 +35,12 @@ class InvitationManagementRead(InvitationRead):
     """不返回凭证或摘要，只提供可管理状态。"""
 
     revoked_at: datetime | None = None
+
+
+class InvitationPage(BaseModel):
+    """管理邀请分页，不暴露邀请凭证。"""
+
+    items: list[InvitationManagementRead]
+    total: int
+    page: int
+    page_size: int

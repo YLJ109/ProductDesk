@@ -3,6 +3,7 @@ import { isAxiosError } from 'axios'
 import { createConversation, readMessages, streamConversation } from '../api/conversations'
 import type { ChatMessage, ChatViewState, StoredMessage } from '../types/conversation'
 import { requestError } from '../utils/requestError'
+import { createRequestId } from '../utils/requestId'
 import { useChatApproval } from './useChatApproval'
 
 export interface ConversationSessionProps {
@@ -139,7 +140,7 @@ export function useConversationSession(
     const sequence = ++generation
     const request = new AbortController()
     controller = request
-    const requestId = crypto.randomUUID()
+    const requestId = createRequestId()
     messages.value.push(
       { role: 'user', text, requestId, createdAt: new Date().toISOString() },
       { role: 'assistant', text: '', requestId, createdAt: new Date().toISOString(), state: 'pending', sources: [] },

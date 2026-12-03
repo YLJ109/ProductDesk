@@ -20,6 +20,7 @@ export interface ProductListResponse {
 }
 
 export interface ProductListParams {
+  q?: string
   page?: number
   page_size?: number
   product_status?: ProductStatus

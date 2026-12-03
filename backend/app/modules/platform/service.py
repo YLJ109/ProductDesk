@@ -110,35 +110,35 @@ def get_platform_overview(session: Session) -> PlatformOverviewResponse:
     return PlatformOverviewResponse(users_total=total, users_active=active, users_disabled=disabled)
 
 
-def list_platform_users(session: Session, page: int, page_size: int) -> PlatformUserListResponse:
+def list_platform_users(session: Session, page: int, page_size: int, **filters) -> PlatformUserListResponse:
     """组织读取事务与响应字段白名单。"""
     with session.begin():
-        total, users = repository.list_platform_users(session, page, page_size)
+        total, users = repository.list_platform_users(session, page, page_size, **filters)
         items = [PlatformUserResponse.model_validate(user) for user in users]
     return PlatformUserListResponse(items=items, total=total)
 
 
-def list_platform_workspaces(session: Session, page: int, page_size: int) -> PlatformWorkspaceListResponse:
+def list_platform_workspaces(session: Session, page: int, page_size: int, **filters) -> PlatformWorkspaceListResponse:
     """组织读取事务与响应字段白名单。"""
     with session.begin():
-        total, spaces = repository.list_platform_workspaces(session, page, page_size)
+        total, spaces = repository.list_platform_workspaces(session, page, page_size, **filters)
         items = [PlatformWorkspaceResponse.model_validate(space) for space in spaces]
     return PlatformWorkspaceListResponse(items=items, total=total)
 
 
 def list_platform_tasks(
-    session: Session, page: int, page_size: int, kind: Literal["document", "agent"]
+    session: Session, page: int, page_size: int, kind: Literal["document", "agent"], **filters
 ) -> PlatformTaskListResponse:
     """组织读取事务与响应字段白名单。"""
     with session.begin():
-        total, tasks = repository.list_platform_tasks(session, page, page_size, kind)
+        total, tasks = repository.list_platform_tasks(session, page, page_size, kind, **filters)
         items = [PlatformTaskResponse.model_validate(task) for task in tasks]
     return PlatformTaskListResponse(kind=kind, items=items, total=total)
 
 
-def list_platform_audits(session: Session, page: int, page_size: int) -> PlatformAuditListResponse:
+def list_platform_audits(session: Session, page: int, page_size: int, **filters) -> PlatformAuditListResponse:
     """在读取事务内转换响应，避免返回完整数据库对象。"""
     with session.begin():
-        total, records = repository.list_platform_audits(session, page, page_size)
+        total, records = repository.list_platform_audits(session, page, page_size, **filters)
         items = [PlatformAuditResponse.model_validate(record) for record in records]
     return PlatformAuditListResponse(items=items, total=total)

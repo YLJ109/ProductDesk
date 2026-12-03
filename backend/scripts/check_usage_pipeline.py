@@ -12,8 +12,8 @@ from app.modules.agent import service as agent_service
 from app.modules.conversations import streaming
 from app.modules.conversations.execution import ExecutionRecorder
 from app.modules.conversations.usage import ModelUsageRecorder
-from scripts.check_agent_stream import AgentStreamTests
-from scripts.check_conversation_stream import StreamTests
+from tests.unit.legacy.check_agent_stream import AgentStreamTests
+from tests.unit.legacy.check_conversation_stream import StreamTests
 
 
 class UsagePipelineTests(unittest.IsolatedAsyncioTestCase):

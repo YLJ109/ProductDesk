@@ -5,6 +5,7 @@ from uuid import UUID  # 空间和用户编号
 from sqlalchemy import func, select, update
 from sqlalchemy.orm import Session
 
+from app.common.query import text_filter
 from app.common.utils.security import generate_invitation_token, invitation_token_digest
 from app.core.config import get_settings  # 读取邀请有效期
 from app.integrations import email as mailer
@@ -209,10 +210,12 @@ def send_invitation(session: Session, data: InvitationCreate, *, workspace_id: U
     return invitation  # 原始凭证只进入邮件，不放进接口响应
 
 
-def list_invitations(session: Session, *, workspace_id: UUID, user_id: UUID, page: int = 1, page_size: int = 20):
+def list_invitations(
+    session: Session, *, workspace_id: UUID, user_id: UUID, page: int = 1, page_size: int = 20, q: str = ""
+):
     """管理员读取邀请元数据，不返回明文凭证。"""
     require_workspace_manager(session, workspace_id=workspace_id, user_id=user_id)
-    query = select(Invitation).where(Invitation.workspace_id == workspace_id)
+    query = select(Invitation).where(Invitation.workspace_id == workspace_id, text_filter(q, Invitation.email))
     total = session.scalar(select(func.count()).select_from(query.subquery()))
     records = session.scalars(
         query.order_by(Invitation.created_at.desc(), Invitation.id.desc())

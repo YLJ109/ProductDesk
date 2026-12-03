@@ -129,13 +129,13 @@ def search_parent_ids(
     workspace_id: UUID,
     knowledge_base_id: UUID,
     version_ids: list[UUID],
-    parent_ids: list[UUID],
+    parent_ids: list[UUID] | None,
     query: str,
     top_k: int,
     store: Milvus | None = None,
 ) -> list[UUID]:
     """封装客户端生命周期与候选解析，只返回允许范围内的有序父编号。"""
-    if not version_ids or not parent_ids:
+    if not version_ids or parent_ids == []:
         return []
     owns_store = store is None
     if owns_store:
@@ -148,18 +148,18 @@ def search_parent_ids(
             version_ids=version_ids,
             parent_ids=parent_ids,
             query=query,
-            top_k=min(500, top_k * get_settings().rag_fetch_multiplier),
+            top_k=min(500, top_k * max(3 if parent_ids is None else 1, get_settings().rag_fetch_multiplier)),
         )
-        allowed = set(parent_ids)
+        allowed = set(parent_ids) if parent_ids is not None else None
         selected = {}
         for child in children:
             try:
                 parent_id = UUID(str(child.metadata.get("parent_id", "")))
             except (ValueError, TypeError, AttributeError):
                 continue
-            if parent_id in allowed:
+            if allowed is None or parent_id in allowed:
                 selected[parent_id] = None
-        return list(selected)[:top_k]
+        return list(selected)[: 500 if allowed is None else top_k]
     finally:
         if owns_store:
             store.client.close()

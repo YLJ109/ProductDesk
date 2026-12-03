@@ -12,6 +12,7 @@ from app.modules.platform.dependencies import PlatformAdminDep
 from app.modules.platform.schemas import (
     ModelConfigurationRead,
     ModelConfigurationWrite,
+    ModelConnectionResult,
     ModelConnectionTest,
     PlatformAuditListResponse,
     PlatformOverviewResponse,
@@ -40,12 +41,16 @@ def list_platform_users(
     response: Response,
     session: SessionDep,
     administrator: PlatformAdminDep,
+    q: str = Query("", max_length=100),
+    status: str = Query("", max_length=40),
     page: Annotated[int, Query(ge=1)] = 1,
     page_size: Annotated[int, Query(ge=1, le=100)] = 20,
 ) -> PlatformUserListResponse:
     """分页查看账号管理信息，不读取空间资料正文。"""
     response.headers["Cache-Control"] = "no-store"
-    return service.list_platform_users(session, page, page_size)
+    return service.list_platform_users(
+        session, page, page_size, **({"q": q} if q else {}), **({"status": status} if status else {})
+    )
 
 
 @router.patch("/users/{user_id}/status", response_model=PlatformUserResponse)
@@ -78,12 +83,16 @@ def list_platform_workspaces(
     response: Response,
     session: SessionDep,
     administrator: PlatformAdminDep,
+    q: str = Query("", max_length=100),
+    status: str = Query("", max_length=40),
     page: Annotated[int, Query(ge=1)] = 1,
     page_size: Annotated[int, Query(ge=1, le=100)] = 20,
 ) -> PlatformWorkspaceListResponse:
     """查询未删除空间，不绕过租户权限读取业务内容。"""
     response.headers["Cache-Control"] = "no-store"
-    return service.list_platform_workspaces(session, page, page_size)
+    return service.list_platform_workspaces(
+        session, page, page_size, **({"q": q} if q else {}), **({"status": status} if status else {})
+    )
 
 
 @router.get("/tasks", response_model=PlatformTaskListResponse)
@@ -92,12 +101,16 @@ def list_platform_tasks(
     session: SessionDep,
     administrator: PlatformAdminDep,
     kind: Literal["document", "agent"] = "document",
+    q: str = Query("", max_length=100),
+    status: str = Query("", max_length=40),
     page: Annotated[int, Query(ge=1)] = 1,
     page_size: Annotated[int, Query(ge=1, le=100)] = 20,
 ) -> PlatformTaskListResponse:
     """读取已持久化的任务状态，不推测实时服务健康。"""
     response.headers["Cache-Control"] = "no-store"
-    return service.list_platform_tasks(session, page, page_size, kind)
+    return service.list_platform_tasks(
+        session, page, page_size, kind, **({"q": q} if q else {}), **({"status": status} if status else {})
+    )
 
 
 @router.get("/audits", response_model=PlatformAuditListResponse)
@@ -105,12 +118,16 @@ def list_platform_audits(
     response: Response,
     session: SessionDep,
     administrator: PlatformAdminDep,
+    q: str = Query("", max_length=100),
+    status: str = Query("", max_length=40),
     page: Annotated[int, Query(ge=1)] = 1,
     page_size: Annotated[int, Query(ge=1, le=100)] = 20,
 ) -> PlatformAuditListResponse:
     """仅平台管理员可查询审计，不提供修改或删除接口。"""
     response.headers["Cache-Control"] = "no-store"
-    return service.list_platform_audits(session, page, page_size)
+    return service.list_platform_audits(
+        session, page, page_size, **({"q": q} if q else {}), **({"status": status} if status else {})
+    )
 
 
 @router.get("/model-config", response_model=ModelConfigurationRead)
@@ -139,7 +156,7 @@ def write_model_configuration(
         raise HTTPException(422, str(exc)) from None
 
 
-@router.post("/model-config/test")
+@router.post("/model-config/test", response_model=ModelConnectionResult)
 def test_model_configuration(
     payload: ModelConnectionTest,
     response: Response,

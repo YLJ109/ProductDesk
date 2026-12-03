@@ -7,6 +7,7 @@ from uuid import UUID
 from sqlalchemy import func, select, text
 from sqlalchemy.orm import Session
 
+from app.common.query import text_filter
 from app.modules.agent.models import AgentRun
 from app.modules.auth.models.user import User
 from app.modules.knowledge.models.job import Job
@@ -26,37 +27,51 @@ def get_platform_overview(session: Session) -> tuple[int, int, int]:
     return total, active, disabled
 
 
-def list_platform_users(session: Session, page: int, page_size: int) -> tuple[int, Sequence[User]]:
-    """读取数据，由服务管理事务。"""
-    total = session.scalar(select(func.count(User.id))) or 0
-    users = session.scalars(
-        select(User).order_by(User.created_at.desc(), User.id).offset((page - 1) * page_size).limit(page_size)
+def list_platform_users(
+    session: Session, page: int, page_size: int, q: str = "", status: str = ""
+) -> tuple[int, Sequence[User]]:
+    """先在同一查询筛选，再统计与分页。"""
+    query = select(User).where(text_filter(q, User.email, User.id))
+    if status:
+        query = query.where(User.status == status)
+    total = session.scalar(select(func.count()).select_from(query.subquery())) or 0
+    rows = session.scalars(
+        query.order_by(User.created_at.desc(), User.id.desc()).offset((page - 1) * page_size).limit(page_size)
     ).all()
-    return total, users
+    return total, rows
 
 
-def list_platform_workspaces(session: Session, page: int, page_size: int) -> tuple[int, Sequence[Workspace]]:
-    """读取数据，由服务管理事务。"""
-    condition = Workspace.deleted_at.is_(None)
-    total = session.scalar(select(func.count(Workspace.id)).where(condition)) or 0
-    spaces = session.scalars(
+def list_platform_workspaces(
+    session: Session, page: int, page_size: int, q: str = "", status: str = ""
+) -> tuple[int, Sequence[Workspace]]:
+    """先在同一查询筛选，再统计与分页。"""
+    query = (
         select(Workspace)
-        .where(condition)
-        .order_by(Workspace.created_at.desc(), Workspace.id)
-        .offset((page - 1) * page_size)
-        .limit(page_size)
+        .where(text_filter(q, Workspace.name, Workspace.id, Workspace.owner_id))
+        .where(Workspace.deleted_at.is_(None))
+    )
+    if status:
+        query = query.where(Workspace.status == status)
+    total = session.scalar(select(func.count()).select_from(query.subquery())) or 0
+    rows = session.scalars(
+        query.order_by(Workspace.created_at.desc(), Workspace.id.desc()).offset((page - 1) * page_size).limit(page_size)
     ).all()
-    return total, spaces
+    return total, rows
 
 
-def list_platform_tasks(session: Session, page: int, page_size: int, kind: Literal["document", "agent"]):
-    """读取数据，由服务管理事务。"""
+def list_platform_tasks(
+    session: Session, page: int, page_size: int, kind: Literal["document", "agent"], q: str = "", status: str = ""
+):
+    """先在同一查询筛选，再统计与分页。"""
     model = Job if kind == "document" else AgentRun
-    total = session.scalar(select(func.count(model.id))) or 0
-    tasks = session.scalars(
-        select(model).order_by(model.created_at.desc(), model.id).offset((page - 1) * page_size).limit(page_size)
+    query = select(model).where(text_filter(q, model.id, model.workspace_id))
+    if status:
+        query = query.where(model.status == status)
+    total = session.scalar(select(func.count()).select_from(query.subquery())) or 0
+    rows = session.scalars(
+        query.order_by(model.created_at.desc(), model.id.desc()).offset((page - 1) * page_size).limit(page_size)
     ).all()
-    return total, tasks
+    return total, rows
 
 
 def lock_bootstrap(session: Session) -> None:
@@ -93,16 +108,22 @@ def save_audit(session: Session, audit: PlatformAuditLog) -> None:
     session.flush()
 
 
-def list_platform_audits(session: Session, page: int, page_size: int) -> tuple[int, Sequence[PlatformAuditLog]]:
-    """按时间和编号稳定分页，不修改审计记录。"""
-    total = session.scalar(select(func.count(PlatformAuditLog.id))) or 0
-    records = session.scalars(
-        select(PlatformAuditLog)
-        .order_by(PlatformAuditLog.created_at.desc(), PlatformAuditLog.id.desc())
+def list_platform_audits(
+    session: Session, page: int, page_size: int, q: str = "", status: str = ""
+) -> tuple[int, Sequence[PlatformAuditLog]]:
+    """先在同一查询筛选，再统计与分页。"""
+    query = select(PlatformAuditLog).where(
+        text_filter(q, PlatformAuditLog.reason, PlatformAuditLog.actor_id, PlatformAuditLog.target_user_id)
+    )
+    if status:
+        query = query.where(PlatformAuditLog.action == status)
+    total = session.scalar(select(func.count()).select_from(query.subquery())) or 0
+    rows = session.scalars(
+        query.order_by(PlatformAuditLog.created_at.desc(), PlatformAuditLog.id.desc())
         .offset((page - 1) * page_size)
         .limit(page_size)
     ).all()
-    return total, records
+    return total, rows
 
 
 def get_model_configuration(session: Session, *, lock: bool = False) -> ModelConfiguration | None:

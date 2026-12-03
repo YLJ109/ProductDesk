@@ -6,11 +6,14 @@ from sqlalchemy.orm import Session  # 数据库会话
 
 from app.common.utils import upload_validation
 from app.integrations import storage
+from app.integrations.exceptions import EmptyStoredFileError, StoredFileTooLargeError
 from app.modules.knowledge.dispatch import enqueue_parse_job  # 将解析任务发送到队列
 from app.modules.knowledge.exceptions import (
     DocumentNotFoundError,
     DocumentPreviewNotReadyError,
     KnowledgeBaseNotFoundError,
+    UploadTooLargeError,
+    UploadValidationError,
 )
 from app.modules.knowledge.repositories import document as document_repository
 from app.modules.knowledge.repositories import job as job_repository  # 任务数据库操作
@@ -67,7 +70,12 @@ def upload_document(
         upload_validation.validate_pdf_upload(source)
     else:
         upload_validation.validate_text_upload(source)
-    stored = storage.save_upload(source)  # 文件校验和写入期间不持有数据库事务
+    try:
+        stored = storage.save_upload(source)  # 文件校验和写入期间不持有数据库事务
+    except StoredFileTooLargeError as error:
+        raise UploadTooLargeError(str(error)) from error
+    except EmptyStoredFileError as error:
+        raise UploadValidationError(str(error)) from error
 
     committing = False
     try:
@@ -128,7 +136,14 @@ def upload_document(
 
 
 def list_documents(
-    session: Session, *, workspace_id: UUID, knowledge_base_id: UUID, user_id: UUID, page: int = 1, page_size: int = 10
+    session: Session,
+    *,
+    workspace_id: UUID,
+    knowledge_base_id: UUID,
+    user_id: UUID,
+    page: int = 1,
+    page_size: int = 10,
+    q: str = "",
 ) -> DocumentListResponse:
     """检查知识库可见范围，返回文档分页列表。"""
 
@@ -145,9 +160,12 @@ def list_documents(
         knowledge_base_id=knowledge_base_id,
         offset=(page - 1) * page_size,
         limit=page_size,
+        **({"q": q} if q else {}),
     )
 
-    total = document_repository.count_documents(session, workspace_id=workspace_id, knowledge_base_id=knowledge_base_id)
+    total = document_repository.count_documents(
+        session, workspace_id=workspace_id, knowledge_base_id=knowledge_base_id, **({"q": q} if q else {})
+    )
 
     return DocumentListResponse(
         items=[DocumentRead.model_validate(document) for document in documents],

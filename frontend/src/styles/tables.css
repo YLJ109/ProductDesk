@@ -317,3 +317,114 @@ a.table-name:hover {
   color: var(--muted);
   background: var(--surface-hover);
 }
+
+/* 列表搜索、筛选和操作共用一行工具栏。 */
+form[role='search'].table-search {
+  display: flex;
+  align-items: center;
+  flex-direction: row;
+  gap: 8px;
+  min-width: 0;
+  flex: 0 1 320px;
+  margin: 0;
+}
+.table-search input {
+  min-width: 0;
+}
+.table-search button {
+  flex-shrink: 0;
+}
+.table-search button[type='submit'] {
+  padding-inline: 8px;
+}
+.table-search svg {
+  width: 16px;
+  height: 16px;
+}
+.list-filters {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.list-filters > .app-select {
+  width: 160px;
+}
+.list-filters > button:not(.app-select) {
+  flex-shrink: 0;
+}
+.toolbar button,
+.admin-toolbar button,
+.list-filters button {
+  white-space: nowrap;
+}
+.admin-toolbar {
+  flex-wrap: wrap;
+}
+@media (min-width: 641px) {
+  .page-toolbar.list-filters,
+  .list-filters,
+  .admin-toolbar,
+  .products-page > .toolbar.toolbar,
+  .knowledge-page > .toolbar.toolbar,
+  .documents-page > .toolbar.toolbar,
+  .usage-page > .filters.filters {
+    flex-wrap: nowrap;
+  }
+  .page-toolbar.list-filters > .app-select,
+  .list-filters > .app-select,
+  .admin-toolbar > .app-select,
+  .knowledge-page > .toolbar > .app-select {
+    width: 160px;
+    flex: 0 0 160px;
+  }
+  .page-toolbar.list-filters > button:last-child:not(.app-select) {
+    margin-left: auto;
+  }
+  .products-page .product-actions.product-actions,
+  .knowledge-page .toolbar > .actions,
+  .documents-page .toolbar > .actions {
+    flex-wrap: nowrap;
+    flex-shrink: 0;
+  }
+  .products-page .workspace-actions.workspace-actions {
+    flex-wrap: nowrap;
+    flex: 0 0 auto;
+  }
+  .products-page .workspace-picker.workspace-picker {
+    flex-wrap: nowrap;
+  }
+  .products-page .workspace-picker .app-select {
+    width: 160px;
+    flex: 0 0 160px;
+  }
+  .admin-toolbar .space-control {
+    flex: 0 1 260px;
+  }
+  .usage-page .filters .space-filter {
+    flex: 0 1 200px;
+    min-width: 120px;
+  }
+  .usage-page .filters .period-filter {
+    flex: 0 0 140px;
+  }
+}
+@media (max-width: 640px) {
+  form[role='search'].table-search {
+    flex: 1 1 100%;
+    width: 100%;
+  }
+  .list-filters > .app-select {
+    flex: 1;
+    min-width: 120px;
+  }
+}
+
+@media (min-width: 641px) {
+  .products-page > .toolbar {
+    overflow-x: auto;
+  }
+  .products-page > .toolbar form.table-search {
+    min-width: 180px;
+  }
+}

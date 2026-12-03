@@ -1,0 +1,16 @@
+{
+  "probe": "test-coverage",
+  "findings": [
+    {
+      "id": "test-coverage-1",
+      "location": "backend/tests/unit/test_after_sales_quality.py:108",
+      "summary": "缺少真实模型回答样本数量上限的回归检查\r\n新预检承诺每次最多6个回答，但当前预检参数化测试仅覆盖哈希、版本、缺失、重复、问题和权限，runner仅使用1个样本。删除len(rows)>6保护仍可通过这些断言。建议增加7个不同且均选中样本，断言在load_runtime_model前拒绝，并保留6个样本成功的边界。",
+      "evidence": "backend/scripts/evaluate_after_sales.py prepare_answer_cases的len(rows)>6为本次新增外部调用数量保护；test_preflight_rejects_inconsistent_report参数未包含上限，test_v2_preserves_old_cases_and_has_new_unreviewed_holdout只验证固定数据集恰为6条；已静态核对backend/tests相关测试，无7条样本拒绝断言。",
+      "probe": "test-coverage",
+      "status": "reconciled",
+      "severity": "medium",
+      "reconciled_by": "backend/tests/unit/test_after_sales_quality.py:143新增6/7参数边界回归：6个唯一且全部选中的合法样本成功准备，7个样本在数据版本、SHA256和标签均一致时触发1至6限制，且明确断言load_runtime_model未调用。静态复审确认删除数量上限将不能满足异常及未加载断言；本探针未运行测试。"
+    }
+  ],
+  "status": "passed"
+}

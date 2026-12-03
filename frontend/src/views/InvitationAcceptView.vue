@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { isUnauthorizedRecovery } from '../api/http'
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { onBeforeRouteLeave, onBeforeRouteUpdate, RouterLink, useRoute, useRouter } from 'vue-router'
 import { isAxiosError } from 'axios'
@@ -26,6 +27,7 @@ onBeforeUnmount(() => {
   sequence += 1
 })
 onBeforeRouteLeave(() => {
+  if (isUnauthorizedRecovery()) return true
   if (busy.value && !allowNavigation) return false
 })
 onBeforeRouteUpdate(() => {

@@ -92,3 +92,31 @@
   gap: 6px;
   min-width: 0;
 }
+
+/* 列表搜索的图标按钮与输入共享边框，焦点由整体承接。 */
+.table-search-field {
+  display: flex;
+  align-items: center;
+  flex: 1;
+  min-width: 0;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-control);
+  background: var(--surface);
+}
+.table-search-field:focus-within {
+  outline: var(--focus-width) solid var(--focus-ring);
+  outline-offset: 1px;
+}
+.table-search-field input[type='search'] {
+  min-height: calc(var(--control-height) - 2px);
+  padding-left: 0;
+  border: 0;
+  background: transparent;
+}
+.table-search-field > button {
+  min-height: calc(var(--control-height) - 2px);
+  border: 0;
+}
+.table-search-field :focus-visible {
+  outline: none;
+}

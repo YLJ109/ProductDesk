@@ -2,11 +2,12 @@ import logging
 from typing import Annotated
 from uuid import UUID
 
-from fastapi import APIRouter, Query, Response
+from fastapi import APIRouter, Depends, Query, Response
 from fastapi.responses import StreamingResponse
 
 from app.common.web.dependencies import CheckpointDep, CurrentUserDep, SessionDep
 from app.modules.conversations import service as conversation_service
+from app.modules.conversations.admission import require_capacity
 from app.modules.conversations.schemas import (
     ConversationCreate,
     ConversationMode,
@@ -90,7 +91,13 @@ def list_messages(
     )
 
 
-@router.post("/{conversation_id}/messages/stream", summary="发送对话消息")
+@router.post(
+    "/{conversation_id}/messages/stream",
+    dependencies=[Depends(require_capacity)],
+    response_class=StreamingResponse,
+    responses={200: {"content": {"text/event-stream": {"schema": {"type": "string"}}}}},
+    summary="发送对话消息",
+)
 def send_message(
     workspace_id: UUID,
     knowledge_base_id: UUID,

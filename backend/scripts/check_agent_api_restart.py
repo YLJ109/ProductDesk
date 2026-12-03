@@ -16,8 +16,8 @@ import httpx
 from app.modules.agent import approval
 from app.modules.agent.exceptions import AgentRunConflictError
 from app.modules.agent.schemas import AgentApprovalResult, AgentRunRead
-from scripts.check_message_approval import check_live
 from scripts.manage_p5_demo import api_client
+from tests.unit.legacy.check_message_approval import check_live
 
 
 class TestAPI:

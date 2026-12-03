@@ -1,0 +1,12 @@
+{
+  "provider": "bailian",
+  "model": "qwen-plus",
+  "currency": "CNY",
+  "region": "China (Beijing)",
+  "verified_on": "2026-12-03",
+  "source": "https://help.aliyun.com/zh/model-studio/model-pricing",
+  "max_input_tokens": 128000,
+  "input_per_million": "0.8",
+  "output_per_million": {"non_thinking": "2", "thinking": "8"},
+  "scope": "北京低输入档实时API公开标价；不是国际区、Batch、缓存折扣、免费额度或账户账单。需显式选择思考模式，不自动写入生产价格。"
+}

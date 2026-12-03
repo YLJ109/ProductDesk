@@ -14,6 +14,7 @@ class Ticket(Base):
     __tablename__ = "tickets"
 
     __table_args__ = (
+        CheckConstraint("priority IN ('low', 'normal', 'high', 'urgent')", name="ck_tickets_priority"),
         UniqueConstraint("source_draft_id", name="uq_tickets_source_draft"),
         CheckConstraint("status IN ('open', 'processing', 'closed')", name="ck_tickets_status"),
         Index("ix_tickets_workspace_created", "workspace_id", "created_at"),
@@ -28,6 +29,10 @@ class Ticket(Base):
     knowledge_base_id: Mapped[UUID] = mapped_column(ForeignKey("knowledge_bases.id", ondelete="RESTRICT"))
     created_by: Mapped[UUID] = mapped_column(ForeignKey("users.id", ondelete="RESTRICT"))
     product_id: Mapped[UUID] = mapped_column(ForeignKey("products.id", ondelete="RESTRICT"))
+
+    customer_reference: Mapped[str | None] = mapped_column(String(100), nullable=True)
+    priority: Mapped[str] = mapped_column(String(20), server_default="normal")
+    due_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
 
     subject: Mapped[str] = mapped_column(String(100))
     description: Mapped[str] = mapped_column(Text)

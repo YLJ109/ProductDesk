@@ -26,6 +26,7 @@ def main() -> None:
             BACKEND,
         ),
         ("前端格式检查", [pnpm, "format:check"], FRONTEND),
+        ("前端行为回归", [pnpm, "test"], FRONTEND),
         ("前端类型与构建", [pnpm, "build"], FRONTEND),
     ]
     steps.append(("pytest 离线回归", [sys.executable, "-X", "utf8", "-m", "pytest", "-q"], BACKEND))

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import TableSearch from '../components/common/TableSearch.vue'
 import ResourceActions from '../components/common/ResourceActions.vue'
 import AppSelect from '../components/common/AppSelect.vue'
 import AppDialog from '../components/common/AppDialog.vue'
@@ -34,6 +35,7 @@ const {
   loading,
   errorMessage,
   selectedStatus,
+  keyword,
   page,
   pageSize,
   totalPages,
@@ -203,6 +205,13 @@ onMounted(loadWorkspaces)
           @changed="loadWorkspaces"
         />
       </div>
+      <TableSearch
+        v-if="workspaceId"
+        v-model="keyword"
+        label="搜索产品名称或编号"
+        :disabled="loading || saving || spaceSaving"
+        @search="changeStatus"
+      />
       <div v-if="workspaceId" class="product-actions">
         <label class="sr-only" for="product-status">产品状态</label>
         <AppSelect

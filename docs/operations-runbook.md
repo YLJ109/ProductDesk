@@ -57,3 +57,16 @@ uv run python -m scripts.backup_restore restore --project <new-project> --compos
 构建 `productdesk-api:delivery-20261202` 与 `productdesk-web:delivery-20261202` 后，运行 `uv run python -m scripts.check_delivery_deployment --live`。它创建随机项目、独立 Milvus 库、HTTPS 本地 CA，验证登录至工单的真实链路、向量重建、桌面/手机页面和依赖故障；只删除自身演练资源。需端口18088/18443空闲和已安装 Playwright Chromium。`--image-tag` 可指定其他同批镜像标签。
 
 结果在忽略的 `backend/test-artifacts`。健康接口负载只是40请求、并发4的冒烟，不能当模型并发容量报告；本地 CA HTTPS 不等于公网域名证书上线。GitHub 远端 CI 运行、企业备份调度、通知接入及公网部署须在相应环境另留证据。
+
+## 2026-12-03 接口收紧发布注意
+
+企业整改第1批见 `work/active/20261203-enterprise-review/p1-remediation.md`。应用总请求体21MiB（含multipart开销），业务文档仍20MiB；Caddy配置同上限。两个旧知识库问答HTTP接口返回410，发布前核对外部消费者并迁移会话消息接口。SSE业务正文/来源/草稿延后至最终权限与版本复核后发送，执行进度保持实时。正常环境应完成默认pytest、容器Caddy配置验证、真实页面和隔离集成，再部署；本地代码修改不代表虚拟机已加载。
+
+
+## 2026-12-03 限流、监控与发布边界
+
+当前整改状态见[CURRENT](CURRENT.md)。`python -m scripts.monitor_operations --once`输出一次依赖与运维状态；去掉--once则每60秒探测，只输出首次、变化和恢复，交给企业已有日志/监控平台采集，不自动外发。`--disk-path`应指向实际资料卷，阈值默认2GiB；没有采集心跳时不能以零积压宣称Worker/Beat正常。
+
+生成入口的CHAT_USER_CONCURRENCY/CHAT_WORKSPACE_CONCURRENCY、用户/空间分钟请求和空间每日轮次见backend/.env.example。Redis不可用返回503；限额返回429；结束释放并发槽、分钟及每日额度不退款。Redis租约TTL为生成总截止加60秒，避免失联永久占槽；这不是供应商费用或token总额度。
+
+Compose的TRUSTED_PROXY_IPS只填实际受信任的反向代理地址，默认127.0.0.1；不要恢复为*。应用容器去能力、no-new-privileges及资源上限需先在目标机器演练。新增工单迁移为增量字段，降级删除字段会丢失新增信息，先导出并按发布回滚方案处理。现有保留报告继续只读；没有企业政策和明确删除范围时不运行永久删除。

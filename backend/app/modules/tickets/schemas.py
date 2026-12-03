@@ -2,7 +2,7 @@ from datetime import datetime
 from typing import Literal
 from uuid import UUID
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import AwareDatetime, BaseModel, ConfigDict, Field
 
 from app.core.prompts import get_prompt
 
@@ -70,6 +70,7 @@ class TicketActivityRead(BaseModel):
     model_config = ConfigDict(from_attributes=True)
     id: UUID
     actor_id: UUID
+    actor_label: str = "人员不可用"
     status: str
     note: str
     created_at: datetime
@@ -83,19 +84,41 @@ class TicketDetail(TicketRead):
     created_by: UUID
     product_id: UUID
     description: str
+    customer_reference: str | None = None
+    priority: Literal["low", "normal", "high", "urgent"] = "normal"
+    due_at: datetime | None = None
     assigned_to: UUID | None = None
+    assignee_label: str = "未分配"
+    activities_next_cursor: str | None = None
     version: int
     resolution_note: str | None = None
     updated_at: datetime
     activities: list[TicketActivityRead] = Field(default_factory=list)
 
 
+class TicketPage(BaseModel):
+    """可访问工单的分页响应。"""
+
+    items: list[TicketDetail]
+    total: int = Field(ge=0)
+
+
 class TicketUpdate(BaseModel):
     """版本号防止两个处理人覆盖彼此结果。"""
 
     model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
+    customer_reference: str | None = Field(default=None, max_length=100)
+    priority: Literal["low", "normal", "high", "urgent"] | None = None
+    due_at: AwareDatetime | None = None
     subject: str | None = Field(default=None, min_length=1, max_length=100)
     version: int = Field(ge=1)
     status: Literal["open", "processing", "closed"] | None = None
     assigned_to: UUID | None = None
     note: str = Field(default="", max_length=2000)
+
+
+class TicketActivityPage(BaseModel):
+    """最新在前，以最后一条记录的时间和编号继续读取。"""
+
+    items: list[TicketActivityRead]
+    next_cursor: str | None = None

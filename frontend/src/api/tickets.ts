@@ -1,12 +1,8 @@
 import { http } from './http'
 
-export interface TicketReceipt {
-  id: string
-  source_draft_id: string
-  subject: string
-  status: 'open' | 'processing' | 'closed'
-  created_at: string
-}
+import type { TicketReceipt, ManagedTicket, TicketActivity } from '../types/ticket'
+
+export type { TicketReceipt, ManagedTicket } from '../types/ticket'
 
 function draftPath(workspaceId: string, baseId: string, draftId: string): string {
   return `/workspaces/${encodeURIComponent(workspaceId)}/knowledge-bases/${encodeURIComponent(baseId)}/ticket-drafts/${encodeURIComponent(draftId)}`
@@ -25,23 +21,11 @@ export async function cancelDraft(workspaceId: string, baseId: string, draftId: 
   ).data
 }
 
-export interface ManagedTicket extends TicketReceipt {
-  workspace_id: string
-  knowledge_base_id: string
-  created_by: string
-  product_id: string
-  description: string
-  assigned_to: string | null
-  version: number
-  resolution_note: string | null
-  updated_at: string
-  activities: { id: string; actor_id: string; status: string; note: string; created_at: string }[]
-}
-export async function listTickets(workspaceId: string, page: number, status: string) {
+export async function listTickets(workspaceId: string, page: number, status: string, q = '') {
   return (
     await http.get<{ items: ManagedTicket[]; total: number }>(
       `/workspaces/${encodeURIComponent(workspaceId)}/tickets`,
-      { params: { page, page_size: 20, status: status || undefined } },
+      { params: { page, page_size: 20, status: status || undefined, q: q || undefined } },
     )
   ).data
 }
@@ -53,7 +37,16 @@ export async function readTicket(workspaceId: string, id: string) {
 export async function updateTicket(
   workspaceId: string,
   id: string,
-  data: { version: number; subject?: string; status?: string; note?: string; assigned_to?: string | null },
+  data: {
+    customer_reference?: string | null
+    priority?: string
+    due_at?: string | null
+    version: number
+    subject?: string
+    status?: string
+    note?: string
+    assigned_to?: string | null
+  },
 ) {
   return (
     await http.patch<ManagedTicket>(
@@ -67,4 +60,13 @@ export async function deleteTicket(workspaceId: string, id: string, version: num
   return http.delete(`/workspaces/${encodeURIComponent(workspaceId)}/tickets/${encodeURIComponent(id)}`, {
     params: { version },
   })
+}
+
+export async function listTicketActivities(workspaceId: string, id: string, cursor: string) {
+  return (
+    await http.get<{ items: TicketActivity[]; next_cursor: string | null }>(
+      `/workspaces/${encodeURIComponent(workspaceId)}/tickets/${encodeURIComponent(id)}/activities`,
+      { params: { cursor } },
+    )
+  ).data
 }

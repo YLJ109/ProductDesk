@@ -87,7 +87,11 @@ def main():
                 "provider": "bailian",
                 "connection": {key: value for key, value in body["cloud"].items() if key != "api_key"},
             }
-            with patch.object(model_config, "test_connection", new=AsyncMock(return_value={"ok": True})) as mock_probe:
+            with patch.object(
+                model_config,
+                "test_connection",
+                new=AsyncMock(return_value={"ok": True, "duration_ms": 1, "message": "fixture"}),
+            ) as mock_probe:
                 assert client.post(path + "/test", json=probe, headers=headers).status_code == 200
                 assert client.post(path + "/test", json=probe, headers=headers).status_code == 429
                 mock_probe.assert_awaited_once()

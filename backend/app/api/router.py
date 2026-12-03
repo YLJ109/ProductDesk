@@ -9,7 +9,6 @@ from app.modules.knowledge.api.jobs import router as jobs_router  # 任务接口
 from app.modules.knowledge.api.knowledge_bases import router as knowledge_bases_router
 from app.modules.platform.router import router as platform_router
 from app.modules.products.api.products import router as products_router
-from app.modules.tickets.api import router as ticket_management_router
 from app.modules.tickets.router import router as tickets_router
 from app.modules.workspaces.api.invitations import router as invitations_router
 from app.modules.workspaces.api.workspaces import router as workspaces_router
@@ -32,7 +31,6 @@ api_router.include_router(agent_router)
 api_router.include_router(conversations_router)
 api_router.include_router(tickets_router)
 
-api_router.include_router(ticket_management_router)
 
 api_router.include_router(platform_router)
 

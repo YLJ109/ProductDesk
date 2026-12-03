@@ -2,8 +2,8 @@
 import { computed, nextTick, onActivated, onBeforeUnmount, onDeactivated, onMounted, ref, watch } from 'vue'
 import { useEventListener } from '@vueuse/core'
 import { useRoute, useRouter } from 'vue-router'
-import { listConversations, renameConversation, deleteConversation } from '../api/conversations'
-import type { Conversation } from '../types/conversation'
+import { renameConversation, deleteConversation } from '../api/conversations'
+import { useConversationHistory } from '../composables/useConversationHistory'
 import { readProduct } from '../api/products'
 import { listWorkspaces } from '../api/workspaces'
 import { listKnowledgeBases } from '../api/knowledgeBases'
@@ -33,7 +33,11 @@ const loading = ref(false)
 const error = ref('')
 const locked = ref(false)
 const generation = ref(0)
-const conversations = ref<Conversation[]>([])
+const { conversations, historyError, historyLoading, historyTotal, loadConversations, resetHistory } =
+  useConversationHistory(workspaceId, baseId, mode, (id) => {
+    if (id) selectConversation(id)
+    else remember()
+  })
 const selectedId = ref('')
 const visibleConversations = computed(() =>
   conversations.value.filter((item) =>
@@ -62,15 +66,10 @@ watch([scopedProductId, workspaceId], async ([id, space]) => {
   }
 })
 const mobileHistory = ref(false)
-const historyError = ref('')
-const historyLoading = ref(false)
-const historyPage = ref(1)
-const historyTotal = ref(0)
 const panelStates = new Map<string, { draft: string; scrollTop: number; atBottom: boolean }>()
 const panelStateKey = computed(() => `${workspaceId.value}:${baseId.value}:${selectedId.value || 'new'}`)
 const workspaceOptions = computed(() => workspaces.value.map((item) => ({ value: item.id, label: item.name })))
 const baseOptions = computed(() => bases.value.map((item) => ({ value: item.id, label: item.name })))
-let historyRequest = 0
 let scopeRequest = 0
 let disposed = false
 let active = true
@@ -115,40 +114,6 @@ function selectConversation(id: string): void {
   remember()
 }
 
-async function loadConversations(more = false, restore = false, preferred = ''): Promise<void> {
-  const sequence = ++historyRequest
-  historyError.value = ''
-  if (!workspaceId.value || !baseId.value) {
-    conversations.value = []
-    historyTotal.value = 0
-    historyPage.value = 1
-    historyLoading.value = false
-    return
-  }
-  historyLoading.value = true
-  const page = more ? historyPage.value + 1 : 1
-  try {
-    const result = await listConversations(workspaceId.value, baseId.value, mode, page)
-    if (disposed || sequence !== historyRequest) return
-    conversations.value = more
-      ? [...conversations.value, ...result.items].filter(
-          (item, index, all) => all.findIndex((row) => row.id === item.id) === index,
-        )
-      : result.items
-    historyPage.value = page
-    historyTotal.value = result.total
-    if (restore) {
-      const id = preferred || result.items[0]?.id || ''
-      if (id) selectConversation(id)
-      else remember()
-    }
-  } catch (cause) {
-    if (!disposed && sequence === historyRequest) historyError.value = requestError(cause, '对话列表加载失败')
-  } finally {
-    if (!disposed && sequence === historyRequest) historyLoading.value = false
-  }
-}
-
 async function managed(id: string, action: 'rename' | 'delete'): Promise<void> {
   if (action === 'delete') {
     panelStates.delete(`${workspaceId.value}:${baseId.value}:${id}`)
@@ -183,13 +148,9 @@ function newConversation(): void {
 
 function resetScope(): void {
   newProductId.value = ''
-  historyRequest++
+  resetHistory()
   selectedId.value = ''
   locked.value = false
-  conversations.value = []
-  historyTotal.value = 0
-  historyPage.value = 1
-  historyLoading.value = false
   generation.value++
 }
 
@@ -305,7 +266,7 @@ onDeactivated(() => {
 onBeforeUnmount(() => {
   disposed = true
   scopeRequest++
-  historyRequest++
+  resetHistory()
   panelStates.clear()
 })
 </script>

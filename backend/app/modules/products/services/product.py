@@ -7,6 +7,7 @@ from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
+from app.common.query import text_filter
 from app.modules.knowledge.models.document import Document
 from app.modules.knowledge.schemas.document import DocumentRead
 from app.modules.knowledge.services.knowledge_base import list_knowledge_bases
@@ -70,7 +71,14 @@ def get_product_by_id(session: Session, product_id: UUID, *, workspace_id: UUID,
 
 
 def list_products(
-    session: Session, *, workspace_id: UUID, user_id: UUID, page: int, page_size: int, product_status: str | None = None
+    session: Session,
+    *,
+    workspace_id: UUID,
+    user_id: UUID,
+    page: int,
+    page_size: int,
+    product_status: str | None = None,
+    q: str = "",
 ) -> ProductListResponse:
     if page < 1 or not 1 <= page_size <= 100:
         raise ValueError("页码必须大于等于 1，每页条数必须在 1～100 之间")
@@ -82,9 +90,16 @@ def list_products(
         offset = (page - 1) * page_size  # 当前页之前需要跳过的记录数。
         # 列表和总数使用相同的空间、状态条件。
         products = product_repository.list_products(
-            session, workspace_id=workspace_id, offset=offset, limit=page_size, product_status=product_status
+            session,
+            workspace_id=workspace_id,
+            offset=offset,
+            limit=page_size,
+            product_status=product_status,
+            **({"q": q} if q else {}),
         )
-        total = product_repository.count_products(session, workspace_id=workspace_id, product_status=product_status)
+        total = product_repository.count_products(
+            session, workspace_id=workspace_id, product_status=product_status, **({"q": q} if q else {})
+        )
         result = ProductListResponse(
             items=[ProductRead.model_validate(product) for product in products],
             total=total,
@@ -185,7 +200,9 @@ def search_products(
     return result
 
 
-def product_support_info(session: Session, *, workspace_id: UUID, user_id: UUID, product_id: UUID, page: int = 1):
+def product_support_info(
+    session: Session, *, workspace_id: UUID, user_id: UUID, product_id: UUID, page: int = 1, q: str = ""
+):
     """汇总产品资料与可访问工单，分页与计数使用同一权限范围。"""
     with session.begin():
         member = workspace_service.require_workspace_member(session, workspace_id=workspace_id, user_id=user_id)
@@ -198,7 +215,13 @@ def product_support_info(session: Session, *, workspace_id: UUID, user_id: UUID,
             Document.knowledge_base_id.in_([base.id for base in bases]),
             (Document.product_id == product_id) | Document.product_id.is_(None),
         )
-        tickets = select(Ticket).where(Ticket.workspace_id == workspace_id, Ticket.product_id == product_id)
+        docs = docs.where(text_filter(q, Document.filename, Document.display_name))
+        tickets = select(Ticket).where(
+            Ticket.workspace_id == workspace_id,
+            Ticket.product_id == product_id,
+            Ticket.deleted_at.is_(None),
+            text_filter(q, Ticket.subject),
+        )
         if member.role not in ("owner", "admin"):
             tickets = tickets.where((Ticket.created_by == user_id) | (Ticket.assigned_to == user_id))
 

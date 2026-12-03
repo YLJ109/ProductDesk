@@ -155,3 +155,11 @@ class ModelConnectionTest(BaseModel):
     model_config = ConfigDict(extra="forbid")
     provider: Literal["bailian", "ollama"]
     connection: ModelConnectionWrite
+
+
+class ModelConnectionResult(BaseModel):
+    """固定连接探针结果，不返回供应商敏感错误。"""
+
+    ok: bool
+    duration_ms: int = Field(ge=0)
+    message: str

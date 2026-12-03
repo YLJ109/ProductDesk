@@ -1,4 +1,7 @@
 <script setup lang="ts">
+import TableSearch from '../components/common/TableSearch.vue'
+import { matchesKeyword } from '../utils/listFilter'
+import { isUnauthorizedRecovery } from '../api/http'
 import ResourceActions from '../components/common/ResourceActions.vue'
 import TablePagination from '../components/common/TablePagination.vue'
 import AppSelect from '../components/common/AppSelect.vue'
@@ -14,6 +17,8 @@ import { requestError } from '../utils/requestError'
 import AppIcon from '../components/common/AppIcon.vue'
 import KnowledgeBaseCreateDialog from '../components/knowledge/KnowledgeBaseCreateDialog.vue'
 
+const keyword = ref('')
+
 const route = useRoute()
 const router = useRouter()
 const emit = defineEmits<{ busyChange: [busy: boolean] }>()
@@ -21,8 +26,17 @@ const spaces = ref<Workspace[]>([])
 const rows = ref<KnowledgeBase[]>([])
 const page = ref(1)
 const pageSize = 10
-const pages = computed(() => Math.max(1, Math.ceil(rows.value.length / pageSize)))
-const visibleRows = computed(() => rows.value.slice((page.value - 1) * pageSize, page.value * pageSize))
+const visibility = ref('')
+const filteredRows = computed(() =>
+  rows.value.filter(
+    (row) => matchesKeyword(keyword.value, row.name) && (!visibility.value || row.visibility === visibility.value),
+  ),
+)
+watch([keyword, visibility], () => {
+  page.value = 1
+})
+const pages = computed(() => Math.max(1, Math.ceil(filteredRows.value.length / pageSize)))
+const visibleRows = computed(() => filteredRows.value.slice((page.value - 1) * pageSize, page.value * pageSize))
 function changePage(value: number): void {
   if (!loading.value && !saving.value) page.value = Math.max(1, Math.min(value, pages.value))
 }
@@ -108,7 +122,7 @@ watch(
   { immediate: true },
 )
 watch(saving, (value) => emit('busyChange', value))
-onBeforeRouteLeave(() => !saving.value)
+onBeforeRouteLeave(() => isUnauthorizedRecovery() || !saving.value)
 onBeforeRouteUpdate(() => !saving.value)
 onBeforeUnmount(() => {
   disposed = true
@@ -132,6 +146,17 @@ onBeforeUnmount(() => {
           @change="selectSpace"
         />
       </div>
+      <TableSearch v-model="keyword" label="搜索知识库名称" :disabled="loading || saving" />
+      <AppSelect
+        v-model="visibility"
+        :options="[
+          { value: '', label: '全部可见范围' },
+          { value: 'workspace', label: '空间成员' },
+          { value: 'managers', label: '仅管理员' },
+        ]"
+        aria-label="知识库可见范围"
+        :disabled="loading || saving"
+      />
       <div class="actions">
         <button :disabled="loading || saving" aria-label="刷新知识库" @click="load"><AppIcon name="refresh" /></button>
         <button v-if="canCreate && validSpace" class="primary" :disabled="loading || saving" @click="showCreate = true">
@@ -160,7 +185,7 @@ onBeforeUnmount(() => {
             </tr>
           </thead>
           <tbody>
-            <tr v-if="!rows.length">
+            <tr v-if="!filteredRows.length">
               <td colspan="4" class="table-empty">暂无可见知识库</td>
             </tr>
             <tr v-for="row in visibleRows" :key="row.id">
@@ -196,7 +221,7 @@ onBeforeUnmount(() => {
         v-if="!error && !loading && spaces.length"
         :page="page"
         :total-pages="pages"
-        :total="rows.length"
+        :total="filteredRows.length"
         :disabled="saving"
         @page-change="changePage"
       />
