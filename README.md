@@ -1,118 +1,166 @@
 # ProductDesk
 
-企业产品知识问答与售后工单协同平台，面向客服、售后、技术支持与资料管理员。
+基于 RAG 与智能体的企业产品知识问答与售后工单协同平台。
 
-在有权限的空间内维护产品与资料，完成上传、解析、索引和带引用问答；智能助手查询产品和知识，保存售后草稿，由用户明确确认后生成工单。审批可持久恢复，重复确认不重复建单。
+ProductDesk 将产品资料、知识检索和售后处理整合到统一工作台，为客服、技术支持和资料管理员提供带来源的知识问答与人工确认的工单流程。
 
-## 架构与核心能力
+[快速开始](#快速开始) · [部署指南](deploy/app/README.md) · [架构文档](docs/architecture.md) · [运维手册](docs/operations-runbook.md)
+
+## 核心能力
+
+- **产品与知识管理**：按工作空间管理产品、知识库和文档，支持文档版本、解析预览、异步索引与发布。
+- **可追溯的知识问答**：父子切分、语义向量与 BM25 混合检索，通过 RRF 融合排名；知识回答展示经来源匹配核验的原文摘录和引用。
+- **智能体协同**：按意图路由至产品查询、知识检索或售后申请，使用限定业务范围的工具完成任务。
+- **人工确认工单**：助手保存草稿，用户确认后创建正式工单；支持持久化暂停与恢复、版本校验和幂等确认。
+- **空间与权限隔离**：空间所有者、管理员和成员角色，知识库可见范围及邀请管理；平台身份与空间角色独立。
+- **运行管理**：模型配置、空间用量、审计日志、调用预算、执行超时、健康检查及备份恢复工具。
+
+## 产品预览
+
+![ProductDesk 售后助手工作台](docs/assets/delivery/chat-1440.png)
+
+[查看移动端界面](docs/assets/delivery/chat-390.png)。截图使用隔离环境中的演示资料。
+
+## 系统架构
+
+采用模块化单体后端，在线请求与文档后台任务分别执行。
 
 ```mermaid
 flowchart LR
-    UI[Vue 工作台] --> Proxy[Caddy 同源代理 / SSE]
-    Proxy --> API[FastAPI 模块化单体]
-    API --> SQL[(PostgreSQL / 业务与检查点)]
-    API --> Redis[(Redis / 会话与队列)]
-    Redis --> Worker[Celery 解析与索引 Worker]
-    Beat[单实例 Beat] --> Maintenance[维护 Worker]
-    Worker --> Files[原始与解析文件]
-    Worker --> Search[Milvus dense + BM25 / RRF]
-    API --> Graph[LangGraph 路由与工具循环]
-    Graph --> Search
-    Graph --> Model[云端模型 / Ollama]
+    Browser[Vue 工作台] --> Gateway[Caddy]
+    Gateway --> API[FastAPI]
+    API --> SQL[(PostgreSQL)]
+    API --> Redis[(Redis)]
+    Redis --> Worker[Celery Worker]
+    Beat[Celery Beat] --> Redis
+    Worker --> Files[文件存储]
+    API --> Files
+    Worker --> Milvus[(Milvus)]
+    API --> Milvus
+    API --> Models[对话与向量模型]
+    Worker --> Models
 ```
 
-- **多租户与权限**：空间角色、邀请、成员管理；平台身份与空间身份独立，查询、引用和审批均由服务端校验。
-- **资料与 RAG**：版本化上传、任务心跳与失败恢复、MinerU PDF 解析、父子切分、中文混合检索；生成后复核引用权限与生效版本。
-- **对话与助手**：知识问答、产品/知识/售后路由、SSE 事件、停止与历史；知识正文核验后发送摘录，产品与闲聊保持增量输出。调用次数和总时长有预算，供应商未知 token 不计为零。
-- **人工审批**：LangGraph interrupt/resume、PostgreSQL 检查点；固定草稿参数、乐观版本、幂等确认及同事务审计。
-- **管理与运维**：账号启停、平台元数据、模型配置加密、空间用量与审计、健康检查、Linux Compose、停写备份与空目标恢复。
-
-目录与边界见 [架构说明](docs/architecture.md)，部署演进见 [P8 进度](docs/p8-learning-progress.md)，最新本地开发与实验结论见 [P9 收尾](docs/p9-closeout.md)。历史文档保留当时证据，不能将历史部署结果当作当前工作区版本已上线的证明。
-
-## 从零了解项目
-
-按业务、架构、数据、检索、智能体与工程交付六部分阅读；每部分配有 AI 教学图。图片用于解释概念，不作为实现或效果验收证据。
-
-| 部分 | 内容 | 教学图 |
+| 组件 | 技术 | 职责 |
 |---|---|---|
-| 1 | 产品与业务全景：资料、问答与售后协同 | [业务全景](docs/assets/project-guide/learning-01-overview.png) |
-| 2 | 系统架构：前端、后端、存储、队列与模型分工 | [架构与分工](docs/assets/project-guide/learning-02-architecture.png) |
-| 3 | 数据与权限：成员关系、知识库范围与服务端校验 | [数据与权限](docs/assets/project-guide/learning-03-data-permissions.png) |
-| 4 | RAG：文档处理、混合检索与原文摘录核验 | [知识问答链路](docs/assets/project-guide/learning-04-rag.png) |
-| 5 | 智能体：受限工具、草稿、人工确认与幂等建单 | [智能体与售后](docs/assets/project-guide/learning-05-agent.png) |
-| 6 | 工程交付：测试、评测、恢复与项目表达 | [交付与证据](docs/assets/project-guide/learning-06-delivery.png) |
+| 工作台 | Vue 3、TypeScript、Vite | 产品、知识、对话、工单与管理界面 |
+| API | Python、FastAPI、SQLAlchemy | 认证授权、业务事务、检索与 SSE 事件 |
+| 智能体 | LangChain、LangGraph | 意图路由、工具调用与持久审批 |
+| 业务存储 | PostgreSQL | 业务记录、文档父正文、版本与检查点 |
+| 检索 | Milvus | 子片段向量及关键词索引 |
+| 异步处理 | Redis、Celery | 会话、任务队列、文档处理与维护任务 |
+| 入口 | Caddy | 静态资源、同源代理与 TLS |
 
-学习目标、源码定位与接续记录见 [学习系列](docs/project-learning-series.md)。知识回答采用核验后的原文摘录；售后草稿仍需人工检查，正式工单创建不等于维修完成。
+知识回答在核验完成后发送正文；产品查询与闲聊支持增量输出。文档处理在解析、索引完成后发布有效版本，查询与引用读取均检查权限和版本状态。详细模块边界见 [架构说明](docs/architecture.md)。
 
-## 启动
+## 快速开始
 
-需要 Python 3.12+、uv、Node.js 24、pnpm 10.11.0、PostgreSQL 16、Redis。完整问答另需 Milvus、向量模型和对话模型；PDF 解析需 MinerU，验证码与邀请投递需 SMTP。缺少外部依赖不代表完整链路可用。
+### 环境要求
 
-以下路径从仓库根目录开始：
+| 依赖 | 要求 |
+|---|---|
+| Python | 3.12+，使用 uv 管理依赖 |
+| Node.js | 24，pnpm 10.11.0 |
+| 数据库与队列 | PostgreSQL 16、Redis |
+| 知识检索 | Milvus 与可用的向量模型服务 |
+| 对话模型 | 云端模型服务或 Ollama |
+| 文档与邮件 | PDF 解析配置 MinerU；验证码与邀请投递配置 SMTP |
+
+### 后端
+
+以下命令使用 PowerShell，从仓库根目录执行。先准备数据库、Redis 及所需外部服务。
 
 ```powershell
 cd backend
 uv sync --locked
 if (!(Test-Path .env)) { Copy-Item .env.example .env }
-# 按模板填写数据库、认证密钥、SMTP 和外部服务；已有 .env 不覆盖。
+```
+
+根据 [配置模板](backend/.env.example) 填写连接信息、认证密钥和外部服务凭据，再初始化并启动：
+
+```powershell
 uv run alembic upgrade head
 uv run python -m scripts.setup_agent_checkpoints
 uv run python -m app.main
 ```
 
-分别在新终端启动：
+在三个独立终端中进入 `backend`，分别启动普通 Worker、维护 Worker 和单实例调度器：
 
 ```powershell
-# backend 目录：普通 Worker、维护 Worker、唯一 Beat 各占一个终端
 uv run python -m app.jobs.worker
-uv run python -m app.jobs.worker --maintenance
-uv run celery -A app.jobs.celery_app:celery_app beat --loglevel=INFO
+```
 
-# frontend 目录
+```powershell
+uv run python -m app.jobs.worker --maintenance
+```
+
+```powershell
+uv run celery -A app.jobs.celery_app:celery_app beat --loglevel=INFO
+```
+
+### 前端
+
+在新终端中从仓库根目录执行：
+
+```powershell
+cd frontend
 pnpm install --frozen-lockfile
 pnpm dev
 ```
 
-浏览器访问前端终端打印的地址（通常为 http://localhost:5173），API 文档为 http://127.0.0.1:8000/docs。Windows Worker 使用项目开发入口；部署采用 Linux prefork。平台管理员初始化见 [平台模块说明](docs/platform-module-layout.md)。
+前端默认地址为 `http://localhost:5173`，具体以终端输出为准；API 文档位于 `http://127.0.0.1:8000/docs`。平台管理员初始化与管理范围见 [平台模块说明](docs/platform-module-layout.md)。
 
-容器部署采用 8 个 Compose 服务定义（包含单次 migrate，常驻 7 个），Milvus 为外部服务。配置与操作见 [部署指南](deploy/app/README.md)，备份、发布及恢复见 [恢复手册](docs/operations-runbook.md)。这不是一个无需配置即可上线的公共演示站。
+## 部署与运维
 
-## 验证
+提供 Linux 容器镜像及 Docker Compose 编排，包括 Web、API、文档 Worker、维护 Worker、单实例 Beat、数据库、Redis 和单次迁移任务。Milvus、模型、解析及邮件服务按部署环境配置。
+
+- [容器部署](deploy/app/README.md)：环境配置、构建、服务编排、反向代理与 HTTPS。
+- [运维手册](docs/operations-runbook.md)：发布、备份、恢复与回滚流程。
+- [Milvus 配置](deploy/milvus/compose.yaml)：向量检索服务编排。
+
+备份需覆盖数据库和文件存储，并单独保管解密所需密钥。恢复后重建向量索引并验证检索，再开放知识问答。就绪检查覆盖 PostgreSQL 和 Redis，外部模型及解析服务需独立探测。
+
+## 测试与评测
+
+在 `backend` 目录执行：
 
 ```powershell
-# backend 目录：默认离线，不读取本机 .env 或调用真实模型
+# 离线测试：默认不读取本机 .env，不调用真实模型
 uv run pytest -q
-# Ruff、格式、前端类型/构建及 pytest
+
+# 后端检查、前端格式与类型、构建及离线测试
 uv run python -X utf8 -m scripts.check_code_quality
-# 显式连接本机 PostgreSQL/Redis；写入只在随机 schema，最终清理
+
+# 集成测试：需准备 PostgreSQL 和 Redis，使用随机 schema 隔离
 uv run pytest tests/integration --integration -q
-# Docker：新建两套临时环境执行备份恢复演练
-uv run python -X utf8 -m scripts.check_backup_restore
 ```
 
-[GitHub Actions](.github/workflows/ci.yml) 分开执行离线质量检查与 PostgreSQL/Redis 集成测试，不向 PR 提供供应商密钥。配置已入库不代表远程 CI 已执行通过；最近本地结果及限制见 [P9 收尾](docs/p9-closeout.md)。其他真实模型与浏览器专项见 [测试指南](backend/tests/README.md)。
+[CI 工作流](.github/workflows/ci.yml) 分别执行离线检查和数据库集成测试。真实模型评测、检索指标和恢复演练按独立流程执行：
 
-## 证据与边界
+- [测试指南](backend/tests/README.md)
+- [检索与模型评测](backend/evals/README.md)
 
-- P1～P6 业务主链路、P7 持久审批已有分层验收记录；本轮真实模型产品查询→检索→草稿→确认与幂等再次通过。单次通过不等于供应商及网络长期稳定。
-- 备份演练包含实际迁移后的 PostgreSQL、检查点及文件；Milvus 采用恢复片段后重建索引，必须另外验收检索才能开放问答。
-- P8 各项实际结果及剩余外部验收以进度表为准；单机 Compose 不承诺高可用、SLA 或生产容量。
-- P9本地四项优化与回答依据保护已收尾：固定评测、检索对照、聊天状态、预算估价、流式文件恢复及当前全部父正文向量重建。[收尾与限制](docs/p9-closeout.md)保留失败、保守拒答与证据范围；不宣称生产准确率或稳定容量。
-- 最终固定评测集为90题；最终真实回答抽样为6个请求，5份核验摘录、1次保守拒绝，不代表90题全部答对。摘录匹配验证来源归属，不证明原资料正确或现实操作适用。
-- 当前资料快照恢复核对包含42份文档、144个父片段、84个文件及476个子片段索引；SQL/文件恢复15.871秒，向量重建另141.108秒，不将前段耗时当作完整恢复时间。
-- 最新本地改动未在该收尾批次更新虚拟机或重启既有应用进程；生产发布、持续负载和独立人工复核不在已完成承诺内。
-- `.env`、上传数据、测试输出和本机交接快照不纳入 Git。备份含业务数据与加密配置，密钥须另行安全保管。
+来源核验验证摘录与检索输入的归属关系，资料质量和业务适用性仍需维护者审核。模型质量与容量应基于实际数据、服务配置和负载评估。
 
-## 实际页面
+## 项目结构
 
-以下为本轮隔离环境、演练资料、真实模型执行后的截图（非真实客户资料）：
+```text
+backend/
+  app/
+    core/           配置与公共基础能力
+    modules/        认证、空间、产品、知识、对话、智能体、工单等业务模块
+    jobs/           后台任务与调度入口
+  scripts/          管理、验证与运维脚本
+  tests/            自动化测试
+  evals/            检索与模型评测
+frontend/           Web 工作台
+deploy/             容器构建与服务编排
+docs/               架构、部署与运维文档
+```
 
-![桌面售后助手](docs/assets/delivery/chat-1440.png)
+## 安全与数据管理
 
-[查看手机页面](docs/assets/delivery/chat-390.png)
-
-P8交付验证包含HTTPS真实业务及小样本向量恢复。P9最终本地验证：416项pytest＋79个子测试、7项真实集成（独立临时Redis）、九组状态及审批浏览器模拟回归；真实模型与当前资料恢复结果见P9记录，不能将不同范围的证据合并为生产验收。
-
-## Agent 与评测
-
-[Agent详细介绍图](docs/assets/project-guide/04-agent-detail.png)说明工作流、工具循环、RAG及人工审批。[评测运行与预算说明](backend/evals/README.md)给出复现命令和指标边界。
+- 认证、空间隔离、知识库可见范围及工单操作由服务端校验；知晓资源编号不代表具有访问权限。
+- 智能体仅生成售后草稿；正式建单必须经过用户确认，确认时重新检查权限、草稿状态、产品和参考资料。
+- `.env`、凭据、上传资料和业务备份不得提交至版本库；日志与问题反馈中应移除敏感信息。
+- 生产环境使用 HTTPS 和受限网络，数据库、Redis 与 Milvus 不直接暴露公网；密钥、备份和访问权限按部署环境管理。
