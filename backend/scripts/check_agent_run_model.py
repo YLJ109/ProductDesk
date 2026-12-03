@@ -76,7 +76,7 @@ class AgentRunTests(unittest.TestCase):
 def main():
     backend = Path(__file__).resolve().parents[1]
     if not (backend / "app/modules/agent/models.py").is_file():
-        raise SystemExit("请先按 docs/p7-step1.md 保存模型、追加 Schema 并注册，再运行本脚本；当前未检查业务实现。")
+        raise SystemExit("请先按 docs/architecture.md 保存模型、追加 Schema 并注册，再运行本脚本；当前未检查业务实现。")
     result = unittest.TextTestRunner(verbosity=2).run(unittest.defaultTestLoader.loadTestsFromTestCase(AgentRunTests))
     if not result.wasSuccessful():
         raise SystemExit(1)

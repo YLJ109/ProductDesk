@@ -56,12 +56,12 @@ uv run python -X utf8 -m scripts.benchmark_models --run --answers-only --dataset
 
 `after-sales-v3.json`沿用17份语料及60道旧题，另加开发/保留各6题，只选择新的6题回答。冻结见`results/grounding-v3-freeze.json`。旧holdout已被观察，整体holdout统计不再作为独立验收；新六题也只是同语料近分布验证。v3末尾annotation的24/36为继承v2历史口径，当前新增12/沿用60/总72以`results/grounding-v3-review.json`补充元数据为准；保留实际运行输入不回写。
 
-执行方式与v2相同，`--dataset evals/after-sales-v3.json`；真实调用必须显式`--run`。本次真实检索与6回答已完成；严格无依据细节验收未通过，不能把stop与编号合法解释为正确率。详细证据和下一步见`docs/p9-grounding-v3.md`。
+执行方式与v2相同，`--dataset evals/after-sales-v3.json`；真实调用必须显式`--run`。本次真实检索与6回答已完成；严格无依据细节验收未通过，不能把stop与编号合法解释为正确率。详细证据和下一步见`docs/testing.md`。
 
 
-## P9收尾：结构化来源与证据摘录
+## 结构化来源与证据摘录
 
-最终入口为`docs/p9-closeout.md`，数据集`after-sales-v6.json`共90题、固定6道新回答题。v4短提示依然出现扩写，v5首次硬校验保守拒绝部分输出，均保留原始结果。v6改用结构化`number/title/content`来源，避免正文伪编号和标题冒充正文；知识回答展示前验证原文段落和归属，不能匹配时安全拒绝。最终6请求完成，5份摘录通过、1份跨行不合规摘录被拒绝；不是100%正确率。`raw_answer`仅用于公开评测记录，产品展示使用校验后的`answer`，两者不混报。
+最终入口为`docs/testing.md`，数据集`after-sales-v6.json`共90题、固定6道新回答题。v4短提示依然出现扩写，v5首次硬校验保守拒绝部分输出，均保留原始结果。v6改用结构化`number/title/content`来源，避免正文伪编号和标题冒充正文；知识回答展示前验证原文段落和归属，不能匹配时安全拒绝。最终6请求完成，5份摘录通过、1份跨行不合规摘录被拒绝；不是100%正确率。`raw_answer`仅用于公开评测记录，产品展示使用校验后的`answer`，两者不混报。
 
 新检索报告保存与生产相同的结构化上下文；旧平面格式报告仍可读取，但新的硬校验拒绝展示其未经结构化确认的生成文本，复验请重新检索。显式允许全文代理时也结构化编码并保留proxy标记，不当实际父片段实验。
 

@@ -5,7 +5,7 @@ import json
 from hashlib import sha256
 from pathlib import Path
 
-DEFAULT_BASELINE = Path(__file__).resolve().parents[2] / "docs/contracts/p6-ticket-history-api-baseline.json"
+DEFAULT_BASELINE = Path(__file__).resolve().parents[2] / "docs/contracts/ticket-history-api-baseline.json"
 HTTP_METHODS = {"get", "post", "put", "patch", "delete", "head", "options"}
 
 

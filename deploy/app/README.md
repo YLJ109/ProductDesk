@@ -1,4 +1,4 @@
-# P8 应用容器部署
+# ProductDesk 容器部署
 
 本批提供 Linux 镜像、独立数据库/队列、应用服务编排、同源前端与 API 代理。Milvus 为外部依赖，模型、PDF 解析和邮件须配置自己的服务；就绪检查仅覆盖 PostgreSQL 与 Redis。
 
@@ -57,7 +57,7 @@ Caddy 对 text/event-stream 自动即时刷新。本配置不使用负 flush_int
 - FRONTEND_BASE_URL 与 TRUSTED_ORIGINS 改为同一个实际 HTTPS 来源，COOKIE_SECURE=true。Caddy 自动证书须可访问 ACME 服务及验证端口；本地 HTTP 验收不能证明公网证书成功。
 - Linux 不默认提供 host.docker.internal。MILVUS_URI 必须填写容器可访问的内网 Milvus 地址并配置对应认证；不要将 Milvus、Redis 或 PostgreSQL 直接开放公网。现有 deploy/milvus 是本地开发配置，不当作已加固生产部署。
 - 配置真实 SMTP、模型和 MinerU 凭据后才可验收登录邮件、问答及 PDF。当前示例邮件值是占位，不应触发邮件业务。
-- 生产发布锁定实际验证的镜像摘要。现有基础镜像标签指定版本系列，标签仍可能更新；本批不等于供应链审计。数据库最小权限账号、备份恢复和升级回滚在 P8 后续批次实施，不宣称已完成。
+- 生产发布锁定实际验证的镜像摘要。现有基础镜像标签指定版本系列，标签仍可能更新；本批不等于供应链审计。数据库最小权限账号、备份恢复和升级回滚在 目标环境单独实施，不宣称已完成。
 - 升级前备份数据库及上传文件，单独执行 migrate 并核对成功后更新其他服务；不要在运行中的多实例应用启动钩子里并发执行迁移。切回旧镜像并不自动回滚数据库结构。
 - `down` 保留命名卷；`down -v` 会删除数据，不作为日常重启命令。
 
@@ -66,4 +66,4 @@ Caddy 对 text/event-stream 自动即时刷新。本配置不使用负 flush_int
 - [Compose 启动依赖及完成条件](https://docs.docker.com/compose/how-tos/startup-order/)
 - [Caddy 反向代理、流式刷新与取消行为](https://caddyserver.com/docs/caddyfile/directives/reverse_proxy)
 
-文档描述配置意图；实际执行结果与尚未验收范围记录在 docs/p8-learning-progress.md。
+项目范围与未验收条件见[项目说明](../../docs/project.md)，运维和恢复见[运维手册](../../docs/operations-runbook.md)。

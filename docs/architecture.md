@@ -1,41 +1,56 @@
-# ProductDesk 架构与工程边界
-
-2026-12-02 当前实现入口。旧路径与旧阶段描述保留在 Git 历史，不再作为开发依据。
+# ProductDesk 系统架构
 
 ## 模块化单体
 
-`backend/app/modules` 按业务划分 auth、workspaces、products、knowledge、rag、agent、conversations、tickets、platform。复杂模块按 api/models/schemas/repositories/services 分层；单一职责模块可以使用同名文件，不为目录一致性增加转发层。
+后端位于`backend/app`。API处理在线请求，Celery Worker处理文档任务，维护Worker负责扫描与补偿，单实例Beat投递周期任务。
 
-- API：解析与验证 HTTP 参数，使用公共认证/CSRF 依赖，转换响应；不自行决定提交。
-- Service：权限、状态转换与事务。业务写入和成功审计同事务，外部队列投递在提交后执行；投递失败由持久任务记录补偿。
-- Repository：受空间等条件限制的数据访问，不自行 commit。ORM 模型通过 db/model_registry.py 统一注册。
-- core/common/integrations/jobs/db：分别负责配置、共享 HTTP 规则、外部适配、任务执行设施和数据库生命周期。
+| 模块          | 职责                                       |
+| ------------- | ------------------------------------------ |
+| auth          | 验证码、登录、密码、会话与人机验证         |
+| workspaces    | 空间、成员、邀请、空间审计                 |
+| products      | 产品及关联资料/工单查询                    |
+| knowledge     | 知识库、文档版本、解析/索引任务与发布      |
+| rag           | 解析、切分、向量与回答适配                 |
+| conversations | 对话历史、生成入口、用量与取消恢复         |
+| agent         | 意图路由、受限工具、持久审批与执行状态     |
+| tickets       | 草稿确认、正式工单、活动与处理流程         |
+| platform      | 平台账号/空间/任务管理、模型配置与平台审计 |
 
-## 检索边界
+复杂领域按api/models/schemas/repositories/services划分，小领域保持平面结构。API解析输入和声明响应；Service执行权限、状态与事务；Repository负责受范围约束的存取，不独立commit。基础设施异常在业务边界映射，不反向依赖具体领域。
 
-`knowledge/services/retrieval.py` 管理空间/知识库/产品授权、有效版本集合、父正文回查和来源预算。网络检索不占用 SQL 事务；检索结束后再次检查权限，生成结束后检查来源编号与版本配对。
+## 数据与事实源
 
-`rag/vector_store.py` 管理 Milvus 客户端、dense+BM25/RRF、服务端过滤和候选解析。`search_parent_ids` 返回允许范围内、有序去重的 UUID；自有连接始终关闭，借入连接由调用者释放。业务层不再解包 LangChain Document 或操作 Milvus client。检索策略与 HTTP 合同不变，未宣称召回率提升。
+PostgreSQL保存业务记录、文档父正文、生效版本、用量和审计。文件存储保存原文件及解析产物；Milvus保存子片段向量与关键词索引，不能取代SQL授权。Redis用于会话、队列与生成限额。
 
-其他 RAG 文件分别负责解析、切分、向量与回答适配，复用官方库，不另造检索框架。`prompts.toml` 是提示词正文入口；模型配置和策略边界见 prompt-engineering.md 与 model-configuration-development.md。
+- conversations/messages：可见历史与生成状态。
+- LangGraph检查点：图状态恢复；恢复时仍需重新授权。
+- agent_runs：绑定用户、空间、会话、草稿版本和截止时间。
+- ticket_drafts/tickets：待确认申请与正式工单的业务事实。
 
-## 对话、审批与事实源
+业务写入及对应审计/处理活动同事务提交。队列投递失败由持久任务与补投规则恢复，不把网络投递成功视为业务完成。SQLAlchemy模型统一注册于`db/model_registry.py`；结构变更由Alembic迁移管理。
 
-- conversations/messages：用户可见历史与回答状态；两种模式共用持久对话入口。
-- LangGraph checkpointer：恢复图状态，不代表访问权限。
-- agent_runs：绑定用户/空间/会话、草稿版本、截止时间及执行状态。
-- ticket_drafts/tickets：草稿与正式工单的业务事实；确认在当前权限、有效资料和版本检查后提交。
+## 检索与生成
 
-删除未被页面使用的 `/agent/ask`、`/agent/ask/stream` 与旧 create_product_agent 工厂；保留审批 API。同步脚本使用当前 routed graph 和真实草稿链路，旧测试不继续验证退役实现。
+`knowledge/services/retrieval.py`负责空间/知识库/产品授权、有效版本与父正文回查。向量查询在SQL事务外执行，结束后刷新并重新鉴权；生成完成后检查来源编号与版本配对。
 
-## 前端
+`rag/vector_store.py`负责Milvus客户端、向量+BM25/RRF、范围过滤和候选去重。查询不枚举全库父片段编号，候选有界、最多500；SQL回查后限最终top_k。有效版本集合仍随文档量增长，容量与召回需按实际规模验证。
 
-Vue 页面负责路由范围与状态协调，api 管理 HTTP/SSE 合同，composables 管理可复用状态，components 负责具体交互。聊天 Markdown 和引用渲染独立到 utils/chatMarkdown.ts；HTML 关闭，只有服务端返回的引用编号可点击。资料预览仍使用 DOMPurify，不能删除这个实际安全依赖。
+知识正文、来源和草稿经最终验证后发送；执行进度保持实时。原始模型输出不能绕过摘录和归属校验。产品查询和闲聊的流式策略与知识正文不同。
 
-公共视觉只有一套：base.css、forms.css、tables.css；图标 AppIcon，页边距 AppContent，手机按触控列表组织。约束以 frontend-constraints.md 为准，不把重构变成重新设计已确认的业务界面。
+生成入口先确认会话所有权，再原子预留Redis用户/空间并发槽与速率/轮次额度。并发槽在结束、异常或断开时释放；失联租约按总截止加缓冲回收。限额返回429，Redis不可用返回503。
 
-## 验证与发布
+## 工单与并发
 
-pytest 默认收集明确的离线清单，直接识别已有 unittest 行为测试，加上参数化边界测试；不以一条子进程返回成功冒充多个行为断言。真实 PostgreSQL/Redis 使用独立 integration 目录和显式开关；供应商调用不放入默认测试。
+草稿确认重新检查权限、状态、版本、产品与来源；数据库唯一约束保证每份草稿最多一张正式工单。正式工单版本防止并发覆盖，无实际差异不增加版本。活动按`created_at DESC, id DESC`读取，游标同时包含时间与编号。
 
-CI 锁文件安装、Ruff/Prettier、类型/构建、离线回归、隔离数据库迁移和集成检查分层。备份、恢复、升级和故障验收见 operations-runbook.md。用户数据与测试产物不作为源码；Git 提交记录实际交付批次，不伪造历史进度。
+平台模型配置单例使用事务锁及预期版本，保证首次并发保存也只有一次成功；凭据加密，审计不保存密钥。
+
+## 后台任务
+
+普通Worker与维护队列分离，Beat只投递。领取、超时扫描和补偿再次检查任务状态、轮次及心跳，避免旧任务覆盖新执行。解析成功、索引成功与发布生效是不同状态。每个部署只运行一个Beat，本机PID文件不构成分布式锁。
+
+## 前端边界
+
+页面负责路由与任务组合，api负责HTTP/SSE契约，composables拥有对应状态与生命周期，components负责具体交互。工单活动、未保存保护和会话历史各自管理过期请求及失败恢复，不通过按行数机械拆文件。
+
+详细规范见[前端开发](frontend-development.md)，部署和故障流程见[运维手册](operations-runbook.md)。

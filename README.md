@@ -6,7 +6,7 @@ ProductDesk 面向客服、售后、技术支持与资料管理员，将产品�
 
 [快速开始](#快速开始) · [系统架构](#系统架构) · [部署运维](#部署与运维) · [开发验证](#开发与验证) · [文档索引](#文档索引)
 
-> 当前提供可运行的开发与试点实现。自动化检查、隔离集成和恢复演练已有记录；生产容量、独立业务评测、企业 SLA 与生产运维验收需在目标环境完成。当前交付状态见 [CURRENT](docs/CURRENT.md)。
+> 当前提供可运行的开发与试点实现。自动化检查、隔离集成和恢复演练已有记录；生产容量、独立业务评测、企业 SLA 与生产运维验收需在目标环境完成。当前交付状态见 [项目说明](docs/project.md)。
 
 ## 核心能力
 
@@ -62,7 +62,7 @@ flowchart LR
 - **事务一致性**：业务状态与相应处理记录、审计共同提交；版本号用于防止并发覆盖。工单活动使用时间与编号组成稳定分页游标。
 - **调用治理**：单轮预算与执行截止时间之外，生成入口限制用户/空间并发、分钟请求和空间每日轮次；超额返回 `429`，限额依赖不可用返回 `503`。轮次限额不代表费用额度。
 
-详细设计见 [架构说明](docs/architecture.md)、[平台模块](docs/platform-module-layout.md) 与 [提示词维护](docs/prompt-engineering.md)。
+详细设计见 [架构说明](docs/architecture.md)、[平台模块](docs/configuration.md) 与 [提示词维护](docs/configuration.md)。
 
 ## 快速开始
 
@@ -101,7 +101,7 @@ cd ..
 | 模型与解析   | 云端/Ollama 对话配置、向量服务配置、`MILVUS_*`、MinerU 配置                   |
 | 生成入口限额 | `CHAT_USER_CONCURRENCY`、`CHAT_WORKSPACE_CONCURRENCY`、分钟请求及每日轮次配置 |
 
-认证密钥至少 32 字符。密钥不进入版本库；网页保存模型配置后，按 [模型配置说明](docs/model-configuration-development.md) 管理持久配置与环境初始化值。
+认证密钥至少 32 字符。密钥不进入版本库；网页保存模型配置后，按 [模型配置说明](docs/configuration.md) 管理持久配置与环境初始化值。
 
 ### 2. 初始化数据库
 
@@ -143,7 +143,7 @@ uv run python -m app.jobs.beat
 3. 等待解析、索引与发布完成，再进行知识问答。
 4. 从助手生成售后草稿，核对并确认后进入工单处理。
 
-空间所有者不会自动获得平台管理员身份。首个平台管理员通过维护 CLI 按明确用户 UUID 初始化，并留下审计；操作方法见 [平台模块说明](docs/platform-module-layout.md)。
+空间所有者不会自动获得平台管理员身份。首个平台管理员通过维护 CLI 按明确用户 UUID 初始化，并留下审计；操作方法见 [平台模块说明](docs/configuration.md)。
 
 ## 部署与运维
 
@@ -192,7 +192,7 @@ uv run python -X utf8 -m tests.ui.check_select
 
 [CI 配置](.github/workflows/ci.yml) 包含离线质量检查、隔离 PostgreSQL/Redis 集成、迁移差异检查、模拟 API 浏览器回归以及依赖与凭据模式扫描。远端是否已运行、分支是否要求检查通过，应以实际仓库设置和运行记录为准。
 
-真实模型、真实语料检索、Linux 部署与恢复演练独立执行，不混入默认离线回归。模型评测可能调用外部供应商并产生费用，按 [评测指南](backend/evals/README.md) 显式启用。具体测试入口见 [测试指南](backend/tests/README.md) 和 [测试职责索引](docs/test-layout.md)。
+真实模型、真实语料检索、Linux 部署与恢复演练独立执行，不混入默认离线回归。模型评测可能调用外部供应商并产生费用，按 [评测指南](backend/evals/README.md) 显式启用。具体测试入口见 [测试指南](backend/tests/README.md) 和 [测试职责索引](docs/testing.md)。
 
 ## 项目结构
 
@@ -212,7 +212,7 @@ frontend/
   src/              页面、领域组件、公共组件、状态与请求契约
   tests/            前端行为回归
 deploy/             镜像、Compose 与代理配置
-docs/               架构、开发、运维及交付证据
+docs/               项目、架构、开发与运维文档
 ```
 
 ## 安全与协作
@@ -227,7 +227,7 @@ docs/               架构、开发、运维及交付证据
 
 | 文档                                         | 用途                               |
 | -------------------------------------------- | ---------------------------------- |
-| [当前交付状态](docs/CURRENT.md)              | 已实现、实际验证及尚未关闭的条件   |
+| [项目说明](docs/project.md)                  | 功能、角色、流程与实施边界         |
 | [架构说明](docs/architecture.md)             | 模块职责、数据事实与权限边界       |
 | [部署指南](deploy/app/README.md)             | 容器构建、配置与环境差异           |
 | [运维手册](docs/operations-runbook.md)       | 发布、监控、备份恢复及故障处置     |

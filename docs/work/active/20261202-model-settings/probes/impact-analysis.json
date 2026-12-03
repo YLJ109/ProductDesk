@@ -1,6 +1,0 @@
-{
-  "probe": "impact-analysis",
-  "status": "skipped",
-  "reason": "本轮已由行为探针追踪模型工厂、公开Agent、对话与RAG调用方；未额外运行独立影响分析探针。",
-  "findings": []
-}

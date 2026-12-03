@@ -1,6 +1,0 @@
-{
-  "probe": "impact-analysis",
-  "status": "skipped",
-  "reason": "本批仅局部布局/文案和等价提示词外置，行为探针已检查相关调用，未单独执行影响探针。",
-  "findings": []
-}
