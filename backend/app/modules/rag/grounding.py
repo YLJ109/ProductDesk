@@ -31,20 +31,37 @@ def render_grounded_answer(raw: str, context: str) -> str:
         if not isinstance(source_data["sources"], list):
             return UNVERIFIED_ANSWER
         sources = {}
+        ordered = {}
         for source in source_data["sources"]:
             if not isinstance(source, dict):
                 return UNVERIFIED_ANSWER
             number, content = source.get("number"), source.get("content")
             if type(number) is not int or number < 1 or not isinstance(content, str) or number in sources:
                 return UNVERIFIED_ANSWER
-            sources[number] = {line.strip() for line in content.splitlines() if line.strip()}
+            ordered[number] = [line.strip() for line in content.splitlines() if line.strip()]
+            sources[number] = set(ordered[number])
         rendered, seen = [], set()
+        expanded = []
         for excerpt in excerpts:
             if not isinstance(excerpt, dict) or set(excerpt) != {"source", "text"}:
                 return UNVERIFIED_ANSWER
             number, text = excerpt["source"], excerpt["text"]
             if type(number) is not int or not isinstance(text, str) or not 1 <= len(text) <= 800:
                 return UNVERIFIED_ANSWER
+            lines = text.splitlines()
+            if len(lines) > 1:
+                # 只拆分同一来源中完整、连续、顺序一致的正文。不得拼接、截断或抄标题。
+                original = ordered.get(number, [])
+                if len(lines) > 3 or any(not line or line.startswith("#") for line in lines):
+                    return UNVERIFIED_ANSWER
+                if not any(original[i : i + len(lines)] == lines for i in range(len(original))):
+                    return UNVERIFIED_ANSWER
+            else:
+                lines = [text]
+            expanded.extend((number, line) for line in lines)
+        if len(expanded) > 3:
+            return UNVERIFIED_ANSWER
+        for number, text in expanded:
             # 模型摘取句中部分时，恢复其唯一的完整原文段落，保留否定和适用条件。
             matches = [line for line in sources.get(number, set()) if text == line or len(text) >= 8 and text in line]
             if len(matches) != 1 or len(matches[0]) > 800:
@@ -91,4 +108,25 @@ def render_agent_selection(raw: str, sources: list[dict]) -> str:
                 item["text"] = paragraphs[item["source"]][str(item.pop("paragraph"))]
         return render_grounded_answer(json.dumps(data, ensure_ascii=False), context)
     except (ValueError, KeyError, RecursionError):
+        return UNVERIFIED_ANSWER
+
+
+def paragraph_context(context: str) -> str:
+    sources = json.loads(context)["sources"]
+    return json.dumps(
+        {
+            "sources": [
+                {"number": s["number"], "title": s.get("title", ""), "paragraphs": numbered_paragraphs(s["content"])}
+                for s in sources
+            ]
+        },
+        ensure_ascii=False,
+    )
+
+
+def restore_selection(raw: str, context: str) -> str:
+    try:
+        sources = json.loads(context)["sources"]
+        return render_agent_selection(raw, sources)
+    except (KeyError, ValueError, TypeError, AttributeError, RecursionError):
         return UNVERIFIED_ANSWER

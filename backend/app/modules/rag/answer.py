@@ -19,14 +19,14 @@ from app.core.config import get_settings
 from app.core.prompts import get_prompt
 from app.modules.conversations.budget import ModelBudgetExceeded
 from app.modules.platform.model_config import current_model, load_runtime_model
-from app.modules.rag.grounding import render_grounded_answer
+from app.modules.rag.grounding import paragraph_context, restore_selection
 
 settings = get_settings()
 logger = logging.getLogger(__name__)
 
 EMPTY_ANSWER = "知识库中没有找到相关资料，暂时无法回答。"
 
-SYSTEM_PROMPT = get_prompt("rag_answer_system") + "\n" + get_prompt("grounded_output_contract")
+SYSTEM_PROMPT = get_prompt("rag_paragraph_contract")
 
 REWRITE_SYSTEM_PROMPT = get_prompt("rag_rewrite_system")
 
@@ -156,7 +156,7 @@ def generate_answer(question: str, context: str) -> str:
             return EMPTY_ANSWER
 
         chain = ANSWER_PROMPT | create_chat_model() | StrOutputParser()
-        return render_grounded_answer(chain.invoke({"question": question, "context": context}), context)
+        return restore_selection(chain.invoke({"question": question, "context": paragraph_context(context)}), context)
 
 
 async def stream_answer(
@@ -173,7 +173,7 @@ async def stream_answer(
             return
 
         chain = ANSWER_PROMPT | create_chat_model() | StrOutputParser()
-        values = {"question": question, "context": context, "history": history or []}
+        values = {"question": question, "context": paragraph_context(context), "history": history or []}
 
         # 未传回调时保持原调用方式，兼容已有调用者。
         options = {"config": {"callbacks": callbacks}} if callbacks else {}
@@ -183,7 +183,7 @@ async def stream_answer(
                 if text:
                     collected.append(text)
         # 未校验的模型片段不能提前泄露；来源事件仍由上层先行发送。
-        yield render_grounded_answer("".join(collected), context)
+        yield restore_selection("".join(collected), context)
 
 
 async def rewrite_question(

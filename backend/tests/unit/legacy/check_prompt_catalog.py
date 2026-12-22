@@ -16,9 +16,7 @@ class PromptCatalogTests(unittest.TestCase):
 
     def test_runtime_uses_catalog(self):
         self.assertTrue(prompt_version())
-        self.assertEqual(
-            answer.SYSTEM_PROMPT, get_prompt("rag_answer_system") + "\n" + get_prompt("grounded_output_contract")
-        )
+        self.assertEqual(answer.SYSTEM_PROMPT, get_prompt("rag_paragraph_contract"))
         self.assertEqual(service.SYSTEM_PROMPT, get_prompt("agent_system"))
         self.assertEqual(graph.ROUTER_PROMPT, get_prompt("agent_router"))
         self.assertIn("正式创建必须由用户确认", service.SYSTEM_PROMPT)

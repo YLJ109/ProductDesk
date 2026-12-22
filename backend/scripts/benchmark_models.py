@@ -14,7 +14,7 @@ from app.modules.conversations.budget import CallBudget, reported_cost
 from app.modules.conversations.usage import ModelUsageRecorder
 from app.modules.platform.model_config import current_model, load_runtime_model
 from app.modules.rag.answer import ANSWER_PROMPT, EMPTY_ANSWER, create_chat_model, model_runtime_scope
-from app.modules.rag.grounding import UNVERIFIED_ANSWER, render_grounded_answer
+from app.modules.rag.grounding import UNVERIFIED_ANSWER, paragraph_context, restore_selection
 from scripts.evaluate_after_sales import DATA, answer_metrics, prepare_answer_cases
 
 
@@ -61,6 +61,13 @@ async def benchmark(
     def save():
         (output / "result.json").write_text(json.dumps(report, ensure_ascii=False, indent=2), encoding="utf-8")
 
+    def model_context(context):
+        # 旧版报告的 [1] 纯文本只用于重放，不能作为结构化来源通过校验。
+        try:
+            return paragraph_context(context)
+        except json.JSONDecodeError:
+            return context
+
     async def request(name, question, context, concurrency, *, history=None, output_limit=256):
         started = perf_counter()
         recorder = ModelUsageRecorder(
@@ -84,7 +91,7 @@ async def benchmark(
                 else:
                     model = create_chat_model().bind(max_tokens=output_limit)
                     prompt = ANSWER_PROMPT.invoke(
-                        {"question": question, "context": context, "history": history or []}
+                        {"question": question, "context": model_context(context), "history": history or []}
                     ).to_messages()
                     async for part in model.astream(prompt, config={"callbacks": [recorder]}):
                         if part.response_metadata.get("finish_reason"):
@@ -98,9 +105,7 @@ async def benchmark(
             result["error_type"] = type(exc).__name__  # 不记录异常文本/URL/凭据。
         finally:
             result["raw_answer"] = "".join(chunks)
-            result["answer"] = (
-                render_grounded_answer(result["raw_answer"], context) if context.strip() else EMPTY_ANSWER
-            )
+            result["answer"] = restore_selection(result["raw_answer"], context) if context.strip() else EMPTY_ANSWER
             result["grounding_accepted"] = bool(context.strip()) and result["answer"] != UNVERIFIED_ANSWER
             current_model.reset(token)
             records = recorder.finish()
