@@ -29,7 +29,26 @@ jobs:
         working-directory: backend
         run: |
           uv export --frozen --no-dev --no-hashes --no-emit-project --output-file /tmp/productdesk-requirements.txt > /dev/null
-          uvx pip-audit==2.10.1 -r /tmp/productdesk-requirements.txt --no-deps --disable-pip
+          # Temporary exception for unused Pillow ImageMath only. Fail closed on changes.
+          uv run --locked python - <<'PY'
+          import datetime, pathlib, sys, sysconfig
+          from importlib.metadata import version
+
+          if datetime.datetime.now(datetime.timezone.utc).date() >= datetime.date(2027, 1, 21):
+              sys.exit("Pillow review due: remove or reassess CVE-2026-137940")
+          if version("Pillow") != "13.0.0":
+              sys.exit("Pillow changed: remove the temporary exception and re-audit")
+          site = pathlib.Path(sysconfig.get_path("purelib"))
+          for root in [pathlib.Path("app"), pathlib.Path("scripts"), site]:
+              for file in root.rglob("*.py"):
+                  if file == site / "PIL" / "ImageMath.py":
+                      continue
+                  code = file.read_bytes()
+                  if b"ImageMath" in code or b"_imagingmath" in code:
+                      sys.exit(f"Review ImageMath usage before allowing this dependency: {file}")
+          PY
+          echo "::warning::Temporary exception CVE-2026-137940 (Pillow 13.0.0, unused ImageMath), expires 2027-01-21 UTC"
+          uvx pip-audit==2.10.1 -r /tmp/productdesk-requirements.txt --no-deps --disable-pip --ignore-vuln CVE-2026-137940
       - run: pnpm audit --prod --audit-level high --registry https://registry.npmjs.org
         working-directory: frontend
       - run: uv run python -X utf8 -m scripts.check_repository_secrets
