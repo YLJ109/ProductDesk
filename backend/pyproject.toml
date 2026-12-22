@@ -18,6 +18,7 @@ dependencies = [
     "langchain-text-splitters>=1.2.0",
     "langgraph==1.2.24",
     "langgraph-checkpoint-postgres==3.2.1",
+    "meteorjson[orjson]>=3.13,<4",
     "mineru-open-sdk>=0.2.5",
     "pillow>=13.0.0",
     "psycopg-pool==3.3.3",
@@ -30,6 +31,10 @@ dependencies = [
     "sqlalchemy>=2.1.9",
     "uvicorn>=0.54.0",
 ]
+
+[tool.uv]
+# meteorjson[orjson] supplies the compatible module for LangGraph and LangSmith.
+exclude-dependencies = ["orjson"]
 
 [dependency-groups]
 dev = [
