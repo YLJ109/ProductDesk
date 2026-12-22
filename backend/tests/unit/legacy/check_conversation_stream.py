@@ -62,6 +62,43 @@ class StreamTests(unittest.IsolatedAsyncioTestCase):
             pass
         self.assertEqual(received["product_id"], self.turn.product_id)
 
+    async def test_agent_delta_arrives_before_generator_finishes(self):
+        self.turn.mode = "agent"
+        completed = False
+
+        async def agent(question, **kwargs):
+            nonlocal completed
+            yield "delta", {"text": "第一段"}
+            completed = True
+            yield "delta", {"text": "第二段"}
+
+        self.mock(self.module, "stream_agent", agent)
+        events = self.stream()
+        async for event in events:
+            if "event: delta" in event:
+                self.assertFalse(completed)
+                self.check.assert_called()
+                break
+        remaining = [event async for event in events]
+        self.assertIn("第二段", "".join(remaining))
+        self.assertEqual(self.finish.call_args.kwargs["content"], "第一段第二段")
+
+    async def test_failed_tool_cannot_complete_turn(self):
+        self.turn.mode = "agent"
+
+        async def agent(question, **kwargs):
+            recorder = kwargs["execution_callback"]
+            recorder.start("test", "tool")
+            recorder.end("test", "failed")
+            yield "delta", {"text": "正在处理"}
+
+        self.mock(self.module, "stream_agent", agent)
+        events = [event async for event in self.stream()]
+        self.assertIn("event: error", events[-1])
+        self.assertNotIn("event: done", "".join(events))
+        self.assertEqual(self.finish.call_args.kwargs["status"], "failed")
+        self.assertEqual(self.finish.call_args.kwargs["content"], "")
+
     async def test_agent_limit_preserves_safe_reason(self):
         self.turn.mode = "agent"
 

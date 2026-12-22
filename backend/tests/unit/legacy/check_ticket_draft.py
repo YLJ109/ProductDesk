@@ -65,6 +65,18 @@ class TicketDraftTests(unittest.TestCase):
         self.assertEqual(self.save.call_args.kwargs, self.ids)
         self.session.begin.assert_not_called()  # 事务由 Service 管理。
 
+    def test_ticket_uses_only_this_turns_source_numbers(self):
+        from app.modules.agent.exceptions import AgentError
+
+        collector = MagicMock()
+        collector.snapshot.return_value = [{"number": 1, "id": str(self.parent_id)}]
+        self.tool = tools.create_ticket_tools(**self.ids, sources=collector)[0]
+        with self.assertRaises(AgentError):
+            self.invoke_draft({**self.data, "source_numbers": [2]})
+        self.save.assert_not_called()
+        result = self.invoke_draft({**self.data, "source_numbers": [1]})
+        self.assertEqual(result["evidence_ids"], [str(self.parent_id)])
+
     def test_empty_evidence(self):
         self.assertEqual(self.invoke_draft(self.data)["evidence_ids"], [])
 

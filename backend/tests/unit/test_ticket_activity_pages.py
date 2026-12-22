@@ -68,7 +68,7 @@ def test_stable_cursor_same_timestamp_and_concurrent_insert():
     engine.dispose()
 
 
-@pytest.mark.parametrize("cursor", ["bad", "2026-12-03T00:00:00|bad", "2026-12-03T00:00:00|" + str(uuid4())])
+@pytest.mark.parametrize("cursor", ["", "bad", "2026-12-03T00:00:00|bad", "2026-12-03T00:00:00|" + str(uuid4())])
 def test_invalid_cursor_rejected(cursor):
     with pytest.raises(TicketDraftConflictError):
         management._activity_page(MagicMock(), ticket_id=uuid4(), workspace_id=uuid4(), cursor=cursor)

@@ -61,6 +61,7 @@ export interface ChatMessage {
   run?: AgentRun
   role: 'user' | 'assistant'
   text: string
+  progress?: string
   state?: 'pending' | 'done' | 'stopped' | 'error'
   error?: string
   sources?: KnowledgeBaseAnswerSource[]

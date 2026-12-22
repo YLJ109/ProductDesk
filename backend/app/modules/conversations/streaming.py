@@ -12,7 +12,8 @@ from starlette.concurrency import run_in_threadpool
 from app.core.config import get_settings
 from app.db.session import SessionLocal
 from app.modules.agent.approval import prepare_message_approval
-from app.modules.agent.exceptions import AgentLimitError, AgentUnavailableError
+from app.modules.agent.exceptions import AgentError, AgentUnavailableError
+from app.modules.agent.exceptions import AgentLimitError as AgentLimitError
 from app.modules.agent.service import stream_agent
 from app.modules.conversations import service as conversation_service
 from app.modules.conversations.budget import CallBudget, ModelBudgetExceeded
@@ -20,6 +21,7 @@ from app.modules.conversations.exceptions import ConversationConflictError
 from app.modules.conversations.execution import ExecutionRecorder
 from app.modules.conversations.schemas import MessageCreate
 from app.modules.conversations.usage import ModelUsageRecorder
+from app.modules.knowledge.exceptions import DocumentNotFoundError
 from app.modules.knowledge.schemas.knowledge_base import KnowledgeBaseAnswerSource
 from app.modules.knowledge.services import retrieval as retrieval_service
 from app.modules.platform.model_config import current_model, load_runtime_model
@@ -94,12 +96,13 @@ async def stream_turn(
     first_text_ms = None
     usage = None  # 加载实际模型成功后再创建，失败前没有模型调用。
     last_step_count = 0
+    next_access_check = 0.0
     product_scope = {}
     turn = None
     parts = []
     sources = []
     draft_id = None
-    pending_events = []  # 含业务内容的事件待最终授权/版本检查；执行进度仍实时发送。
+    pending_events = []  # 知识问答和草稿需完整校验后再发送。
     validated = False
     model_token = None
     final_status = "stopped"
@@ -157,20 +160,36 @@ async def stream_turn(
                 )
             ) as chunks:
                 async for name, payload in chunks:
-                    if name == "delta":
-                        parts.append(payload["text"])
-
-                    elif name == "draft":
-                        draft_id = UUID(payload["id"])
-
-                    elif name == "sources":
-                        sources = [KnowledgeBaseAnswerSource.model_validate(value) for value in payload]
-
                     trace = recorder.snapshot()
                     if len(trace.steps) != last_step_count:
                         last_step_count = len(trace.steps)
                         yield sse_event("execution", trace.model_dump(mode="json"))
-                    pending_events.append((name, payload))
+                    if name == "progress":
+                        yield sse_event(name, payload)
+                    elif name == "sources":
+                        sources = [KnowledgeBaseAnswerSource.model_validate(value) for value in payload]
+                        await run_in_threadpool(check_sources, sources)
+                        yield sse_event(name, payload)
+                    elif name == "draft":
+                        draft_id = UUID(payload["id"])
+                        pending_events.append((name, payload))
+                    elif name == "delta":
+                        parts.append(payload["text"])
+                        if draft_id is not None:
+                            pending_events.append((name, payload))
+                            continue
+                        if not payload["text"]:
+                            continue
+                        if perf_counter() >= next_access_check:
+                            await run_in_threadpool(check_sources, sources)
+                            next_access_check = perf_counter() + 0.5
+                        if first_text_ms is None:
+                            first_text_ms = round((perf_counter() - started_at) * 1000)
+                        yield sse_event(name, payload)
+                if draft_id is None and any(
+                    step.kind == "tool" and step.status == "failed" for step in recorder.snapshot().steps
+                ):
+                    raise AgentUnavailableError("工具执行失败，未生成有效结果，请核对信息后重试。")
 
         else:
             raise ConversationConflictError("不支持的对话模式")
@@ -186,14 +205,18 @@ async def stream_turn(
             raise
 
         validated = True
-        # 只在完整生成及复核成功后发送；失败或停止时不泄露缓冲内容。
+        # 草稿与知识问答在结束前统一复核。
         for name, payload in pending_events:
             if name == "delta" and payload["text"] and first_text_ms is None:
                 first_text_ms = round((perf_counter() - started_at) * 1000)
             yield sse_event(name, payload)
         final_status = "completed"
 
-    except (AgentLimitError, AgentUnavailableError, ModelBudgetExceeded) as exc:
+    except DocumentNotFoundError:
+        final_status = "failed"
+        error_message = "参考资料已失效或无法访问，请重新检索后再试。"
+        logger.warning("conversation evidence unavailable conversation_id=%s", conversation_id)
+    except (AgentError, ModelBudgetExceeded) as exc:
         final_status = "failed"
         error_message = str(exc)
         logger.warning(

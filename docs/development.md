@@ -6,6 +6,8 @@ Python3.12+、uv、Node.js24、pnpm10.11.0；服务依赖PostgreSQL16、Redis、
 
 Windows统一启动器为根目录`start.ps1`，检查模式`-Check`；分别启动的模块为`scripts.serve_api`、`app.jobs.worker`、`app.jobs.worker --maintenance`、`app.jobs.beat`。统一API不热重载，前端使用Vite。先检查端口与现有进程，不擅自停止其他项目。
 
+运行 `start.cmd` 时，若依赖端口未就绪，启动器会尝试通过 Docker 补齐服务，请先打开 Docker Desktop。关闭窗口或按 Ctrl+C 将停止本次启动的进程和容器。使用 `start.cmd -Check` 只检查环境。启动器只按本机配置端口匹配 `productdesk-postgres` 和 `productdesk-redis`，并启动项目的 Milvus Compose。自定义名称的数据库或缓存容器请自行启动。
+
 ## 目录职责
 
 - backend/app/api：公共HTTP入口和路由聚合。

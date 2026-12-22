@@ -59,3 +59,36 @@ def render_grounded_answer(raw: str, context: str) -> str:
         return "本次资料原文：\n\n" + "\n\n".join(rendered) + "\n\n未提供的细节不作推断，请结合资料适用范围核对。"
     except (ValueError, TypeError):
         return UNVERIFIED_ANSWER
+
+
+def numbered_paragraphs(content: str) -> dict[str, str]:
+    lines = [line.strip() for line in content.splitlines() if line.strip()]
+    return {str(i): line for i, line in enumerate(lines, 1) if len(line) <= 800 and not line.startswith("#")}
+
+
+def render_agent_selection(raw: str, sources: list[dict]) -> str:
+    """只从当轮已授权的正文还原段落，再复用原有引用校验。"""
+    context = encode_sources(sources)
+    raw = raw.strip()
+    if raw.startswith("```json") and raw.endswith("```"):
+        raw = raw[7:-3].strip()
+    if len(raw) > 16000:
+        return UNVERIFIED_ANSWER
+    try:
+        data = json.loads(raw)
+        if not isinstance(data, dict) or set(data) != {"excerpts"}:
+            return UNVERIFIED_ANSWER
+        items = data["excerpts"]
+        if not isinstance(items, list) or not 1 <= len(items) <= 3:
+            return UNVERIFIED_ANSWER
+        paragraphs = {s["number"]: numbered_paragraphs(s["content"]) for s in sources}
+        for item in items:
+            if not isinstance(item, dict):
+                return UNVERIFIED_ANSWER
+            if set(item) == {"source", "paragraph"}:
+                if type(item["source"]) is not int or type(item["paragraph"]) is not int:
+                    return UNVERIFIED_ANSWER
+                item["text"] = paragraphs[item["source"]][str(item.pop("paragraph"))]
+        return render_grounded_answer(json.dumps(data, ensure_ascii=False), context)
+    except (ValueError, KeyError, RecursionError):
+        return UNVERIFIED_ANSWER

@@ -63,6 +63,7 @@ export async function streamConversation(
     onSources: (sources: KnowledgeBaseAnswerSource[]) => void
     onDraft: (draft: TicketDraft) => void
     onExisting: (turn: ConversationTurn) => void
+    onProgress?: (text: string) => void
     onExecution?: (trace: ExecutionTrace) => void
     onApproval?: (run: AgentRun) => void
     onApprovalError?: (message: string) => void
@@ -98,6 +99,7 @@ export async function streamConversation(
       onmessage(event) {
         if (!event.data) return
         const value = JSON.parse(event.data)
+        if (event.event === 'progress') options.onProgress?.(value.text)
         if (event.event === 'execution') options.onExecution?.(value)
         if (event.event === 'sources') options.onSources(value)
         if (event.event === 'draft') options.onDraft(value)

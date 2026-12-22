@@ -77,7 +77,7 @@ def _activity_page(
 ) -> TicketActivityPage:
     """按时间和编号倒序读取有界窗口；新于游标的记录需刷新，不承诺事务快照。"""
     query = select(TicketActivity).where(TicketActivity.ticket_id == ticket_id)
-    if cursor:
+    if cursor is not None:
         try:
             timestamp, identifier = cursor.rsplit("|", 1)
             created_at = datetime.fromisoformat(timestamp)

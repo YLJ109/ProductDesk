@@ -165,6 +165,9 @@ export function useConversationSession(
       }
       await streamConversation(props.workspaceId, props.knowledgeBaseId, activeId.value, text, requestId, {
         signal: request.signal,
+        onProgress(text) {
+          if (sequence === generation) reply.progress = text
+        },
         onExecution(value) {
           if (sequence === generation) reply.executionTrace = value
         },

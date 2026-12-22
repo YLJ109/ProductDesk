@@ -10,6 +10,7 @@ import subprocess
 import sys
 import threading
 import time
+from contextlib import ExitStack
 from pathlib import Path
 from urllib.parse import urlsplit
 
@@ -67,9 +68,18 @@ def infrastructure(docker: bool = False) -> None:
         available = subprocess.run(["docker", "info"], capture_output=True, check=False)
         if available.returncode:
             raise SystemExit("Docker 引擎未运行，请先打开 Docker Desktop，再运行 start.cmd -Docker。")
-        result = subprocess.run(["docker", "ps", "-aq"], capture_output=True, text=True, check=True)
-        wanted = {str(port) for _, host, port in endpoints[:3] if host in ("localhost", "127.0.0.1")}
+        result = subprocess.run(
+            ["docker", "ps", "-a", "--format", "{{.Names}}"], capture_output=True, text=True, check=True
+        )
+        names = {"PostgreSQL": "productdesk-postgres", "Redis": "productdesk-redis", "Broker": "productdesk-redis"}
         for container_id in result.stdout.split():
+            wanted = {
+                str(port)
+                for name, host, port in endpoints[:3]
+                if host in ("localhost", "127.0.0.1") and names[name] == container_id
+            }
+            if not wanted:
+                continue
             result = subprocess.run(
                 ["docker", "inspect", "--format", "{{json .HostConfig.PortBindings}}", container_id],
                 capture_output=True,
@@ -200,7 +210,13 @@ def main() -> None:
     parser.add_argument(
         "--docker", action="store_true", help="先启动绑定配置端口的现有数据库/Redis容器及Milvus Compose"
     )
+    parser.add_argument("--window", action="store_true", help="关闭启动窗口时停止本次服务")
+    parser.add_argument("--owner", type=int, help=argparse.SUPPRESS)
     args = parser.parse_args()
+    if args.window and not args.check:
+        from scripts.launch_window import follow
+
+        raise SystemExit(follow())
     if sys.platform != "win32":
         raise SystemExit("此启动脚本适用于 Windows。")
     python = BACKEND / ".venv" / "Scripts" / "python.exe"
@@ -214,8 +230,8 @@ def main() -> None:
             print(f"PID {process['ProcessId']} | {process['CommandLine']}")
         raise SystemExit(1)
     check_ports(args.frontend)
-    infrastructure(docker=args.docker and not args.check)
     if args.check:
+        infrastructure()
         check_beat_pid()
         print("环境检查通过：启动入口、依赖及基础服务端口可用；未验证账户权限和服务健康。")
         return
@@ -224,7 +240,7 @@ def main() -> None:
 
     runtime = BACKEND / "runtime"
     runtime.mkdir(exist_ok=True)
-    with (runtime / "backend-launcher.lock").open("a+b") as lock:
+    with (runtime / "backend-launcher.lock").open("a+b") as lock, ExitStack() as resources:
         lock.seek(0)
         if not lock.read(1):
             lock.write(b"0")
@@ -236,6 +252,18 @@ def main() -> None:
             raise SystemExit("统一启动脚本已经运行，请使用原窗口。") from None
 
         check_beat_pid(remove_stale=True)
+
+        def closed():
+            return False
+
+        if args.owner:
+            from scripts.launch_window import manage
+
+            closed = resources.enter_context(manage(args.owner, infrastructure, args.docker))
+            if closed():
+                return
+        else:
+            infrastructure(docker=args.docker)
         logdir = runtime / "launcher-logs" / f"{time.strftime('%Y%m%d-%H%M%S')}-{os.getpid()}"
         logdir.mkdir(parents=True)
         environment = {**os.environ, "PYTHONUNBUFFERED": "1", "PYTHONIOENCODING": "utf-8"}
@@ -263,7 +291,7 @@ def main() -> None:
             print("启动命令已发出，API 地址：http://127.0.0.1:8000；是否就绪请看各服务日志。", flush=True)
             if args.frontend:
                 print("前端地址：http://127.0.0.1:5173", flush=True)
-            while True:
+            while not closed():
                 for name, process in children:
                     if process.poll() is not None:
                         raise SystemExit(

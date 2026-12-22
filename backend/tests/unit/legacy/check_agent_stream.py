@@ -71,6 +71,22 @@ class AgentStreamTests(unittest.IsolatedAsyncioTestCase):
         self.assertIn("> 选择文件 [1]", text)
         self.assertNotIn('"excerpts"', text)
 
+    async def test_failed_draft_does_not_complete_as_text(self):
+        from app.modules.agent.tools import create_ticket_tools
+        from app.modules.conversations.execution import ExecutionRecorder
+
+        self.model(
+            [AIMessage(content="", tool_calls=[{"name": "prepare_ticket", "args": {}, "id": "bad"}])], intent="ticket"
+        )
+        recorder = ExecutionRecorder()
+        received = []
+        with patch.object(service, "create_ticket_tools", side_effect=create_ticket_tools):
+            with self.assertRaises(service.AgentUnavailableError):
+                async for event in service.stream_agent("生成售后草稿", execution_callback=recorder, **self.scope):
+                    received.append(event)
+        self.assertIn(("progress", {"text": "正在整理售后草稿"}), received)
+        self.assertFalse(any(name == "draft" for name, _ in received))
+
     async def test_draft_returns_without_another_model_call(self):
         draft = dict(
             id=str(uuid4()),

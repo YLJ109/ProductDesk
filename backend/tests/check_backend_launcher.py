@@ -8,6 +8,40 @@ from unittest.mock import patch
 from scripts import start_backend as launcher
 
 
+class InfrastructureTests(unittest.TestCase):
+    def test_only_start_project_containers(self):
+        from subprocess import CompletedProcess
+        from types import SimpleNamespace
+
+        settings = SimpleNamespace(
+            db_host="127.0.0.1",
+            db_port=5432,
+            redis_host="127.0.0.1",
+            redis_port=6380,
+            celery_broker_url=SimpleNamespace(get_secret_value=lambda: "redis://localhost:6380/1"),
+            milvus_uri="http://localhost:19530",
+        )
+        started = []
+
+        def docker(command, **kwargs):
+            output = ""
+            if command[1] == "ps":
+                output = "other-redis\nproductdesk-redis\nproductdesk-p8-redis-1\n"
+            elif command[1] == "inspect":
+                output = '{"6379/tcp":[{"HostPort":"6380"}]}'
+            elif command[1] == "start":
+                started.append(command[2])
+            return CompletedProcess(command, 0, stdout=output)
+
+        with (
+            patch("app.core.config.get_settings", return_value=settings),
+            patch.object(launcher.subprocess, "run", side_effect=docker),
+            patch.object(launcher.socket, "create_connection"),
+        ):
+            launcher.infrastructure(docker=True)
+        self.assertEqual(started, ["productdesk-redis"])
+
+
 class BeatPidTests(unittest.TestCase):
     def setUp(self):
         temporary = tempfile.TemporaryDirectory()

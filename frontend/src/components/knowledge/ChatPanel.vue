@@ -92,6 +92,10 @@ let atBottom = props.viewState?.atBottom ?? true
 let scrollTop = props.viewState?.scrollTop ?? 0
 let visible = true
 const composing = ref(false) // 中文输入法选字时的回车不能发送。
+function needsSourcePreview(text: string) {
+  return text.startsWith('暂未生成可核验的回答')
+}
+
 function openCitation(event: MouseEvent, sources?: KnowledgeBaseAnswerSource[]): void {
   const number = (event.target as Element).closest<HTMLElement>('[data-source-number]')?.dataset.sourceNumber
   if (number) selectedSource.value = sources?.find((source) => source.number === Number(number))
@@ -191,6 +195,7 @@ onBeforeUnmount(() => {
                   role="status"
                   aria-label="正在回答"
                 >
+                  <span v-if="message.progress">{{ message.progress }}</span>
                   <i /><i /><i />
                 </div>
                 <p v-if="message.state === 'stopped'" class="message-status">已停止</p>
@@ -255,10 +260,17 @@ onBeforeUnmount(() => {
                   class="answer-footer"
                 >
                   <div class="answer-metadata">
-                    <details v-if="message.sources?.length" class="sources">
+                    <details v-if="message.sources?.length" class="sources" :open="needsSourcePreview(message.text)">
                       <summary>参考资料 · {{ message.sources.length }}</summary>
-                      <details v-for="source in message.sources" :key="source.id">
-                        <summary>[{{ source.number }}] {{ source.title || '正文片段' }}</summary>
+                      <details
+                        v-for="source in message.sources"
+                        :key="source.id"
+                        :open="source.number === 1 && needsSourcePreview(message.text)"
+                      >
+                        <summary>
+                          [{{ source.number }}]
+                          {{ source.title || source.content.match(/^# +([^\r\n]+)/)?.[1] || '正文片段' }}
+                        </summary>
                         <p>{{ source.content }}</p>
                         <button class="compact-button" @click="selectedSource = source">定位原文</button>
                       </details>

@@ -9,7 +9,7 @@ from langchain_core.messages import AIMessageChunk
 from langchain_core.runnables import RunnableLambda
 
 from app.modules.rag import answer
-from app.modules.rag.grounding import UNVERIFIED_ANSWER, encode_sources, render_grounded_answer
+from app.modules.rag.grounding import UNVERIFIED_ANSWER, encode_sources, render_agent_selection, render_grounded_answer
 from scripts.evaluate_after_sales import citation_metrics
 
 CONTEXT = encode_sources(
@@ -96,3 +96,17 @@ def test_source_entities_cannot_decode_into_extra_citations():
     context = encode_sources([{"number": 1, "content": text}])
     result = render_grounded_answer(payload(text), context)
     assert "&amp;#91;2&amp;#93;" in result
+
+
+def test_agent_resolves_only_current_body_paragraphs():
+    sources = [{"number": 1, "content": "# 标题\r\n\r\n第一段。\r\n第二段，保留完整限制。"}]
+    selection = {"source": 1, "paragraph": 3}
+    result = render_agent_selection(json.dumps({"excerpts": [selection]}), sources)
+    assert "> 第二段，保留完整限制。 [1]" in result
+    for invalid in (
+        {"source": 2, "paragraph": 3},
+        {"source": 1, "paragraph": 1},
+        {"source": 1, "paragraph": True},
+        {**selection, "text": "伪造"},
+    ):
+        assert render_agent_selection(json.dumps({"excerpts": [invalid]}), sources) == UNVERIFIED_ANSWER

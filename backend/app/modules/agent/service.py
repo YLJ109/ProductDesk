@@ -21,7 +21,7 @@ from app.modules.agent.schemas import AgentResponse, TicketDraft
 from app.modules.agent.tools import create_knowledge_tools, create_product_tools, create_ticket_tools
 from app.modules.knowledge.services.retrieval import SourceCollector
 from app.modules.rag.answer import create_chat_model, model_runtime_scope
-from app.modules.rag.grounding import encode_sources, render_grounded_answer
+from app.modules.rag.grounding import render_agent_selection
 
 SYSTEM_PROMPT = get_prompt("agent_system")
 
@@ -106,6 +106,14 @@ async def _stream_agent(
     )
     callbacks = [item for item in (execution_callback, usage_callback) if item is not None]
     has_text = False
+    emitted_sources = []
+    tool_labels = {
+        "search_products": "正在查找产品",
+        "get_product": "正在核对产品信息",
+        "search_knowledge": "正在检索知识库",
+        "prepare_ticket": "正在整理售后草稿",
+    }
+    last_progress = None
     try:
         async with aclosing(
             agent.astream(
@@ -118,6 +126,24 @@ async def _stream_agent(
             async for namespace, mode, payload in events:
                 if mode == "messages":
                     message, metadata = payload
+                    if execution_callback is not None:
+                        progress = None
+                        if isinstance(message, AIMessageChunk) and message.tool_call_chunks:
+                            progress = tool_labels.get(message.tool_call_chunks[0].get("name"))
+                        elif (
+                            isinstance(message, ToolMessage)
+                            and message.status != "error"
+                            and message.name != "prepare_ticket"
+                        ):
+                            progress = "正在核对资料" if message.name == "search_knowledge" else "正在整理产品信息"
+                        if progress and progress != last_progress:
+                            last_progress = progress
+                            yield "progress", {"text": progress}
+                    if isinstance(message, ToolMessage) and isinstance(message.artifact, dict):
+                        snapshot = message.artifact.get("sources", [])
+                        if len(snapshot) > len(emitted_sources):
+                            emitted_sources = snapshot
+                            yield "sources", snapshot
                     node = metadata.get("langgraph_node")
                     if node not in ("model", "chitchat") or metadata.get("verified_excerpts"):
                         continue
@@ -130,6 +156,8 @@ async def _stream_agent(
                             continue
                         messages = update.get("messages", [])
                         for name, data in _tool_events(messages):
+                            if name == "sources" and data == emitted_sources:
+                                continue
                             if name == "delta":
                                 has_text = True
                             yield name, data
@@ -212,11 +240,11 @@ def create_routed_agent(
         if remaining_model_calls < 1:
             raise AgentLimitError("模型调用已达上限，请缩小问题范围")
         if sources is not None:
-            instruction += "\n" + get_prompt("grounded_output_contract")
+            instruction = get_prompt("agent_paragraph_selection")
         agent = create_agent(
             model=create_chat_model(),
             tools=tools,
-            system_prompt=f"{SYSTEM_PROMPT}\n{instruction}"
+            system_prompt=(instruction if sources is not None else f"{SYSTEM_PROMPT}\n{instruction}")
             + ("\n" + get_prompt("agent_product_scope") if product_id else ""),
             middleware=[
                 single_draft_call,
@@ -228,11 +256,18 @@ def create_routed_agent(
             {"messages": state["messages"]}, config={"metadata": {"verified_excerpts": sources is not None}}
         )
         added = result["messages"][len(state["messages"]) :]
+        for message in added:
+            if isinstance(message, ToolMessage) and message.name == "prepare_ticket":
+                if (
+                    message.status == "error"
+                    or not isinstance(message.artifact, dict)
+                    or not message.artifact.get("draft")
+                ):
+                    raise AgentUnavailableError("草稿工具未返回保存凭证，请核对产品和故障信息后重试。")
         if sources is not None:
-            context = encode_sources(sources.snapshot())
             for message in reversed(added):
                 if isinstance(message, AIMessage) and not message.tool_calls:
-                    message.content = render_grounded_answer(message.text, context)
+                    message.content = render_agent_selection(message.text, sources.snapshot())
                     break
         return {"messages": added}
 
@@ -244,7 +279,7 @@ def create_routed_agent(
     async def knowledge_node(state) -> dict:
         """知识问答复用现有 RAG 工具与来源编号。"""
         sources = SourceCollector(settings.rag_context_max_chars)
-        tools = create_knowledge_tools(**scope, sources=sources, **product_scope)
+        tools = create_knowledge_tools(**scope, sources=sources, select_paragraphs=True, **product_scope)
         return await execute(state, tools, get_prompt("agent_knowledge"), sources=sources)
 
     async def ticket_node(state) -> dict:
@@ -252,7 +287,7 @@ def create_routed_agent(
         sources = SourceCollector(settings.rag_context_max_chars)
         tools = create_product_tools(workspace_id=workspace_id, user_id=user_id, **product_scope)
         tools += create_knowledge_tools(**scope, sources=sources, **product_scope)
-        tools += create_ticket_tools(**scope, **product_scope)
+        tools += create_ticket_tools(**scope, sources=sources, **product_scope)
         return await execute(state, tools, get_prompt("agent_ticket"))
 
     nodes = {"product": product_node, "knowledge": knowledge_node, "ticket": ticket_node}

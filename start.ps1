@@ -8,7 +8,7 @@ if (-not (Test-Path -LiteralPath $pythonPath)) {
 }
 
 $launchArguments = @('--frontend')
-if ($Check) { $launchArguments += '--check' }
+if ($Check) { $launchArguments += '--check' } else { $launchArguments += '--window' }
 if ($Docker) { $launchArguments += '--docker' }
 
 Push-Location -LiteralPath $backendPath
